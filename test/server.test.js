@@ -85,7 +85,7 @@ test("workspace markup has unique IDs and every tab points to a view", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size, "HTML IDs must be unique");
   const idSet = new Set(ids);
-  const tabs = [...html.matchAll(/data-tab="([^"]+)"/g)].map(match => match[1]);
+  const tabs = [...html.matchAll(/<button\\b[^>]*\\bdata-tab="([^"]+)"/g)].map(match => match[1]);
   assert.ok(tabs.length >= 8, "expected the full workspace tab set");
   for (const target of tabs) assert.ok(idSet.has(target), "missing tab view: " + target);
 });
