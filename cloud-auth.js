@@ -43,7 +43,7 @@
     try {
       const cfgRes = await fetch("/.netlify/functions/app-config", { cache: "no-store" });
       const cfg = await cfgRes.json();
-      if (!cfg.authAvailable || !window.supabase) { status("Cloud sync is not active yet. Configure SUPABASE_URL and SUPABASE_ANON_KEY in Netlify, then redeploy."); return; }
+      if (!cfg.authAvailable || !window.supabase) { status("Cloud sync is not active yet. Add SUPABASE_URL and SUPABASE_ANON_KEY to your hosting project environment variables for Production, then redeploy."); return; }
       client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
       const { data } = await client.auth.getSession();
       user = data.session?.user || null;
@@ -72,7 +72,7 @@
   };
   document.addEventListener("DOMContentLoaded", () => {
     const requireClient = () => {
-      if (!client) { status("Cloud service is unavailable. Check the deployment configuration and try again."); return false; }
+      if (!client) { status("Cloud service is unavailable. Check that SUPABASE_URL and SUPABASE_ANON_KEY are set for Production, then redeploy."); return false; }
       return true;
     };
     byId("cloudSignUp")?.addEventListener("click", async () => {
