@@ -114,7 +114,9 @@ test("top navigation routes jobs and tracker links to workspace tabs", () => {
 test("public resume review is local-first and cloud account controls remain available", () => {
   assert.match(html, /free, private, browser-based resume review/);
   assert.match(html, /Your resume text stays on this device/);
-  assert.doesNotMatch(html, /aiResumeConsent|runAiAnalysis|api\\/ai-resume-analysis/);
+  assert.equal(html.includes("aiResumeConsent"), false);
+  assert.equal(html.includes("runAiAnalysis"), false);
+  assert.equal(html.includes("/api/ai-resume-analysis"), false);
   assert.match(html, /id="cloudSignUp"/);
   assert.match(html, /id="cloudSignIn"/);
   assert.match(html, /id="cloudSyncNow"/);
