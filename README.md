@@ -53,3 +53,19 @@ Do not enter sensitive information you do not want stored in your browser. Verif
 ## Deployment
 
 Deploy the repository as a Node.js service with `npm install` and `npm start`. Configure the host to use its assigned `PORT`. Static hosting alone will serve the website but will not run the Express API. No secrets or paid API keys are required for the current demo functionality.
+
+## Email and WhatsApp job alerts
+
+The Netlify deployment includes an opt-in subscription endpoint and a scheduled job-alert function. The scheduler checks public Remote OK and Arbeitnow feeds every 30 minutes. Delivery requires provider credentials configured as Netlify environment variables:
+
+- `RESEND_API_KEY` — Resend API key.
+- `RESEND_FROM_EMAIL` — verified sender address in Resend.
+- `META_WA_ACCESS_TOKEN` — Meta WhatsApp Cloud API access token.
+- `META_WA_PHONE_NUMBER_ID` — Meta WhatsApp business phone-number ID.
+- `META_WA_TEMPLATE_NAME` — approved WhatsApp message template name. The template must contain three body text placeholders for job title, company and application URL.
+- `META_WA_TEMPLATE_LANGUAGE` — optional template language code (defaults to `en`).
+- `META_GRAPH_VERSION` — optional Graph API version (defaults to `v22.0`).
+
+The subscription endpoint stores opt-in channel preferences in Netlify Blobs. Users can stop delivery from the Job Alerts tab on the same browser. Email and WhatsApp are sent only for channels the user explicitly enables. WhatsApp business-initiated messages require a Meta-approved template and are subject to Meta's current pricing, policy and recipient opt-in requirements. Configure secrets in Netlify site environment variables; never commit credentials or paste them into public code.
+
+The scheduled function cannot send messages until the Netlify environment variables, Netlify Blobs storage and provider accounts are configured. The website UI alone does not configure provider accounts or verify email/phone ownership.
