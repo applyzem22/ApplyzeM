@@ -168,3 +168,20 @@ test("location-filtered live job search keeps remote roles visible and reports a
   assert.match(source, /sources, count: filtered\.length/);
   assert.match(source, /totalAvailable: jobs\.length/);
 });
+
+test("Vercel deployment exposes the production API adapters and legacy function rewrites", () => {
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
+  const rewrites = config.rewrites.map(item => item.source + " -> " + item.destination).join("\\n");
+  assert.ok(rewrites.includes("/.netlify/functions/app-config -> /api/app-config"));
+  assert.ok(rewrites.includes("/.netlify/functions/ai-resume-analysis -> /api/ai-resume-analysis"));
+  assert.ok(rewrites.includes("/.netlify/functions/jobs-search -> /api/jobs-search"));
+  for (const file of ["api/app-config.mjs", "api/ai-resume-analysis.mjs", "api/jobs-search.mjs", "api/_adapter.mjs"]) {
+    assert.ok(fs.existsSync(path.join(__dirname, "..", file)), "missing Vercel adapter: " + file);
+  }
+});
+
+test("cloud setup guidance refers to hosting environment rather than Netlify only", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /hosting project environment variables for Production/);
+  assert.doesNotMatch(source, /Configure SUPABASE_URL and SUPABASE_ANON_KEY in Netlify/);
+});
