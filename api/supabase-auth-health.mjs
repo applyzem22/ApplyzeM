@@ -6,7 +6,7 @@ export default async function handler(_req, res) {
     res.end(JSON.stringify(payload));
   };
 
-  const url = (process.env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const url = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
   const key = process.env.SUPABASE_ANON_KEY || "";
   if (!url || !key) {
     return send(503, {
