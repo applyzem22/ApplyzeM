@@ -91,8 +91,11 @@ test("workspace markup has unique IDs and every tab points to a view", () => {
 });
 
 test("resume text normalization preserves ordinary letters and real line breaks", () => {
-  assert.ok(html.includes(".replace(/[ \\t]+/g, ' ').replace(/ *\\n */g, '\\n')"));
-  assert.ok(html.includes(".replace(/\\r\\n?/g, '\\n')"));
+  const match = html.match(/function normaliseResumeText\(value\)\{[\s\S]*?\n\}/);
+  assert.ok(match, "normaliseResumeText must exist");
+  const normalise = vm.runInNewContext("(" + match[0] + ")");
+  assert.equal(normalise("Aryan\tSharma\r\nExcel\u00a0SQL"), "Aryan Sharma\nExcel SQL");
+  assert.ok(normalise("Contact: aryan@example.com").includes("Contact"));
 });
 
 test("inline browser scripts parse without syntax errors", () => {
