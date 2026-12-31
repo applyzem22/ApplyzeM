@@ -47,7 +47,16 @@ ${resumeText}`;
       signal: AbortSignal.timeout(45000)
     });
     if (!response.ok) {
-      return json({ error: response.status === 429 ? "AI rate limit reached. Please wait and retry." : "AI provider request failed. Check the server configuration and try again.", providerStatus: response.status }, response.status === 429 ? 429 : 502);
+      let providerError = {};
+      try { providerError = await response.json(); } catch {}
+      const code = providerError?.error?.code || providerError?.error?.type || "";
+      const isQuota = code === "insufficient_quota" || code === "billing_hard_limit_reached";
+      const message = response.status === 429
+        ? (isQuota
+          ? "OpenAI API quota or billing limit reached. Check API billing and usage; this is separate from ChatGPT subscription."
+          : "OpenAI rate limit reached. Wait briefly before retrying.")
+        : "AI provider request failed. Check the server configuration and try again.";
+      return json({ error: message, providerStatus: response.status, providerCode: String(code).slice(0, 80) }, response.status === 429 ? 429 : 502);
     }
     const data = await response.json();
     const raw = data.choices?.[0]?.message?.content;
