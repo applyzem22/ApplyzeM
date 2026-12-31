@@ -46,7 +46,7 @@
       if (!cfg.authAvailable || !window.supabase) { status("Cloud sync is not active yet. Add SUPABASE_URL and SUPABASE_ANON_KEY to your hosting project environment variables for Production, then redeploy."); return; }
       // Check browser-to-Supabase reachability separately from SDK/auth failures.
       try {
-        await fetch(cfg.supabaseUrl.replace(/\\/$/, "") + "/auth/v1/health", { cache: "no-store" });
+        await fetch(cfg.supabaseUrl.replace(/\/$/, "") + "/auth/v1/health", { cache: "no-store" });
       } catch (networkError) {
         status("Supabase is configured, but this browser cannot reach the Supabase Auth endpoint. Check network/DNS or browser privacy blocking, then retry.");
         return;
