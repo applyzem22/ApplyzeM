@@ -1,5 +1,5 @@
 const CACHE_TTL = 10 * 60 * 1000;
-let cache = { at: 0, jobs: [] };
+let cache = { at: 0, jobs: [], sources: [] };
 
 function clean(value, max = 400) {
   return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -40,7 +40,7 @@ function arbeitnow(item) {
   };
 }
 async function loadJobs() {
-  if (cache.at && Date.now() - cache.at < CACHE_TTL) return cache.jobs;
+  if (cache.at && Date.now() - cache.at < CACHE_TTL) return { jobs: cache.jobs, sources: cache.sources };
   const headers = { "User-Agent": "ApplyzeM-Free-MVP/1.0" };
   const endpoints = [
     ["Remote OK", "https://remoteok.com/api", data => Array.isArray(data) ? data.slice(1).map(remoteOk).filter(Boolean) : []],
@@ -56,8 +56,8 @@ async function loadJobs() {
   const unique = new Map();
   for (const job of jobs) if (!unique.has(job.url)) unique.set(job.url, job);
   const normalized = Array.from(unique.values()).slice(0, 150);
-  if (successful.length) cache = { at: Date.now(), jobs: normalized };
-  return normalized;
+  if (successful.length) cache = { at: Date.now(), jobs: normalized, sources: successful.map(result => result.name) };
+  return { jobs: normalized, sources: successful.map(result => result.name) };
 }
 function queryTerms(value) {
   const aliases = { "ms": "microsoft", "powerbi": "power bi", "spreadsheet": "excel", "spreadsheets": "excel", "mis": "reporting" };
@@ -80,7 +80,7 @@ export default async (request) => {
     const terms = queryTerms(url.searchParams.get("q"));
     const location = clean(url.searchParams.get("location"), 100).toLowerCase();
     const remoteOnly = url.searchParams.get("remote") === "true";
-    const jobs = await loadJobs();
+    const { jobs, sources } = await loadJobs();
     const filtered = jobs.filter(job => {
       const haystack = [job.title, job.company, job.location, job.description, ...job.tags].join(" ").toLowerCase();
       const queryMatches = !terms.length || terms.some(term => haystack.includes(term));
@@ -89,7 +89,7 @@ export default async (request) => {
     if (!jobs.length) return new Response(JSON.stringify({ live: false, sources: [], count: 0, jobs: [], error: "Public job sources are temporarily unavailable. Please retry later." }), {
       status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
     });
-    return new Response(JSON.stringify({ live: true, sources: successful.map(result => result.name), count: filtered.length, totalAvailable: jobs.length, jobs: filtered.slice(0, 60), message: filtered.length ? "" : "No listings match these filters yet. Try a broader role or location; remote roles may have country restrictions." }), {
+    return new Response(JSON.stringify({ live: true, sources, count: filtered.length, totalAvailable: jobs.length, jobs: filtered.slice(0, 60), message: filtered.length ? "" : "No listings match these filters yet. Try a broader role or location; remote roles may have country restrictions." }), {
       status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff" }
     });
   } catch {
