@@ -86,7 +86,7 @@ export default async (request) => {
       const queryMatches = !terms.length || terms.some(term => haystack.includes(term));
       return queryMatches && matchesLocation(job, location) && (!remoteOnly || job.mode === "Remote");
     });
-    if (!jobs.length) return new Response(JSON.stringify({ live: false, sources: [], count: 0, jobs: [], error: "Public job sources are temporarily unavailable. Please retry later." }), {
+    if (!jobs.length && !sources.length) return new Response(JSON.stringify({ live: false, sources: [], count: 0, jobs: [], error: "Public job sources are temporarily unavailable. Please retry later." }), {
       status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
     });
     return new Response(JSON.stringify({ live: true, sources, count: filtered.length, totalAvailable: jobs.length, jobs: filtered.slice(0, 60), message: filtered.length ? "" : "No listings match these filters yet. Try a broader role or location; remote roles may have country restrictions." }), {
