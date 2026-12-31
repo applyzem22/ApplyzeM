@@ -54,32 +54,6 @@ $('#makeLetter').addEventListener('click',()=>{const name=$('#letterName').value
 $('#copyLetter').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#letterText').value);alert('Draft copied.')}catch{ $('#letterText').select();alert('Select and copy the draft.')}});$('#downloadLetter').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([$('#letterText').value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ApplyzeM_Cover_Letter.txt';a.click();URL.revokeObjectURL(url);});
 $('#jobQuery').addEventListener('input',renderJobs);$('#jobLocation').addEventListener('change',renderJobs);$('#jobMode').addEventListener('change',renderJobs);renderJobs();renderTracker();
 
-// Permission-based application preparation. External forms are never submitted by this page.
-let preparedApplication=null;
-const autoSkills=()=>$('#autoResumeSkills').value.split(',').map(x=>x.trim()).filter(Boolean);
-$('#autoResumeSkills').value=localStorage.getItem('applyzemSkills')||'';
-$('#scoreAutoJob').addEventListener('click',()=>{
- const desc=$('#autoJobDescription').value.trim(), skills=autoSkills(), url=$('#autoJobUrl').value.trim();
- const out=$('#autoApplyResult'), review=$('#autoReview');
- review.classList.add('hidden');preparedApplication=null;
- if(desc.length<80){out.innerHTML='<div class="notice warn">Please paste a fuller job description (at least 80 characters).</div>';return;}
- let safeUrl='';try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol))throw Error();safeUrl=u.href;}catch{out.innerHTML='<div class="notice warn">Enter a valid official HTTP/HTTPS application URL.</div>';return;}
- const lower=desc.toLowerCase();const matched=skills.filter(s=>s.length>1&&lower.includes(s.toLowerCase()));
- const score=skills.length?Math.round(matched.length/Math.min(skills.length,Math.max(1,new Set((desc.toLowerCase().match(/[a-z][a-z0-9+#. ]{1,25}/g)||[])).size))*100):0;
- const jobTerms=[...new Set((desc.toLowerCase().match(/\b(?:excel|sql|python|power bi|data entry|communication|inventory|reporting|google sheets|analysis|typing|java|vlookup|pivot tables)\b/g)||[]))];
- const denominator=Math.max(1,jobTerms.length);const jobMatched=jobTerms.filter(t=>skills.some(s=>s.toLowerCase().includes(t)||t.includes(s.toLowerCase())));const match=Math.min(100,Math.round(jobMatched.length/denominator*100));
- const threshold=75;const eligible=match>=threshold;
- preparedApplication={title:$('#autoJobTitle').value.trim()||'Job application',company:$('#autoCompany').value.trim()||'Company not specified',url:safeUrl,match,eligible};
- out.innerHTML='<div class="result-card"><div class="eyebrow">RULE-BASED SKILL MATCH · NOT AN AI HIRING PREDICTION</div><div class="score">'+match+'%</div><p>'+jobMatched.length+' of '+denominator+' recognised job-skill terms matched.</p><div class="tags">'+(jobMatched.map(s=>'<span class="tag">'+esc(s)+'</span>').join('')||'<span class="tag warn">No recognised overlap</span>')+'</div><p class="help">Match is based only on a small built-in keyword list and your manually verified skills. Review the full job requirements yourself.</p></div>';
- $('#autoDecision').textContent=eligible?'Meets your 75% review threshold. Check the employer, eligibility, salary and every application answer before proceeding.':'Below your 75% review threshold. You can still inspect the listing, but ApplyzeM will not mark it as recommended.';
- const packet=[['Name',$('#autoName').value],['Email',$('#autoEmail').value],['Phone',$('#autoPhone').value],['Location',$('#autoLocation').value],['Skills',skills.join(', ')]];
- $('#autoPacket').innerHTML='<div class="result-grid">'+packet.map(([k,v])=>'<div class="result-box"><b>'+esc(k)+'</b><span>'+esc(v||'Not provided')+'</span></div>').join('')+'</div>';
- $('#autoReview').classList.remove('hidden');$('#autoApproval').checked=false;$('#openEmployer').disabled=true;$('#confirmSubmitted').disabled=true;
-});
-$('#autoApproval').addEventListener('change',()=>{$('#openEmployer').disabled=!$('#autoApproval').checked||!preparedApplication;});
-$('#openEmployer').addEventListener('click',()=>{if(!preparedApplication||!$('#autoApproval').checked)return;window.open(preparedApplication.url,'_blank','noopener,noreferrer');$('#confirmSubmitted').disabled=false;});
-$('#confirmSubmitted').addEventListener('click',()=>{if(!preparedApplication)return;const item={id:'manual-'+Date.now(),title:preparedApplication.title,company:preparedApplication.company,date:new Date().toISOString().slice(0,10),status:'Applied',url:preparedApplication.url,notes:'User-confirmed submission via ApplyzeM. Match: '+preparedApplication.match+'%. Verify confirmation email.'};let rows=[];try{rows=JSON.parse(localStorage.getItem('applyzemTracker')||'[]');}catch{}rows.push(item);localStorage.setItem('applyzemTracker',JSON.stringify(rows));$('#confirmSubmitted').disabled=true;$('#autoDecision').textContent='Marked Applied based on your confirmation. Check your email or employer portal for proof of submission.';});
-
 let preparedApplication=null;
 $('#autoResumeSkills').value=localStorage.getItem('applyzemSkills')||'';
 $('#scoreAutoJob').addEventListener('click',()=>{
