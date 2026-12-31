@@ -35,9 +35,13 @@
   }
   function setSignedIn(value) {
     const signed = byId("cloudSignedIn"), out = byId("cloudSignOut");
-    if (signed) signed.textContent = value ? "Signed in: " + value : "Not signed in";
+    if (signed) { signed.textContent = value ? "Signed in as " + value : "Not signed in"; signed.classList.toggle("signed-in", !!value); }
+    const badge = byId("workspaceAccountBadge");
+    if (badge) { badge.textContent = value ? "● Signed in" : "○ Not signed in"; badge.classList.toggle("signed-in", !!value); }
     if (out) out.disabled = !value;
-    ["cloudEmail", "cloudPassword", "cloudSignIn", "cloudSignUp"].forEach(id => { if (byId(id)) byId(id).disabled = !!value; });
+    ["cloudEmail", "cloudPassword"].forEach(id => { if (byId(id)) { byId(id).disabled = !!value; if (value && id === "cloudPassword") byId(id).value = ""; } });
+    ["cloudSignIn", "cloudSignUp"].forEach(id => { if (byId(id)) byId(id).classList.toggle("hidden", !!value); });
+    if (byId("cloudSyncNow")) byId("cloudSyncNow").classList.toggle("hidden", !value);
   }
   async function init() {
     let initStage = "configuration";
