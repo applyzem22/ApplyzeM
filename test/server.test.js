@@ -201,6 +201,14 @@ test("automatic job discovery ranks public listings from saved resume profile fi
   assert.match(html, /async function discoverMyJobs/);
 });
 
+test("live job cards prepare application details and protect tracker from duplicate submissions", () => {
+  assert.match(html, /function prepareLiveApplication\(id\)/);
+  assert.match(html, /onclick="prepareLiveApplication/);
+  assert.match(html, /window\.applyzemPreparedLiveJobId/);
+  assert.match(html, /User confirmed submission on employer website/);
+  assert.match(html, /x\.link===preparedApplication\.url/);
+});
+
 test("Vercel frontend calls native API routes directly", () => {
   const cloud = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
