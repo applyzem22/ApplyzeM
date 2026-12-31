@@ -82,7 +82,7 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 
 test("workspace markup has unique IDs and every tab points to a view", () => {
-  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size, "HTML IDs must be unique");
   const idSet = new Set(ids);
   const tabs = [...html.matchAll(/data-tab="([^"]+)"/g)].map(match => match[1]);
@@ -91,8 +91,8 @@ test("workspace markup has unique IDs and every tab points to a view", () => {
 });
 
 test("inline browser scripts parse without syntax errors", () => {
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-    .filter(match => !/\\bsrc\\s*=/.test(match[1]))
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(match => !/\bsrc\s*=/.test(match[1]))
     .map(match => match[2]);
   assert.ok(scripts.length > 0, "expected an inline application script");
   for (const source of scripts) new vm.Script(source, { filename: "index.html inline script" });
