@@ -185,3 +185,10 @@ test("cloud setup guidance refers to hosting environment rather than Netlify onl
   assert.match(source, /hosting project environment variables for Production/);
   assert.doesNotMatch(source, /Configure SUPABASE_URL and SUPABASE_ANON_KEY in Netlify/);
 });
+
+test("Vercel frontend calls native API routes directly", () => {
+  const cloud = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  assert.match(cloud, /fetch\("\/api\/app-config"/);
+  assert.match(html, /fetch\('\/api\/ai-resume-analysis'/);
+});
