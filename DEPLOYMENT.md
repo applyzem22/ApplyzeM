@@ -8,7 +8,7 @@ In Vercel → Project → Settings → Environment Variables, add the following 
 
 - `SUPABASE_URL`: Supabase project URL from Project Settings → API.
 - `SUPABASE_ANON_KEY`: Supabase publishable/anon key. It is designed for browser use; database Row Level Security must remain enabled.
-- `OPENAI_API_KEY`: secret OpenAI API key, used only by the server-side AI review endpoint.
+- `OPENAI_API_KEY`: not required for the free public resume-review flow. Only needed if the legacy paid AI endpoint is intentionally re-enabled.
 - Optional `OPENAI_MODEL`: defaults to `gpt-4.1-mini`.
 
 Do not commit secrets, put the OpenAI key in client-side code, or share it in chat. The Supabase publishable/anon key is not a service-role key.
@@ -31,7 +31,7 @@ Vercel routes are provided by `api/` and `vercel.json`:
 
 - `GET /api/app-config` — reports integration configuration and returns the Supabase publishable key to the browser.
 - `GET /api/jobs/search?q=...` — public job feed search.
-- `POST /api/ai-resume-analysis` — consent-based AI resume review.
+- `POST /api/ai-resume-analysis` — legacy paid AI endpoint; not used by the public resume-review interface.
 
 Netlify equivalents are in `netlify/functions/`.
 

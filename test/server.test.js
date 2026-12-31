@@ -111,9 +111,12 @@ test("top navigation routes jobs and tracker links to workspace tabs", () => {
   assert.match(html, /'dashboardView','alertsView'/);
 });
 
-test("production integration includes explicit AI consent and secure account controls", () => {
-  assert.match(html, /id="aiResumeConsent"/);
-  assert.match(html, /I consent to sending my extracted resume text to OpenAI/);
+test("public resume review is local-first and cloud account controls remain available", () => {
+  assert.match(html, /free, private, browser-based resume review/);
+  assert.match(html, /Your resume text stays on this device/);
+  assert.equal(html.includes("aiResumeConsent"), false);
+  assert.equal(html.includes("runAiAnalysis"), false);
+  assert.equal(html.includes("/api/ai-resume-analysis"), false);
   assert.match(html, /id="cloudSignUp"/);
   assert.match(html, /id="cloudSignIn"/);
   assert.match(html, /id="cloudSyncNow"/);
@@ -190,7 +193,7 @@ test("Vercel frontend calls native API routes directly", () => {
   const cloud = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   assert.match(cloud, /fetch\("\/api\/app-config"/);
-  assert.match(html, /fetch\('\/api\/ai-resume-analysis'/);
+  assert.equal(html.includes("/api/ai-resume-analysis"), false);
 });
 
 
@@ -200,4 +203,17 @@ test("Vercel Supabase Auth diagnostic checks connectivity server-side without ex
   assert.ok(source.includes("/auth/v1/health"));
   assert.ok(source.includes("Authorization: \"Bearer \" + key"));
   assert.ok(!source.includes("supabaseAnonKey:"));
+});
+
+
+test("Auto-Apply prefills editable contact, education, experience and skills from local resume extraction", () => {
+  assert.match(html, /function extractResumeDetails\(text,skills,targetRole\)/);
+  assert.match(html, /applyzemResumeDetails/);
+  assert.match(html, /id="refreshResumeDetails"/);
+  assert.match(html, /id="autoEducation"/);
+  assert.match(html, /id="autoExperience"/);
+  assert.match(html, /r\.email/);
+  assert.match(html, /r\.phone/);
+  assert.match(html, /r\.skills\?\.join/);
+  assert.match(html, /education:\$\('#autoEducation'\)\.value/);
 });
