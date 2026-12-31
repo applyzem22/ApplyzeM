@@ -113,11 +113,108 @@ app.post("/api/analyze-resume", (req, res) => {
   });
 });
 
-app.get("/api/jobs/search", (_req, res) => {
-  res.status(503).json({
-    providerConfigured: false,
-    error: "Live job search is not enabled. The website uses clearly labelled sample roles."
-  });
+const JOB_CACHE_TTL = 10 * 60 * 1000;
+let jobCache = { at: 0, jobs: [] };
+let jobFetchInFlight = null;
+
+function cleanText(value, max = 500) {
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, max);
+}
+function safeHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+  } catch (_) { return ""; }
+}
+function normalizeRemoteOk(item) {
+  const url = safeHttpUrl(item.url);
+  if (!url || !item.position || !item.company) return null;
+  return {
+    id: "remoteok-" + String(item.id || url),
+    title: cleanText(item.position, 140),
+    company: cleanText(item.company, 100),
+    location: cleanText(item.location || "Remote", 100),
+    mode: "Remote",
+    tags: Array.isArray(item.tags) ? item.tags.map(x => cleanText(x, 40)).filter(Boolean).slice(0, 12) : [],
+    description: cleanText(item.description || "See the employer's listing for full details.", 360),
+    url,
+    source: "Remote OK",
+    postedAt: item.date || null
+  };
+}
+function normalizeArbeitnow(item) {
+  const url = safeHttpUrl(item.url);
+  if (!url || !item.title || !item.company_name) return null;
+  const location = cleanText(item.location || "Not specified", 100);
+  return {
+    id: "arbeitnow-" + String(item.slug || url),
+    title: cleanText(item.title, 140),
+    company: cleanText(item.company_name, 100),
+    location,
+    mode: item.remote ? "Remote" : "Onsite / check listing",
+    tags: Array.isArray(item.tags) ? item.tags.map(x => cleanText(x, 40)).filter(Boolean).slice(0, 12) : [],
+    description: cleanText(item.description || "See the employer's listing for full details.", 360),
+    url,
+    source: "Arbeitnow",
+    postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null
+  };
+}
+async function fetchPublicJobs() {
+  if (jobCache.at && Date.now() - jobCache.at < JOB_CACHE_TTL) return jobCache.jobs;
+  if (jobFetchInFlight) return jobFetchInFlight;
+  jobFetchInFlight = (async () => {
+    const headers = { "User-Agent": "ApplyzeM-Free-MVP/1.0 (public job discovery)" };
+    const requests = await Promise.allSettled([
+      fetch("https://remoteok.com/api", { headers, signal: AbortSignal.timeout(12000) }),
+      fetch("https://www.arbeitnow.com/api/job-board-api", { headers, signal: AbortSignal.timeout(12000) })
+    ]);
+    const results = [];
+    if (requests[0].status === "fulfilled" && requests[0].value.ok) {
+      const data = await requests[0].value.json();
+      if (Array.isArray(data)) results.push(...data.slice(1).map(normalizeRemoteOk).filter(Boolean));
+    }
+    if (requests[1].status === "fulfilled" && requests[1].value.ok) {
+      const data = await requests[1].value.json();
+      if (Array.isArray(data.data)) results.push(...data.data.map(normalizeArbeitnow).filter(Boolean));
+    }
+    const unique = new Map();
+    for (const job of results) if (!unique.has(job.url)) unique.set(job.url, job);
+    jobCache = { at: Date.now(), jobs: Array.from(unique.values()).slice(0, 150) };
+    return jobCache.jobs;
+  })();
+  try { return await jobFetchInFlight; }
+  finally { jobFetchInFlight = null; }
+}
+
+app.get("/api/jobs/search", async (req, res) => {
+  try {
+    const jobs = await fetchPublicJobs();
+    const query = cleanText(req.query.q || "", 100).toLowerCase();
+    const location = cleanText(req.query.location || "", 100).toLowerCase();
+    const remoteOnly = String(req.query.remote || "") === "true";
+    const filtered = jobs.filter(job => {
+      const haystack = [job.title, job.company, job.location, job.description, ...job.tags].join(" ").toLowerCase();
+      return (!query || haystack.includes(query)) &&
+        (!location || job.location.toLowerCase().includes(location)) &&
+        (!remoteOnly || job.mode === "Remote");
+    });
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.json({
+      providerConfigured: true,
+      live: true,
+      cached: Date.now() - jobCache.at < JOB_CACHE_TTL,
+      sources: ["Remote OK", "Arbeitnow"],
+      count: filtered.length,
+      jobs: filtered.slice(0, 60)
+    });
+  } catch (error) {
+    console.error("Public job search failed:", error.message);
+    res.status(502).json({
+      providerConfigured: true,
+      live: false,
+      error: "Public job sources are temporarily unavailable. Please retry later."
+    });
+  }
 });
 
 app.use(express.static(path.join(__dirname)));
