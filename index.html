@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   button.disabled=true;button.textContent='AI is reviewing…';out.innerHTML='<div class="notice">Extracting resume text and requesting private AI review…</div>';
   try{
    const resumeText=await readResume(file);
-   const response=await fetch('/.netlify/functions/ai-resume-analysis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resumeText,preferredRole:document.getElementById('role').value.trim()})});
+   const response=await fetch('/api/ai-resume-analysis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({resumeText,preferredRole:document.getElementById('role').value.trim()})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||'AI review unavailable.');
    const a=data.analysis||{},arr=v=>Array.isArray(v)?v:[];
    const section=(title,items)=>'<h4>'+esc(title)+'</h4><ul class="list">'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
