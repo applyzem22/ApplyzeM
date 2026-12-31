@@ -257,3 +257,5 @@ test("cloud sync preserves local workspace data and merges it with cloud data", 
     assert.ok(source.includes(phrase), "missing cloud safety behavior: " + phrase);
   }
 });
+
+test("automatic discovery exposes score breakdown and distinguishes empty feeds from outages", () => { const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8"); const page = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"); assert.ok(source.includes("matchBreakdown: { role:")); assert.ok(source.includes("missingSkills")); assert.ok(source.includes("if (!jobs.length && !sources.length)")); assert.ok(page.includes("j.matchBreakdown.role")); });

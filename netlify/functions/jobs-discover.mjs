@@ -28,17 +28,50 @@ async function getJobs() {
   if (successful.length) cache = { at: Date.now(), jobs, sources: successful.map(source => source.name) };
   return { jobs, sources: successful.map(source => source.name) };
 }
-function tokens(value) { return clean(value, 1200).toLowerCase().split(/[^a-z0-9+.#]+/).filter(x => x.length > 1); }
+function normalizePhrase(value) {
+  return clean(value, 1200).toLowerCase().replace(/[^a-z0-9+.#]+/g, " ").trim().replace(/\\s+/g, " ");
+}
+const SKILL_ALIASES = {
+  "ms excel": "excel", "microsoft excel": "excel", "spreadsheets": "excel",
+  "powerbi": "power bi", "power bi desktop": "power bi",
+  "google spreadsheets": "google sheets", "ms word": "microsoft word",
+  "stock management": "inventory management", "stock control": "inventory management",
+  "mis": "mis reporting", "data validation": "data quality"
+};
+function canonicalPhrase(value) {
+  const phrase = normalizePhrase(value);
+  return SKILL_ALIASES[phrase] || phrase;
+}
+function phraseMatches(text, phrase) {
+  const variants = [phrase];
+  for (const [alias, canonical] of Object.entries(SKILL_ALIASES)) {
+    if (canonical === phrase) variants.push(alias);
+  }
+  return variants.some(candidate => candidate && (" " + text + " ").includes(" " + candidate + " "));
+}
 function scoreJob(job, role, skills, location) {
-  const title = tokens(job.title), body = tokens([job.description, ...(job.tags || []), job.company].join(" "));
-  const roleTerms = tokens(role), skillTerms = [...new Set(skills.flatMap(tokens))];
-  const has = (term, list) => list.includes(term);
-  const roleScore = roleTerms.length ? roleTerms.filter(t => has(t, title) || has(t, body)).length / roleTerms.length : 0.5;
-  const skillScore = skillTerms.length ? skillTerms.filter(t => has(t, title) || has(t, body)).length / skillTerms.length : 0.25;
-  const locationText = String(job.location || "").toLowerCase();
-  const locationScore = !location || locationText.includes(location.toLowerCase()) || job.mode === "Remote" ? 1 : 0.35;
+  const title = normalizePhrase(job.title);
+  const body = normalizePhrase([job.description, ...(job.tags || []), job.company].join(" "));
+  const allText = normalizePhrase([title, body].join(" "));
+  const rolePhrase = normalizePhrase(role);
+  const roleWords = rolePhrase.split(" ").filter(word => word.length > 2 && !["and", "the", "for", "with"].includes(word));
+  const roleScore = !rolePhrase ? 0.5 : (title.includes(rolePhrase) ? 1 : roleWords.length ? roleWords.filter(word => title.includes(word)).length / roleWords.length * 0.75 + roleWords.filter(word => body.includes(word)).length / roleWords.length * 0.25 : 0.5);
+  const skillPhrases = [...new Set((skills || []).map(canonicalPhrase).filter(Boolean))];
+  const matchedSkills = skillPhrases.filter(skill => phraseMatches(allText, skill));
+  const missingSkills = skillPhrases.filter(skill => !matchedSkills.includes(skill));
+  const skillScore = skillPhrases.length ? matchedSkills.length / skillPhrases.length : 0.35;
+  const locationText = normalizePhrase(job.location || "");
+  const wantedLocation = normalizePhrase(location);
+  const locationScore = !wantedLocation || locationText.includes(wantedLocation) || job.mode === "Remote" ? 1 : 0.35;
   const matchScore = Math.round((roleScore * 0.35 + skillScore * 0.5 + locationScore * 0.15) * 100);
-  return { ...job, matchScore, matchedSkills: skillTerms.filter(t => has(t, title) || has(t, body)).slice(0, 15), locationEligibility: locationScore === 1 ? "Potentially relevant; verify country eligibility" : "Location may not match; verify employer requirements" };
+  return {
+    ...job,
+    matchScore,
+    matchedSkills: matchedSkills.slice(0, 15),
+    missingSkills: missingSkills.slice(0, 15),
+    matchBreakdown: { role: Math.round(roleScore * 100), skills: Math.round(skillScore * 100), location: Math.round(locationScore * 100) },
+    locationEligibility: locationScore === 1 ? "Potentially relevant; verify country eligibility" : "Location may not match; verify employer requirements"
+  };
 }
 export default async function handler(request) {
   if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { "Content-Type": "application/json", Allow: "GET" } });
@@ -49,7 +82,8 @@ export default async function handler(request) {
     const location = clean(url.searchParams.get("location"), 100);
     if (!role && !skills.length) return new Response(JSON.stringify({ error: "Upload and analyse your resume or save your role and skills first." }), { status: 400, headers: { "Content-Type": "application/json" } });
     const { jobs, sources } = await getJobs();
-    if (!jobs.length) return new Response(JSON.stringify({ live: false, jobs: [], sources: [], error: "Public job sources are temporarily unavailable." }), { status: 502, headers: { "Content-Type": "application/json" } });
+    if (!jobs.length && !sources.length) return new Response(JSON.stringify({ live: false, jobs: [], sources: [], error: "Public job sources are temporarily unavailable." }), { status: 502, headers: { "Content-Type": "application/json" } });
+    if (!jobs.length) return new Response(JSON.stringify({ live: true, jobs: [], sources, count: 0, message: "The connected public feeds returned no current listings." }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
     const ranked = jobs.map(job => scoreJob(job, role, skills, location)).sort((a, b) => b.matchScore - a.matchScore);
     return new Response(JSON.stringify({ live: true, jobs: ranked.slice(0, 80), sources, count: ranked.length, profileUsed: { role, skillsCount: skills.length, location } }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   } catch {
