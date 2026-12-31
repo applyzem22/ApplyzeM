@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/.netlify/functions/app-config", "destination": "/api/app-config" },
+    { "source": "/.netlify/functions/ai-resume-analysis", "destination": "/api/ai-resume-analysis" },
+    { "source": "/.netlify/functions/jobs-search", "destination": "/api/jobs-search" },
+    { "source": "/api/jobs/search", "destination": "/api/jobs-search" }
+  ]
+}
