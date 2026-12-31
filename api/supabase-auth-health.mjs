@@ -64,7 +64,10 @@ export default async function handler(_req, res) {
       message: error?.name === "AbortError"
         ? "Vercel timed out while contacting Supabase Auth."
         : "Vercel could not reach Supabase Auth.",
-      detail: error?.message || "Unknown network error."
+      detail: error?.message || "Unknown network error.",
+      causeName: error?.cause?.name || null,
+      causeCode: error?.cause?.code || null,
+      causeMessage: error?.cause?.message || null
     });
   }
 }
