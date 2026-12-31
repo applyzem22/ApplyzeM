@@ -41,7 +41,7 @@
   }
   async function init() {
     try {
-      const cfgRes = await fetch("/.netlify/functions/app-config", { cache: "no-store" });
+      const cfgRes = await fetch("/api/app-config", { cache: "no-store" });
       const cfg = await cfgRes.json();
       if (!cfg.authAvailable || !window.supabase) { status("Cloud sync is not active yet. Add SUPABASE_URL and SUPABASE_ANON_KEY to your hosting project environment variables for Production, then redeploy."); return; }
       client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
