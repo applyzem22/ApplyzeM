@@ -111,9 +111,10 @@ test("top navigation routes jobs and tracker links to workspace tabs", () => {
   assert.match(html, /'dashboardView','alertsView'/);
 });
 
-test("production integration includes explicit AI consent and secure account controls", () => {
-  assert.match(html, /id="aiResumeConsent"/);
-  assert.match(html, /I consent to sending my extracted resume text to OpenAI/);
+test("public resume review is local-first and cloud account controls remain available", () => {
+  assert.match(html, /free, private, browser-based resume review/);
+  assert.match(html, /Your resume text stays on this device/);
+  assert.doesNotMatch(html, /aiResumeConsent|runAiAnalysis|api\\/ai-resume-analysis/);
   assert.match(html, /id="cloudSignUp"/);
   assert.match(html, /id="cloudSignIn"/);
   assert.match(html, /id="cloudSyncNow"/);
