@@ -203,6 +203,9 @@ test("automatic job discovery ranks public listings from saved resume profile fi
 
 test("Auto-Apply can discover the best live vacancy from the saved resume profile", () => {
   assert.match(html, /id="autoFindBestJob"/);
+  assert.match(html, /id="autoSelectedJobSummary"/);
+  assert.match(html, /id="autoJobTitle" type="hidden"/);
+  assert.doesNotMatch(html, /label for="autoJobDescription"/);
   assert.match(html, /async function findBestJobForAutoApply\(\)/);
   assert.match(html, /\/api\/jobs\/discover\?/);
   assert.match(html, /prepareLiveApplication\(best\.id\)/);
