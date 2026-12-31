@@ -1,6 +1,6 @@
 const CACHE_TTL = 10 * 60 * 1000;
 let cache = { at: 0, jobs: [], sources: [] };
-const clean = (v, max = 500) => String(v || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, max);
+const clean = (v, max = 500) => String(v || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 function safeUrl(value) { try { const u = new URL(value); return ["http:", "https:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } }
 function normalizeRemote(item) {
   const url = safeUrl(item.url); if (!url || !item.position || !item.company) return null;
@@ -29,7 +29,7 @@ async function getJobs() {
   return { jobs, sources: successful.map(source => source.name) };
 }
 function normalizePhrase(value) {
-  return clean(value, 1200).toLowerCase().replace(/[^a-z0-9+.#]+/g, " ").trim().replace(/\\s+/g, " ");
+  return clean(value, 1200).toLowerCase().replace(/[^a-z0-9+.#]+/g, " ").trim().replace(/\s+/g, " ");
 }
 const SKILL_ALIASES = {
   "ms excel": "excel", "microsoft excel": "excel", "spreadsheets": "excel",
