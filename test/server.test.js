@@ -196,8 +196,8 @@ test("Vercel frontend calls native API routes directly", () => {
 
 test("Vercel Supabase Auth diagnostic checks connectivity server-side without exposing the key", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "api", "supabase-auth-health.mjs"), "utf8");
-  assert.match(source, /process\\.env\\.SUPABASE_ANON_KEY/);
-  assert.match(source, /\\/auth\\/v1\\/health/);
-  assert.match(source, /Authorization: "Bearer " \\+ key/);
-  assert.doesNotMatch(source, /supabaseAnonKey\\s*:/);
+  assert.ok(source.includes("process.env.SUPABASE_ANON_KEY"));
+  assert.ok(source.includes("/auth/v1/health"));
+  assert.ok(source.includes("Authorization: \"Bearer \" + key"));
+  assert.ok(!source.includes("supabaseAnonKey:"));
 });
