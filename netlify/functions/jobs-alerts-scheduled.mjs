@@ -37,7 +37,7 @@ const matches = (job, sub) => {
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
 async function sendEmail(to, jobs) {
-  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) return false;
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) throw new Error("Email provider is not configured.");
   const items = jobs.map(job => '<li><b>' + escapeHtml(job.title) + '</b> — ' + escapeHtml(job.company) + ' (' + escapeHtml(job.location) + ')<br><a href="' + escapeHtml(job.url) + '">View original listing</a></li>').join("");
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -50,7 +50,7 @@ async function sendEmail(to, jobs) {
 async function sendWhatsApp(to, jobs) {
   const token = process.env.META_WA_ACCESS_TOKEN, phoneId = process.env.META_WA_PHONE_NUMBER_ID;
   const template = process.env.META_WA_TEMPLATE_NAME, language = process.env.META_WA_TEMPLATE_LANGUAGE || "en";
-  if (!token || !phoneId || !template) return false;
+  if (!token || !phoneId || !template) throw new Error("WhatsApp provider or approved template is not configured.");
   const job = jobs[0];
   const response = await fetch("https://graph.facebook.com/" + (process.env.META_GRAPH_VERSION || "v22.0") + "/" + phoneId + "/messages", {
     method: "POST",
