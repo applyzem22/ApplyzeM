@@ -189,6 +189,18 @@ test("cloud setup guidance refers to hosting environment rather than Netlify onl
   assert.doesNotMatch(source, /Configure SUPABASE_URL and SUPABASE_ANON_KEY in Netlify/);
 });
 
+test("automatic job discovery ranks public listings from saved resume profile fields", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
+  assert.match(source, /function scoreJob/);
+  assert.match(source, /matchedSkills/);
+  assert.match(source, /locationEligibility/);
+  assert.ok(config.rewrites.some(item => item.source === "/api/jobs/discover" && item.destination === "/api/jobs-discover"));
+  assert.ok(fs.existsSync(path.join(__dirname, "..", "api", "jobs-discover.mjs")));
+  assert.match(html, /id="discoverMyJobs"/);
+  assert.match(html, /async function discoverMyJobs/);
+});
+
 test("Vercel frontend calls native API routes directly", () => {
   const cloud = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
