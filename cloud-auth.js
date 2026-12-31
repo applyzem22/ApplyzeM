@@ -2,7 +2,7 @@
   "use strict";
   const byId = id => document.getElementById(id);
   const status = message => { const el = byId("cloudStatus"); if (el) el.textContent = message; };
-  let client = null, user = null, applyingCloud = false;
+  let client = null, user = null, applyingCloud = false, syncInFlight = null;
   const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
   function read(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; } }
   function workspace() { return { user_id: user.id, profile: read(keys.profile, {}), applications: read(keys.applications, []), job_alert: read(keys.alert, null), updated_at: new Date().toISOString() }; }
@@ -13,25 +13,45 @@
     if (error) throw error;
     status("Cloud backup updated just now. Resume files and resume text are not uploaded.");
   }
+  function mergeApplications(cloudRows, localRows) {
+    const merged = new Map();
+    for (const item of [...(Array.isArray(cloudRows) ? cloudRows : []), ...(Array.isArray(localRows) ? localRows : [])]) {
+      if (!item || typeof item !== "object") continue;
+      const key = String(item.id || (String(item.link || "") + "|" + String(item.company || "") + "|" + String(item.title || "")));
+      const prior = merged.get(key);
+      merged.set(key, prior ? { ...prior, ...item } : item);
+    }
+    return [...merged.values()].slice(-5000);
+  }
   async function syncDown() {
     if (!client || !user) return;
-    const { data, error } = await client.from("user_workspace").select("profile,applications,job_alert").eq("user_id", user.id).maybeSingle();
-    if (error) throw error;
-    if (!data) { await syncUp(); return; }
-    applyingCloud = true;
-    try {
-      localStorage.setItem(keys.profile, JSON.stringify(data.profile || {}));
-      localStorage.setItem(keys.applications, JSON.stringify(Array.isArray(data.applications) ? data.applications : []));
-      if (data.job_alert) localStorage.setItem(keys.alert, JSON.stringify(data.job_alert)); else localStorage.removeItem(keys.alert);
-      if (typeof window.loadProfile === "function") window.loadProfile();
-      if (typeof window.syncProfileToForms === "function") window.syncProfileToForms();
-      if (typeof window.renderTracker === "function") window.renderTracker();
-      if (typeof window.renderDashboard === "function") window.renderDashboard();
-      if (typeof window.renderSavedAlert === "function") window.renderSavedAlert();
-    } finally {
-      applyingCloud = false;
-    }
-    status("Cloud data loaded. Your profile, tracker and alert settings are synced.");
+    if (syncInFlight) return syncInFlight;
+    syncInFlight = (async () => {
+      const { data, error } = await client.from("user_workspace").select("profile,applications,job_alert").eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      if (!data) { await syncUp(); return; }
+      const localProfile = read(keys.profile, {});
+      const localApplications = read(keys.applications, []);
+      const localAlert = read(keys.alert, null);
+      const nonEmptyLocalProfile = Object.fromEntries(Object.entries(localProfile || {}).filter(([, value]) => typeof value !== "string" || value.trim() !== ""));
+      const mergedProfile = { ...(data.profile || {}), ...nonEmptyLocalProfile };
+      const mergedApplications = mergeApplications(data.applications, localApplications);
+      const mergedAlert = localAlert || data.job_alert || null;
+      applyingCloud = true;
+      try {
+        localStorage.setItem(keys.profile, JSON.stringify(mergedProfile));
+        localStorage.setItem(keys.applications, JSON.stringify(mergedApplications));
+        if (mergedAlert) localStorage.setItem(keys.alert, JSON.stringify(mergedAlert)); else localStorage.removeItem(keys.alert);
+        if (typeof window.loadProfile === "function") window.loadProfile();
+        if (typeof window.syncProfileToForms === "function") window.syncProfileToForms();
+        if (typeof window.renderTracker === "function") window.renderTracker();
+        if (typeof window.renderDashboard === "function") window.renderDashboard();
+        if (typeof window.renderSavedAlert === "function") window.renderSavedAlert();
+      } finally { applyingCloud = false; }
+      await syncUp();
+      status("Cloud sync complete. Device and cloud data were safely combined; resume files and text stay on this device.");
+    })();
+    try { await syncInFlight; } finally { syncInFlight = null; }
   }
   function setSignedIn(value) {
     const signed = byId("cloudSignedIn"), out = byId("cloudSignOut");
@@ -44,6 +64,7 @@
     if (byId("cloudSyncNow")) byId("cloudSyncNow").classList.toggle("hidden", !value);
   }
   async function init() {
+    setSignedIn("");
     let initStage = "configuration";
     try {
       const cfgRes = await fetch("/api/app-config", { cache: "no-store" });
@@ -84,7 +105,7 @@
       client.auth.onAuthStateChange((_event, session) => {
         user = session?.user || null;
         setSignedIn(user?.email || "");
-        if (user) syncDown().catch(e => status("Cloud load failed: " + e.message));
+        if (user) syncDown().catch(e => status("Cloud sync failed: " + e.message));
         else status("Signed out. Local browser data remains on this device.");
       });
     } catch (error) {

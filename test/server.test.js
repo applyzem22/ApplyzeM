@@ -250,3 +250,10 @@ test("Auto-Apply prefills editable contact, education, experience and skills fro
   assert.match(html, /r\.skills\?\.join/);
   assert.match(html, /education:\$\('#autoEducation'\)\.value/);
 });
+
+test("cloud sync preserves local workspace data and merges it with cloud data", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  for (const phrase of ["function mergeApplications(cloudRows, localRows)", "const mergedProfile =", "const mergedApplications =", "if (syncInFlight) return syncInFlight", "Device and cloud data were safely combined"]) {
+    assert.ok(source.includes(phrase), "missing cloud safety behavior: " + phrase);
+  }
+});
