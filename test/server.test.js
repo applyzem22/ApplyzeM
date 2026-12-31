@@ -90,6 +90,11 @@ test("workspace markup has unique IDs and every tab points to a view", () => {
   for (const target of tabs) assert.ok(idSet.has(target), "missing tab view: " + target);
 });
 
+test("resume text normalization preserves ordinary letters and real line breaks", () => {
+  assert.ok(html.includes(".replace(/[ \\t]+/g, ' ').replace(/ *\\n */g, '\\n')"));
+  assert.ok(html.includes(".replace(/\\r\\n?/g, '\\n')"));
+});
+
 test("inline browser scripts parse without syntax errors", () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(match => !/\bsrc\s*=/.test(match[1]))
