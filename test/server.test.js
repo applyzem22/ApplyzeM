@@ -201,6 +201,13 @@ test("automatic job discovery ranks public listings from saved resume profile fi
   assert.match(html, /async function discoverMyJobs/);
 });
 
+test("Auto-Apply can discover the best live vacancy from the saved resume profile", () => {
+  assert.match(html, /id="autoFindBestJob"/);
+  assert.match(html, /async function findBestJobForAutoApply\(\)/);
+  assert.match(html, /\/api\/jobs\/discover\?/);
+  assert.match(html, /prepareLiveApplication\(best\.id\)/);
+});
+
 test("live job cards prepare application details and protect tracker from duplicate submissions", () => {
   assert.match(html, /function prepareLiveApplication\(id\)/);
   assert.match(html, /onclick="prepareLiveApplication/);
