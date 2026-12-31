@@ -57,7 +57,7 @@ test("live job endpoint returns public listings or a clear upstream-unavailable 
     assert.ok(Array.isArray(result.jobs));
     for (const job of result.jobs) {
       assert.ok(job.title && job.company && job.source);
-      assert.ok(/^https?:\\/\\//.test(job.url));
+      assert.ok(["http:", "https:"].includes(new URL(job.url).protocol));
     }
   } else {
     assert.equal(result.live, false);
