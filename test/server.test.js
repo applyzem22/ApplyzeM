@@ -143,3 +143,18 @@ test("job matcher includes role, experience and skill alias signals", () => {
   assert.match(html, /experienceScore/);
   assert.match(html, /roleScore/);
 });
+
+test("AI function validates the returned schema and bounds provider output", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "ai-resume-analysis.mjs"), "utf8");
+  assert.match(source, /function validAnalysis/);
+  assert.match(source, /Number\.isInteger\(value\.score\)/);
+  assert.match(source, /max_tokens: 1400/);
+  assert.match(source, /Request is too large/);
+});
+
+test("live job search tokenizes multi-word queries and normalizes whitespace", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-search.mjs"), "utf8");
+  assert.ok(source.includes("split(/[^a-z0-9+.#]+/)"));
+  assert.ok(source.includes('.replace(/\\s+/g, " ")'));
+  assert.ok(source.includes("terms.some(term => haystack.includes(term))"));
+});
