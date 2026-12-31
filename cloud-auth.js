@@ -45,7 +45,7 @@
       if (!cfgRes.ok) throw new Error("ApplyzeM configuration endpoint returned HTTP " + cfgRes.status + ".");
       const cfg = await cfgRes.json();
       if (!cfg.authAvailable || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
-        status("Cloud sync is not configured on this deployment. Check SUPABASE_URL and SUPABASE_ANON_KEY under Vercel → Settings → Environment Variables (Production), then redeploy.");
+        status("Cloud sync is not configured on this deployment. Check that SUPABASE_URL and SUPABASE_ANON_KEY are set in your hosting project environment variables for Production, then redeploy.");
         return;
       }
       // The optional UMD CDN script can be blocked or fail to expose its global
