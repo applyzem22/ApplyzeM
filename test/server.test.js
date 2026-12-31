@@ -48,11 +48,20 @@ test("config endpoint accurately reports demo-only integrations", async () => {
   assert.equal(config.liveJobsAvailable, false);
 });
 
-test("live job endpoint is explicitly unavailable instead of returning fake vacancies", async () => {
-  const response = await fetch(base + "/api/jobs/search");
+test("live job endpoint returns public listings or a clear upstream-unavailable response", async () => {
+  const response = await fetch(base + "/api/jobs/search?q=analyst");
   const result = await response.json();
-  assert.equal(response.status, 503);
-  assert.equal(result.providerConfigured, false);
+  assert.ok(response.status === 200 || response.status === 502);
+  if (response.status === 200) {
+    assert.equal(result.live, true);
+    assert.ok(Array.isArray(result.jobs));
+    for (const job of result.jobs) {
+      assert.ok(job.title && job.company && job.source);
+      assert.ok(/^https?:\\/\\//.test(job.url));
+    }
+  } else {
+    assert.equal(result.live, false);
+  }
 });
 
 test("resume endpoint rejects missing files", async () => {
