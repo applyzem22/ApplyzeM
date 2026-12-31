@@ -33,7 +33,8 @@
       const localProfile = read(keys.profile, {});
       const localApplications = read(keys.applications, []);
       const localAlert = read(keys.alert, null);
-      const mergedProfile = { ...(data.profile || {}), ...(localProfile || {}) };
+      const nonEmptyLocalProfile = Object.fromEntries(Object.entries(localProfile || {}).filter(([, value]) => typeof value !== "string" || value.trim() !== ""));
+      const mergedProfile = { ...(data.profile || {}), ...nonEmptyLocalProfile };
       const mergedApplications = mergeApplications(data.applications, localApplications);
       const mergedAlert = localAlert || data.job_alert || null;
       applyingCloud = true;
