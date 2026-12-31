@@ -44,13 +44,8 @@
       const cfgRes = await fetch("/api/app-config", { cache: "no-store" });
       const cfg = await cfgRes.json();
       if (!cfg.authAvailable || !window.supabase) { status("Cloud sync is not active yet. Add SUPABASE_URL and SUPABASE_ANON_KEY to your hosting project environment variables for Production, then redeploy."); return; }
-      // Check browser-to-Supabase reachability separately from SDK/auth failures.
-      try {
-        await fetch(cfg.supabaseUrl.replace(/\/$/, "") + "/auth/v1/health", { cache: "no-store" });
-      } catch (networkError) {
-        status("Supabase is configured, but this browser cannot reach the Supabase Auth endpoint. Check network/DNS or browser privacy blocking, then retry.");
-        return;
-      }
+      // Do not gate SDK initialization on a standalone health fetch: Supabase health
+      // endpoints may omit browser CORS headers even when Auth API requests work.
       client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
