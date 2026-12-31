@@ -32,13 +32,13 @@ async function readResume(file){if(file.size>5*1024*1024)throw Error('Please upl
 function analyseText(text,role){
  const lower=text.toLowerCase();
  const skills=skillNames.filter(s=>lower.includes(s.toLowerCase()));
- const hasEmail=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(text);
- const hasPhone=/(?:\\+91[-\\s]?)?[6-9]\\d{9}/.test(text);
- const education=/bachelor|master|degree|graduate|b\\.a|m\\.a|education|university|college/i.test(text);
+ const hasEmail=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text);
+ const hasPhone=/(?:\+91[-\s]?)?[6-9]\d{9}/.test(text);
+ const education=/bachelor|master|degree|graduate|b\.a|m\.a|education|university|college/i.test(text);
  const experience=/experience|worked|employment|internship|responsibilit|job title/i.test(text);
- const dates=/(?:19|20)\\d{2}|present|current/i.test(text);
+ const dates=/(?:19|20)\d{2}|present|current/i.test(text);
  const projects=/project|achievement|implemented|developed|managed|improved/i.test(text);
- const metrics=/\\b\\d+(?:\\.\\d+)?\\s?(?:%|percent|users|clients|records|reports|days|months|years)\\b/i.test(text);
+ const metrics=/\b\d+(?:\.\d+)?\s?(?:%|percent|users|clients|records|reports|days|months|years)\b/i.test(text);
  const sections=[{name:'Contact details',ok:hasEmail&&(hasPhone||/phone|mobile/i.test(text))},{name:'Education',ok:education},{name:'Experience',ok:experience&&dates},{name:'Skills',ok:skills.length>=3},{name:'Achievements',ok:projects&&metrics}];
  const roleWords=String(role||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2),roleMatches=roleWords.filter(w=>lower.includes(w));
  const suggestions=[];
@@ -106,14 +106,14 @@ $('#scoreAutoJob').addEventListener('click',()=>{
  let safeUrl,host;try{const u=new URL(rawUrl);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error();safeUrl=u.href;host=u.hostname;}catch{out.innerHTML='<div class="notice warn">Enter a valid HTTP/HTTPS employer application URL without embedded credentials.</div>';return;}
  const terms=['advanced excel','excel','sql','python','power bi','data entry','communication','inventory management','google sheets','data analysis','typing','java','vlookup','pivot tables','mis reporting','microsoft word'];
  const lower=desc.toLowerCase(),found=terms.filter(t=>lower.includes(t));
- const required=found.filter(t=>new RegExp('\\b(required|must have|mandatory|minimum|essential)\\b[^.]{0,100}'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(desc)||new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[^.]{0,80}\\b(required|must have|mandatory|minimum|essential)\\b','i').test(desc));
+ const required=found.filter(t=>new RegExp('\b(required|must have|mandatory|minimum|essential)\b[^.]{0,100}'+t.replace(/[.*+?^${}()|[\]\]/g,'\$&'),'i').test(desc)||new RegExp(t.replace(/[.*+?^${}()|[\]\]/g,'\$&')+'[^.]{0,80}\b(required|must have|mandatory|minimum|essential)\b','i').test(desc));
  const preferred=found.filter(t=>!required.includes(t));
  const has=s=>skills.some(x=>x.toLowerCase().includes(s)||s.includes(x.toLowerCase()));
  const matchedRequired=required.filter(has),matchedPreferred=preferred.filter(has),missingRequired=required.filter(t=>!has(t));
  const requiredScore=required.length?matchedRequired.length/required.length: (found.length?1:0.5);
  const preferredScore=preferred.length?matchedPreferred.length/preferred.length:1;
  const match=Math.round((requiredScore*.7+preferredScore*.3)*100),eligible=match>=75&&missingRequired.length===0;
- const warningPatterns=[['Payment request',/registration fee|processing fee|security deposit|pay.{0,20}(fee|money)|fee.{0,20}(job|interview)/i],['Sensitive information request',/one.?time password|\\botp\\b|bank password|card pin|internet banking password/i],['Unusual contact channel',/telegram only|whatsapp only|contact only on telegram/i],['Unrealistic guarantee',/guaranteed job|100% placement guaranteed|no interview.{0,30}guaranteed/i]];
+ const warningPatterns=[['Payment request',/registration fee|processing fee|security deposit|pay.{0,20}(fee|money)|fee.{0,20}(job|interview)/i],['Sensitive information request',/one.?time password|\botp\b|bank password|card pin|internet banking password/i],['Unusual contact channel',/telegram only|whatsapp only|contact only on telegram/i],['Unrealistic guarantee',/guaranteed job|100% placement guaranteed|no interview.{0,30}guaranteed/i]];
  const warnings=warningPatterns.filter(x=>x[1].test(desc)).map(x=>x[0]);
  preparedApplication={title:$('#autoJobTitle').value.trim()||'Job application',company:$('#autoCompany').value.trim()||'Company not specified',url:safeUrl,host,match,eligible,required,preferred,matchedRequired,matchedPreferred,missingRequired,warnings,skills,description:desc};
  out.innerHTML='<div class="result-card"><div class="eyebrow">PROFILE MATCH · HEURISTIC, NOT A HIRING PREDICTION</div><div class="score">'+match+'%</div><p>'+matchedRequired.length+'/'+required.length+' required skill terms and '+matchedPreferred.length+'/'+preferred.length+' preferred terms matched.</p><h4>Matched skills</h4><div class="tags">'+[...matchedRequired,...matchedPreferred].map(s=>'<span class="tag">'+esc(s)+'</span>').join('')+'</div><h4>Missing required terms</h4><div class="tags">'+(missingRequired.map(s=>'<span class="tag warn">'+esc(s)+'</span>').join('')||'<span class="tag">None detected</span>')+'</div>'+(warnings.length?'<div class="notice warn"><b>Potential warning signs:</b> '+warnings.map(esc).join(', ')+'. Verify the employer independently; this is not a fraud detector.</div>':'')+'<p class="help">Only recognised skill keywords are scored. Review the complete job description, eligibility, salary and employer before applying.</p></div>';
