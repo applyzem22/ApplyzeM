@@ -75,3 +75,38 @@ test("resume endpoint rejects unsupported file extensions", async () => {
   const response = await fetch(base + "/api/analyze-resume", { method: "POST", body: form });
   assert.equal(response.status, 400);
 });
+
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+
+test("workspace markup has unique IDs and every tab points to a view", () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, new Set(ids).size, "HTML IDs must be unique");
+  const idSet = new Set(ids);
+  const tabs = [...html.matchAll(/<button\b[^>]*\bdata-tab="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(tabs.length >= 8, "expected the full workspace tab set");
+  for (const target of tabs) assert.ok(idSet.has(target), "missing tab view: " + target);
+});
+
+test("inline browser scripts parse without syntax errors", () => {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(match => !/\bsrc\s*=/.test(match[1]))
+    .map(match => match[2]);
+  assert.ok(scripts.length > 0, "expected an inline application script");
+  for (const source of scripts) new vm.Script(source, { filename: "index.html inline script" });
+});
+
+test("profile backup and restore controls are present", () => {
+  assert.match(html, /id="exportBackup"/);
+  assert.match(html, /id="importBackup"/);
+  assert.match(html, /schemaVersion:1/);
+  assert.match(html, /Backup restored successfully/);
+});
+
+test("top navigation routes jobs and tracker links to workspace tabs", () => {
+  assert.match(html, /jobs:'jobsView'/);
+  assert.match(html, /tracker:'trackerView'/);
+  assert.match(html, /'dashboardView','alertsView'/);
+});
