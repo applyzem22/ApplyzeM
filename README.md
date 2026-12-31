@@ -3,33 +3,53 @@
 **Find Better. Match Smarter. Apply Faster.**  
 Everyone Deserves to Succeed.
 
-ApplyzeM is a free-first career workspace MVP. It helps users review resume text, search public job-board feeds, save applications in a local tracker, and draft cover letters.
+ApplyzeM is a free-first career workspace MVP for resume review, public job discovery and application tracking.
 
 ## Current features
 
-- Responsive single-page website with a dark theme.
-- Browser-side PDF and DOCX text extraction for resume review.
-- Rule-based resume feedback and common-skill detection. This is not generative AI and is not a hiring prediction.
-- Live public job discovery through Remote OK and Arbeitnow, with keyword/location/remote filters and links to the source listing. Availability and listing freshness depend on those third-party sources; listings are not endorsed or independently verified.
-- Fictional sample roles remain available separately for demonstrating skill matching.
-- Application tracker supports manually added applications, job URLs, notes, status updates and CSV export; data stays in browser localStorage on the current device.
-- CSV export and editable cover-letter draft helper.
-- Optional Express backend with a resume parsing endpoint and health/config endpoints.
+- Responsive, dark-theme single-page workspace.
+- Browser-side PDF/DOCX resume text extraction.
+- Local rule-based resume feedback and skill detection; this is not generative AI or a hiring prediction.
+- Optional AI resume review through a server-side OpenAI function, available only after explicit consent.
+- Live public job discovery through Remote OK and Arbeitnow, with role, location and remote filters. Results depend on third-party feeds and must be checked at the original listing.
+- Separate fictional sample roles for demonstrating resume/job matching.
+- Profile, application tracker and saved job-alert settings in browser storage.
+- Optional Supabase email/password authentication and per-user cloud sync for profile, tracker and saved alert settings. Resume files and extracted resume text are excluded.
+- JSON backup/restore, CSV tracker export and cover-letter drafting helper.
+- Application preparation helper; it does not submit applications to third-party sites. Users review and submit themselves.
 
-## Account, AI and cloud integration
+## Deployment platforms
 
-The production integration foundation now includes:
-- Consent-based AI resume review through a Netlify serverless function. The OpenAI key stays server-side; extracted resume text is sent only after explicit consent and is not stored by ApplyzeM.
-- Supabase email/password authentication and per-user cloud sync for profile, application tracker and job-alert settings.
-- A Supabase SQL migration with Row Level Security policies scoped to `auth.uid()`.
-- Improved job matching using skill aliases, target-role relevance and experience signals.
-- Local JSON backup/restore remains available. Resume file contents and extracted resume text are excluded from cloud sync.
+The repository supports both Vercel and Netlify.
 
-**Activation is required:** set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `OPENAI_API_KEY` in Netlify environment variables; optionally set `OPENAI_MODEL`. Run `supabase/migrations/202612310001_initial.sql` in Supabase SQL Editor and configure Supabase Auth redirect URLs. See [DEPLOYMENT.md](DEPLOYMENT.md). Until configured, the UI reports integrations as unavailable rather than pretending they are active.
+### Vercel (current project)
+
+Vercel uses the native API route adapters in `api/` and the route rewrites in `vercel.json`. Configure these project environment variables for **Production** (and Preview if desired):
+
+- `SUPABASE_URL` — Supabase project URL.
+- `SUPABASE_ANON_KEY` — Supabase publishable/anon key. This is intended for browser use; Row Level Security is mandatory.
+- `OPENAI_API_KEY` — server-side secret; never put it in browser code or commit it.
+- Optional `OPENAI_MODEL` — defaults to `gpt-4.1-mini`.
+
+After changing environment variables, create a new Production deployment (push a commit to `main` or redeploy the latest deployment if Vercel permits it). The account configuration endpoint is `/api/app-config`; the job search endpoint is `/api/jobs/search`; the AI review endpoint is `/api/ai-resume-analysis`.
+
+### Netlify
+
+Netlify uses `netlify/functions/` and `netlify.toml`. Set the same environment variables for the relevant deploy contexts and redeploy.
+
+## Supabase activation
+
+Run `supabase/migrations/202612310001_initial.sql` in the Supabase SQL Editor. It creates `public.user_workspace` with per-user Row Level Security policies. In Supabase → Authentication → URL Configuration, set the deployed site as the Site URL and add the production and preview origins to Redirect URLs. Enable email/password sign-up and decide whether email confirmation is required.
+
+The app-config response only confirms that environment variables are present; it does not prove that Supabase Auth, database access or cloud sync is reachable. Test sign-up, email confirmation (if enabled), sign-in, sync, sign-out and sign-in again in the deployed browser.
+
+## AI review and privacy
+
+The AI endpoint accepts extracted resume text only after the user explicitly consents. The OpenAI key remains server-side. Resume text is sent to OpenAI for the requested review and is not stored in the ApplyzeM workspace database. Do not upload information you do not want processed by the AI provider. Configure provider usage limits and monitoring before opening the feature to a broad public audience.
 
 ## Run locally
 
-Requirements: Node.js 18 or later.
+Requirements: Node.js 20 or later.
 
 ```bash
 npm install
@@ -38,29 +58,18 @@ npm start
 
 Open http://localhost:3000.
 
-## API endpoints
-
-- `GET /api/health` — service health.
-- `GET /api/config` — reports whether AI and live job providers are configured (currently false).
-- `POST /api/analyze-resume` — multipart form upload using field name `resume`; optional `preferredRole`. Supports PDF and DOCX up to 5 MB.
-- `GET /api/jobs/search` — searches public Remote OK and Arbeitnow feeds, with optional `q`, `location` and `remote=true` query parameters. Netlify uses the `netlify/functions/jobs-search.mjs` function and rewrite in `netlify.toml`.
-
 ## Checks
 
-Run `npm test` to execute API smoke tests for health, security headers, demo configuration, unavailable live jobs and upload validation. GitHub Actions runs the same test command on pushes and pull requests.
+Run `npm test`. GitHub Actions runs the same test suite on pushes and pull requests. These automated checks cover local API behavior, markup, browser-script syntax, security-related constraints and core feature wiring. They do **not** constitute a real mobile-browser test or prove that external Vercel, Supabase, OpenAI or job-feed services are reachable.
 
 ## Important limitations
 
-- No account login, database, or cloud synchronization. The tracker is single-browser local storage.
-- Resume analysis is rule-based, not AI-powered.
-- Live public job feeds are provided on a best-effort basis; ApplyzeM does not verify employers, guarantee vacancies are open, or guarantee that every feed covers India. Always check the original listing.
-- No automatic job application submission. Users must review and submit applications themselves.
-- Before signing in, browser tracker data is local to the browser/device and is not encrypted by ApplyzeM. Cloud-synced profile and application data is protected by Supabase authentication and RLS, but users should still use a strong password.
-- PDF/DOCX browser libraries load from a CDN, so browser-side resume extraction requires internet access.
-- Public job sources may rate-limit, change their API, or be temporarily unavailable. The UI reports upstream errors rather than inventing listings.
+- Public job feeds can rate-limit, change their APIs or be temporarily unavailable; ApplyzeM does not guarantee listing freshness, employer legitimacy, country eligibility or that a vacancy remains open.
+- The sample job explorer contains fictional roles, not verified vacancies.
+- Job matching is a heuristic, not a hiring prediction.
+- No automatic submission to third-party job sites. Users must review and submit applications themselves.
+- Before signing in, profile and tracker data remain in the current browser's local storage. Cloud sync requires a working Supabase configuration and the SQL migration.
+- PDF/DOCX extraction libraries load from a CDN and require internet access.
+- Email/WhatsApp notifications are not included.
 
-Do not enter sensitive information you do not want stored in your browser. Verify all job details independently before applying.
-
-## Deployment
-
-Deploy the repository as a Node.js service with `npm install` and `npm start`. Configure the host to use its assigned `PORT`. Static hosting alone will serve the website but will not run the Express API. No secrets or paid API keys are required for the current demo functionality.
+Verify all job details independently before applying.
