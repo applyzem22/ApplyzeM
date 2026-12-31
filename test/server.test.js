@@ -110,3 +110,36 @@ test("top navigation routes jobs and tracker links to workspace tabs", () => {
   assert.match(html, /tracker:'trackerView'/);
   assert.match(html, /'dashboardView','alertsView'/);
 });
+
+test("production integration includes explicit AI consent and secure account controls", () => {
+  assert.match(html, /id="aiResumeConsent"/);
+  assert.match(html, /I consent to sending my extracted resume text to OpenAI/);
+  assert.match(html, /id="cloudSignUp"/);
+  assert.match(html, /id="cloudSignIn"/);
+  assert.match(html, /id="cloudSyncNow"/);
+  assert.match(html, /cloud-auth\.js/);
+});
+
+test("AI function keeps provider key server-side and caps resume input", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "ai-resume-analysis.mjs"), "utf8");
+  assert.match(source, /process\.env\.OPENAI_API_KEY/);
+  assert.match(source, /resumeText\.length > 24000/);
+  assert.match(source, /Method not allowed/);
+  assert.doesNotMatch(source, /console\.(log|error).*resumeText/);
+});
+
+test("Supabase schema enforces per-user row-level security", () => {
+  const fs = require("node:fs");
+  const sql = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "202612310001_initial.sql"), "utf8");
+  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /auth\.uid\(\) = user_id/g);
+  assert.match(sql, /to authenticated/g);
+  assert.doesNotMatch(sql, /service_role/i);
+});
+
+test("job matcher includes role, experience and skill alias signals", () => {
+  assert.match(html, /const skillScore=wanted\.length/);
+  assert.match(html, /experienceScore/);
+  assert.match(html, /roleScore/);
+});
