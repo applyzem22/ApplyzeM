@@ -158,3 +158,11 @@ test("live job search tokenizes multi-word queries and normalizes whitespace", (
   assert.ok(source.includes('.replace(/\\s+/g, " ")'));
   assert.ok(source.includes("terms.some(term => haystack.includes(term))"));
 });
+
+test("location-filtered live job search keeps remote roles visible and reports actual sources", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-search.mjs"), "utf8");
+  assert.match(source, /function matchesLocation\(job, requestedLocation\)/);
+  assert.match(source, /return job\.mode === "Remote"/);
+  assert.match(source, /sources: successful\.map\(result => result\.name\)/);
+  assert.match(source, /totalAvailable: jobs\.length/);
+});
