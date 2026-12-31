@@ -2,7 +2,7 @@ const CACHE_TTL = 10 * 60 * 1000;
 let cache = { at: 0, jobs: [] };
 
 function clean(value, max = 400) {
-  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, max);
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 function httpUrl(value) {
   try {
@@ -21,9 +21,7 @@ function remoteOk(item) {
     mode: "Remote",
     tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean).slice(0, 12) : [],
     description: clean(item.description || "See the employer listing for details.", 360),
-    url,
-    source: "Remote OK",
-    postedAt: item.date || null
+    url, source: "Remote OK", postedAt: item.date || null
   };
 }
 function arbeitnow(item) {
@@ -37,8 +35,7 @@ function arbeitnow(item) {
     mode: item.remote ? "Remote" : "Onsite / check listing",
     tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean).slice(0, 12) : [],
     description: clean(item.description || "See the employer listing for details.", 360),
-    url,
-    source: "Arbeitnow",
+    url, source: "Arbeitnow",
     postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null
   };
 }
@@ -63,38 +60,31 @@ async function loadJobs() {
   cache = { at: Date.now(), jobs: Array.from(unique.values()).slice(0, 150) };
   return cache.jobs;
 }
-
+function queryTerms(value) {
+  const aliases = { "ms": "microsoft", "powerbi": "power bi", "spreadsheet": "excel", "spreadsheets": "excel", "mis": "reporting" };
+  return clean(value, 100).toLowerCase().split(/[^a-z0-9+.#]+/).filter(Boolean).map(x => aliases[x] || x).filter(x => x.length > 1);
+}
 export default async (request) => {
-  if (request.method !== "GET") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers: { "Content-Type": "application/json", "Allow": "GET" }
-    });
-  }
+  if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), {
+    status: 405, headers: { "Content-Type": "application/json", "Allow": "GET" }
+  });
   try {
     const url = new URL(request.url);
-    const query = clean(url.searchParams.get("q"), 100).toLowerCase();
+    const terms = queryTerms(url.searchParams.get("q"));
     const location = clean(url.searchParams.get("location"), 100).toLowerCase();
     const remoteOnly = url.searchParams.get("remote") === "true";
     const jobs = await loadJobs();
     const filtered = jobs.filter(job => {
       const haystack = [job.title, job.company, job.location, job.description, ...job.tags].join(" ").toLowerCase();
-      return (!query || haystack.includes(query)) &&
-        (!location || job.location.toLowerCase().includes(location)) &&
-        (!remoteOnly || job.mode === "Remote");
+      const queryMatches = !terms.length || terms.some(term => haystack.includes(term));
+      return queryMatches && (!location || job.location.toLowerCase().includes(location)) && (!remoteOnly || job.mode === "Remote");
     });
-    return new Response(JSON.stringify({
-      live: true,
-      sources: ["Remote OK", "Arbeitnow"],
-      count: filtered.length,
-      jobs: filtered.slice(0, 60)
-    }), {
-      status: 200,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" }
+    return new Response(JSON.stringify({ live: true, sources: ["Remote OK", "Arbeitnow"], count: filtered.length, jobs: filtered.slice(0, 60) }), {
+      status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff" }
     });
-  } catch (error) {
-    return new Response(JSON.stringify({
-      live: false,
-      error: "Public job sources are temporarily unavailable. Please retry later."
-    }), { status: 502, headers: { "Content-Type": "application/json; charset=utf-8" } });
+  } catch {
+    return new Response(JSON.stringify({ live: false, error: "Public job sources are temporarily unavailable. Please retry later." }), {
+      status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" }
+    });
   }
 };
