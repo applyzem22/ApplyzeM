@@ -42,11 +42,25 @@
   async function init() {
     try {
       const cfgRes = await fetch("/api/app-config", { cache: "no-store" });
+      if (!cfgRes.ok) throw new Error("ApplyzeM configuration endpoint returned HTTP " + cfgRes.status + ".");
       const cfg = await cfgRes.json();
-      if (!cfg.authAvailable || !window.supabase) { status("Cloud sync is not active yet. Add SUPABASE_URL and SUPABASE_ANON_KEY to your hosting project environment variables for Production, then redeploy."); return; }
-      // Do not gate SDK initialization on a standalone health fetch: Supabase health
-      // endpoints may omit browser CORS headers even when Auth API requests work.
-      client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      if (!cfg.authAvailable || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+        status("Cloud sync is not configured on this deployment. Check SUPABASE_URL and SUPABASE_ANON_KEY under Vercel → Settings → Environment Variables (Production), then redeploy.");
+        return;
+      }
+      // The optional UMD CDN script can be blocked or fail to expose its global
+      // in some mobile browsers. Fall back to the ESM build instead of silently
+      // leaving the account controls unusable.
+      let supabaseSdk = window.supabase;
+      if (!supabaseSdk?.createClient) {
+        try { supabaseSdk = await import("https://esm.sh/@supabase/supabase-js@2"); }
+        catch (sdkError) {
+          throw new Error("Supabase client library could not load. Check the browser connection or content blocker, then refresh. (" + (sdkError?.message || "SDK load failed") + ")");
+        }
+      }
+      const createClient = supabaseSdk.createClient || supabaseSdk.default?.createClient;
+      if (typeof createClient !== "function") throw new Error("Supabase client library loaded without createClient.");
+      client = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
       user = data.session?.user || null;
@@ -58,7 +72,10 @@
         if (user) syncDown().catch(e => status("Cloud load failed: " + e.message));
         else status("Signed out. Local browser data remains on this device.");
       });
-    } catch (error) { status("Cloud setup error: " + error.message); }
+    } catch (error) {
+      const message = error?.message || "Unknown initialization error.";
+      status("Cloud setup failed: " + message + " Your local profile and tracker remain available on this device.");
+    }
   }
   const originalSetItem = Storage.prototype.setItem;
   let syncTimer = null, syncQueue = Promise.resolve();
