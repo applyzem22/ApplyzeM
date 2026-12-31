@@ -10,7 +10,7 @@ ApplyzeM is a free-first career workspace MVP for resume review, public job disc
 - Responsive, dark-theme single-page workspace.
 - Browser-side PDF/DOCX resume text extraction.
 - Local rule-based resume feedback and skill detection; this is not generative AI or a hiring prediction.
-- Optional AI resume review through a server-side OpenAI function, available only after explicit consent.
+- Free local rule-based resume review; no paid AI API or provider key is required for the public resume-review flow.
 - Live public job discovery through Remote OK and Arbeitnow, with role, location and remote filters. Results depend on third-party feeds and must be checked at the original listing.
 - Separate fictional sample roles for demonstrating resume/job matching.
 - Profile, application tracker and saved job-alert settings in browser storage.
