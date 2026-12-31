@@ -63,6 +63,14 @@ function queryTerms(value) {
   const aliases = { "ms": "microsoft", "powerbi": "power bi", "spreadsheet": "excel", "spreadsheets": "excel", "mis": "reporting" };
   return clean(value, 100).toLowerCase().split(/[^a-z0-9+.#]+/).filter(Boolean).map(x => aliases[x] || x).filter(x => x.length > 1);
 }
+function matchesLocation(job, requestedLocation) {
+  if (!requestedLocation) return true;
+  const actual = job.location.toLowerCase();
+  if (actual.includes(requestedLocation)) return true;
+  // Public remote feeds often omit country eligibility. Keep remote roles visible
+  // for a country search, but label them Remote so applicants verify eligibility.
+  return job.mode === "Remote";
+}
 export default async (request) => {
   if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), {
     status: 405, headers: { "Content-Type": "application/json", "Allow": "GET" }
@@ -76,12 +84,12 @@ export default async (request) => {
     const filtered = jobs.filter(job => {
       const haystack = [job.title, job.company, job.location, job.description, ...job.tags].join(" ").toLowerCase();
       const queryMatches = !terms.length || terms.some(term => haystack.includes(term));
-      return queryMatches && (!location || job.location.toLowerCase().includes(location)) && (!remoteOnly || job.mode === "Remote");
+      return queryMatches && matchesLocation(job, location) && (!remoteOnly || job.mode === "Remote");
     });
     if (!jobs.length) return new Response(JSON.stringify({ live: false, sources: [], count: 0, jobs: [], error: "Public job sources are temporarily unavailable. Please retry later." }), {
       status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
     });
-    return new Response(JSON.stringify({ live: true, sources: ["Remote OK", "Arbeitnow"], count: filtered.length, jobs: filtered.slice(0, 60) }), {
+    return new Response(JSON.stringify({ live: true, sources: successful.map(result => result.name), count: filtered.length, totalAvailable: jobs.length, jobs: filtered.slice(0, 60), message: filtered.length ? "" : "No listings match these filters yet. Try a broader role or location; remote roles may have country restrictions." }), {
       status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff" }
     });
   } catch {
