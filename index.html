@@ -68,7 +68,31 @@ function localDateInput(){const d=new Date();return [d.getFullYear(),String(d.ge
 $('#appDate').value=localDateInput();
 $('#manualApplicationForm').addEventListener('submit',e=>{e.preventDefault();const title=$('#appRole').value.trim(),company=$('#appCompany').value.trim(),date=$('#appDate').value,link=$('#appLink').value.trim(),notes=$('#appNotes').value.trim();if(!title||!company||!date)return;const a=saved();a.push({id:makeId(),title,company,date,status:$('#appStatus').value,link,notes,source:'manual'});store(a);e.target.reset();$('#appDate').value=localDateInput();$('#appStatus').value='Saved';renderTracker();renderDashboard();});
 
-function match(j){let profile=[];try{profile=JSON.parse(localStorage.getItem('applyzemResumeProfile')||'{}').skills||[]}catch{}if(!profile.length)profile=(localStorage.getItem('applyzemSkills')||'').split(',').map(x=>x.trim()).filter(Boolean);if(!profile.length)return null;const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),have=profile.map(norm),wanted=(j.skills||[]).map(norm),hits=wanted.filter(w=>have.some(h=>h===w||h.includes(w)||w.includes(h)));let score=wanted.length?hits.length/wanted.length*88:0;try{const role=JSON.parse(localStorage.getItem('applyzemResumeProfile')||'{}').targetRole||'';if(role&&norm(j.title+' '+j.description).includes(norm(role)))score+=12;}catch{}return Math.min(99,Math.round(score));}
+function match(j){
+ let profile=[];try{profile=JSON.parse(localStorage.getItem('applyzemResumeProfile')||'{}').skills||[]}catch{}
+ if(!profile.length)profile=(localStorage.getItem('applyzemSkills')||'').split(',').map(x=>x.trim()).filter(Boolean);
+ if(!profile.length)return null;
+ const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const aliases={'ms excel':'excel','microsoft excel':'excel','spreadsheet':'excel','excel reporting':'excel','data management':'data entry','stock management':'inventory management','stock control':'inventory management','reporting':'mis reporting','dashboard':'power bi','powerbi':'power bi','google spreadsheets':'google sheets'};
+ const canonical=x=>aliases[norm(x)]||norm(x);
+ const have=new Set(profile.map(canonical));
+ const wanted=(j.skills||j.tags||[]).map(canonical).filter(Boolean);
+ const hits=wanted.filter(w=>have.has(w)||[...have].some(h=>h.length>2&&(h.includes(w)||w.includes(h))));
+ const skillScore=wanted.length?hits.length/wanted.length:0.35;
+ let roleScore=0.5,experienceScore=0.5;
+ try{
+  const savedProfile=JSON.parse(localStorage.getItem('applyzemProfile')||'{}');
+  const resume=JSON.parse(localStorage.getItem('applyzemResumeProfile')||'{}');
+  const role=norm(savedProfile.targetRole||resume.targetRole||'');
+  const title=norm((j.title||'')+' '+(j.description||''));
+  if(role){const words=role.split(' ').filter(x=>x.length>2);roleScore=words.length?words.filter(w=>title.includes(w)).length/words.length:0.5;}
+  const exp=norm(savedProfile.experience||'');
+  const jobLevel=norm(j.level||j.experience||'');
+  if(exp&&jobLevel){const years=Number((exp.match(/\d+(?:\.\d+)?/)||[])[0]||0);const need=Number((jobLevel.match(/\d+(?:\.\d+)?/)||[])[0]||0);experienceScore=years>=need?1:Math.max(0.25,years/Math.max(need,1));}
+ }catch{}
+ const score=skillScore*.65+roleScore*.2+experienceScore*.15;
+ return Math.max(0,Math.min(99,Math.round(score*100)));
+}
 function renderLiveJobs(jobs){const box=$('#liveJobList');const ranked=jobs.map(j=>({...j,matchScore:match({skills:j.tags||[],title:j.title,description:j.description})})).sort((a,b)=>(b.matchScore??-1)-(a.matchScore??-1));box.innerHTML=ranked.length?ranked.map(j=>{const link=safeJobUrl(j.url);return `<article class="job"><div><h3>${esc(j.title)}</h3><div class="meta">${esc(j.company)} · ${esc(j.location)} · ${esc(j.mode)} · ${esc(j.source)}</div><p class="muted">${esc(j.description)}</p><div class="tags">${(j.tags||[]).map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div><div class="help">PUBLIC LISTING · VERIFY BEFORE APPLYING</div></div><div><b class="grad">${j.matchScore===null?'—':j.matchScore+'%'}</b><div class="help">RESUME MATCH</div><a class="btn small" href="${esc(link)}" target="_blank" rel="noopener noreferrer">View vacancy ↗</a><button class="btn secondary small" type="button" onclick="saveLiveJob('${esc(j.id)}')">Save</button></div></article>`}).join(''):'<div class="empty">No matching public listings found. Try a broader search or remote-only filter.</div>';}
 let liveJobResults=[];
 let alertTimer=null;
