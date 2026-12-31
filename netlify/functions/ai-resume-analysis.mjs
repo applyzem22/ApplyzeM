@@ -15,8 +15,12 @@ export default async (request) => {
   if (!process.env.OPENAI_API_KEY) return json({ error: "AI analysis is not configured yet. Add OPENAI_API_KEY in the hosting environment." }, 503);
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 100000) return json({ error: "Request is too large." }, 413);
+  let rawBody;
+  try { rawBody = await request.text(); } catch { return json({ error: "Invalid request body." }, 400); }
+  if (new TextEncoder().encode(rawBody).byteLength > 100000) return json({ error: "Request is too large." }, 413);
   let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400); }
+  try { body = JSON.parse(rawBody); } catch { return json({ error: "Invalid request body." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid request body." }, 400);
   const resumeText = isText(body?.resumeText) ? body.resumeText.trim() : "";
   const preferredRole = isText(body?.preferredRole) ? body.preferredRole.trim().slice(0, 120) : "";
   if (resumeText.length < 200) return json({ error: "Please provide at least 200 characters of extractable resume text." }, 400);
