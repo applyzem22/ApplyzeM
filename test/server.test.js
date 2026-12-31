@@ -211,7 +211,7 @@ test("Auto-Apply can discover the best live vacancy from the saved resume profil
   assert.doesNotMatch(html, /label for="autoJobDescription"/);
   assert.match(html, /async function findBestJobForAutoApply\(\)/);
   assert.match(html, /\/api\/jobs\/discover\?/);
-  assert.match(html, /prepareLiveApplication\(best\.id\)/);
+  assert.match(html, /selectAutoQueueJob\(0\)/);
 });
 
 test("live job cards prepare application details and protect tracker from duplicate submissions", () => {
