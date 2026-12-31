@@ -44,8 +44,16 @@
       const cfgRes = await fetch("/api/app-config", { cache: "no-store" });
       const cfg = await cfgRes.json();
       if (!cfg.authAvailable || !window.supabase) { status("Cloud sync is not active yet. Add SUPABASE_URL and SUPABASE_ANON_KEY to your hosting project environment variables for Production, then redeploy."); return; }
+      // Check browser-to-Supabase reachability separately from SDK/auth failures.
+      try {
+        await fetch(cfg.supabaseUrl.replace(/\\/$/, "") + "/auth/v1/health", { cache: "no-store" });
+      } catch (networkError) {
+        status("Supabase is configured, but this browser cannot reach the Supabase Auth endpoint. Check network/DNS or browser privacy blocking, then retry.");
+        return;
+      }
       client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-      const { data } = await client.auth.getSession();
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
       user = data.session?.user || null;
       setSignedIn(user?.email || "");
       if (user) await syncDown();
@@ -83,7 +91,7 @@
       try {
         const { error } = await client.auth.signUp({ email, password });
         status(error ? error.message : "Signup started. Check your email if confirmation is enabled.");
-      } catch (error) { status("Signup failed: " + error.message); }
+      } catch (error) { status("Signup failed: " + (error?.message || "Supabase request failed. Check network and project Auth settings.")); }
     });
     byId("cloudSignIn")?.addEventListener("click", async () => {
       if (!requireClient()) return;
@@ -93,7 +101,7 @@
       try {
         const { error } = await client.auth.signInWithPassword({ email, password });
         status(error ? error.message : "Signed in. Loading your cloud workspace…");
-      } catch (error) { status("Sign-in failed: " + error.message); }
+      } catch (error) { status("Sign-in failed: " + (error?.message || "Supabase request failed. Check network and project Auth settings.")); }
     });
     byId("cloudSignOut")?.addEventListener("click", async () => {
       if (!requireClient()) return;
