@@ -172,9 +172,9 @@ test("location-filtered live job search keeps remote roles visible and reports a
 test("Vercel deployment exposes the production API adapters and legacy function rewrites", () => {
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
   const rewrites = config.rewrites.map(item => item.source + " -> " + item.destination).join("\\n");
-  assert.match(rewrites, /\\.netlify\\/functions\\/app-config -> \\/api\\/app-config/);
-  assert.match(rewrites, /\\.netlify\\/functions\\/ai-resume-analysis -> \\/api\\/ai-resume-analysis/);
-  assert.match(rewrites, /\\.netlify\\/functions\\/jobs-search -> \\/api\\/jobs-search/);
+  assert.ok(rewrites.includes("/.netlify/functions/app-config -> /api/app-config"));
+  assert.ok(rewrites.includes("/.netlify/functions/ai-resume-analysis -> /api/ai-resume-analysis"));
+  assert.ok(rewrites.includes("/.netlify/functions/jobs-search -> /api/jobs-search"));
   for (const file of ["api/app-config.mjs", "api/ai-resume-analysis.mjs", "api/jobs-search.mjs", "api/_adapter.mjs"]) {
     assert.ok(fs.existsSync(path.join(__dirname, "..", file)), "missing Vercel adapter: " + file);
   }
