@@ -204,3 +204,16 @@ test("Vercel Supabase Auth diagnostic checks connectivity server-side without ex
   assert.ok(source.includes("Authorization: \"Bearer \" + key"));
   assert.ok(!source.includes("supabaseAnonKey:"));
 });
+
+
+test("Auto-Apply prefills editable contact, education, experience and skills from local resume extraction", () => {
+  assert.match(html, /function extractResumeDetails\(text,skills,targetRole\)/);
+  assert.match(html, /applyzemResumeDetails/);
+  assert.match(html, /id="refreshResumeDetails"/);
+  assert.match(html, /id="autoEducation"/);
+  assert.match(html, /id="autoExperience"/);
+  assert.match(html, /r\.email/);
+  assert.match(html, /r\.phone/);
+  assert.match(html, /r\.skills\?\.join/);
+  assert.match(html, /education:\$\('#autoEducation'\)\.value/);
+});
