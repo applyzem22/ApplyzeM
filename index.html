@@ -106,7 +106,7 @@ $('#scoreAutoJob').addEventListener('click',()=>{
  let safeUrl,host;try{const u=new URL(rawUrl);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error();safeUrl=u.href;host=u.hostname;}catch{out.innerHTML='<div class="notice warn">Enter a valid HTTP/HTTPS employer application URL without embedded credentials.</div>';return;}
  const terms=['advanced excel','excel','sql','python','power bi','data entry','communication','inventory management','google sheets','data analysis','typing','java','vlookup','pivot tables','mis reporting','microsoft word'];
  const lower=desc.toLowerCase(),found=terms.filter(t=>lower.includes(t));
- const required=found.filter(t=>new RegExp('\b(required|must have|mandatory|minimum|essential)\b[^.]{0,100}'+t.replace(/[.*+?^${}()|[\]\]/g,'\$&'),'i').test(desc)||new RegExp(t.replace(/[.*+?^${}()|[\]\]/g,'\$&')+'[^.]{0,80}\b(required|must have|mandatory|minimum|essential)\b','i').test(desc));
+ const required=found.filter(t=>{const p=lower.indexOf(t),before=lower.slice(Math.max(0,p-90),p),after=lower.slice(p,p+120);return /required|must have|mandatory|minimum|essential/.test(before)||/required|must have|mandatory|minimum|essential/.test(after);});
  const preferred=found.filter(t=>!required.includes(t));
  const has=s=>skills.some(x=>x.toLowerCase().includes(s)||s.includes(x.toLowerCase()));
  const matchedRequired=required.filter(has),matchedPreferred=preferred.filter(has),missingRequired=required.filter(t=>!has(t));
