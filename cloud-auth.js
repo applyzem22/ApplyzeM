@@ -2,7 +2,7 @@
   "use strict";
   const byId = id => document.getElementById(id);
   const status = message => { const el = byId("cloudStatus"); if (el) el.textContent = message; };
-  let client = null, user = null;
+  let client = null, user = null, applyingCloud = false;
   const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
   function read(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; } }
   function workspace() { return { user_id: user.id, profile: read(keys.profile, {}), applications: read(keys.applications, []), job_alert: read(keys.alert, null), updated_at: new Date().toISOString() }; }
@@ -18,7 +18,7 @@
     const { data, error } = await client.from("user_workspace").select("profile,applications,job_alert").eq("user_id", user.id).maybeSingle();
     if (error) throw error;
     if (!data) { await syncUp(); return; }
-    localStorage.setItem(keys.profile, JSON.stringify(data.profile || {}));
+    applyingCloud = true;\n    localStorage.setItem(keys.profile, JSON.stringify(data.profile || {}));
     localStorage.setItem(keys.applications, JSON.stringify(Array.isArray(data.applications) ? data.applications : []));
     if (data.job_alert) localStorage.setItem(keys.alert, JSON.stringify(data.job_alert)); else localStorage.removeItem(keys.alert);
     if (typeof window.loadProfile === "function") window.loadProfile();
@@ -26,7 +26,7 @@
     if (typeof window.renderTracker === "function") window.renderTracker();
     if (typeof window.renderDashboard === "function") window.renderDashboard();
     if (typeof window.renderSavedAlert === "function") window.renderSavedAlert();
-    status("Cloud data loaded. Your profile, tracker and alert settings are synced.");
+    applyingCloud = false;\n    status("Cloud data loaded. Your profile, tracker and alert settings are synced.");
   }
   function setSignedIn(value) {
     const signed = byId("cloudSignedIn"), out = byId("cloudSignOut");
@@ -52,7 +52,7 @@
       });
     } catch (error) { status("Cloud setup error: " + error.message); }
   }
-  document.addEventListener("DOMContentLoaded", () => {
+  const originalSetItem = Storage.prototype.setItem;\n  Storage.prototype.setItem = function (key, value) { originalSetItem.call(this, key, value); if (!applyingCloud && Object.values(keys).includes(key)) document.dispatchEvent(new Event("applyzem:local-change")); };\n  document.addEventListener("DOMContentLoaded", () => {
     byId("cloudSignUp")?.addEventListener("click", async () => {
       const email = byId("cloudEmail").value.trim(), password = byId("cloudPassword").value;
       if (!email || password.length < 8) return status("Enter a valid email and a password of at least 8 characters.");
