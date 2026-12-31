@@ -16,21 +16,37 @@ export default async function handler(_req, res) {
     });
   }
 
+  const controller = new AbortController();
+  let timer;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    let response;
-    try {
-      response = await fetch(url + "/auth/v1/health", {
-        method: "GET",
-        headers: { apikey: key, Authorization: "Bearer " + key },
-        signal: controller.signal
+    const result = await Promise.race([
+      (async () => {
+        const response = await fetch(url + "/auth/v1/health", {
+          method: "GET",
+          headers: { apikey: key, Authorization: "Bearer " + key },
+          signal: controller.signal
+        });
+        const body = await response.text();
+        return { response, body };
+      })(),
+      new Promise(resolve => {
+        timer = setTimeout(() => {
+          controller.abort();
+          resolve({ timedOut: true });
+        }, 6000);
+      })
+    ]);
+    clearTimeout(timer);
+
+    if (result.timedOut) {
+      return send(504, {
+        ok: false,
+        stage: "supabase-network",
+        message: "Supabase Auth did not respond within 6 seconds from the Vercel server."
       });
-    } finally {
-      clearTimeout(timeout);
     }
 
-    const body = await response.text();
+    const { response, body } = result;
     return send(response.ok ? 200 : 502, {
       ok: response.ok,
       stage: "supabase-auth",
@@ -41,6 +57,7 @@ export default async function handler(_req, res) {
       detail: response.ok ? undefined : body.slice(0, 300)
     });
   } catch (error) {
+    clearTimeout(timer);
     return send(502, {
       ok: false,
       stage: "supabase-network",
