@@ -40,6 +40,7 @@
     ["cloudEmail", "cloudPassword", "cloudSignIn", "cloudSignUp"].forEach(id => { if (byId(id)) byId(id).disabled = !!value; });
   }
   async function init() {
+    let initStage = "configuration";
     try {
       const cfgRes = await fetch("/api/app-config", { cache: "no-store" });
       if (!cfgRes.ok) throw new Error("ApplyzeM configuration endpoint returned HTTP " + cfgRes.status + ".");
@@ -48,9 +49,18 @@
         status("Cloud sync is not configured on this deployment. Check that SUPABASE_URL and SUPABASE_ANON_KEY are set in your hosting project environment variables for Production, then redeploy.");
         return;
       }
+      initStage = "Supabase server connectivity";
+      const healthRes = await fetch("/api/supabase-auth-health", { cache: "no-store" });
+      let health = {};
+      try { health = await healthRes.json(); } catch (_) {}
+      if (!healthRes.ok || !health.ok) {
+        const detail = health.message || ("Health check returned HTTP " + healthRes.status);
+        throw new Error("Supabase Auth connection check failed: " + detail + (health.detail ? " (" + health.detail + ")" : ""));
+      }
       // The optional UMD CDN script can be blocked or fail to expose its global
       // in some mobile browsers. Fall back to the ESM build instead of silently
       // leaving the account controls unusable.
+      initStage = "Supabase client library";
       let supabaseSdk = window.supabase;
       if (!supabaseSdk?.createClient) {
         try { supabaseSdk = await import("https://esm.sh/@supabase/supabase-js@2"); }
@@ -61,6 +71,7 @@
       const createClient = supabaseSdk.createClient || supabaseSdk.default?.createClient;
       if (typeof createClient !== "function") throw new Error("Supabase client library loaded without createClient.");
       client = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      initStage = "Supabase browser session";
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
       user = data.session?.user || null;
@@ -74,7 +85,7 @@
       });
     } catch (error) {
       const message = error?.message || "Unknown initialization error.";
-      status("Cloud setup failed: " + message + " Your local profile and tracker remain available on this device.");
+      status("Cloud setup failed during " + initStage + ": " + message + " Your local profile and tracker remain available on this device.");
     }
   }
   const originalSetItem = Storage.prototype.setItem;
