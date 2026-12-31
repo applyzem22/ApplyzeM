@@ -16,7 +16,7 @@ ApplyzeM is a free-first career workspace MVP for resume review, public job disc
 - Profile, application tracker and saved job-alert settings in browser storage.
 - Optional Supabase email/password authentication and per-user cloud sync for profile, tracker and saved alert settings. Resume files and extracted resume text are excluded.
 - JSON backup/restore, CSV tracker export and cover-letter drafting helper.
-- Application preparation helper; it does not submit applications to third-party sites. Users review and submit themselves.
+- Resume-based Auto-Apply queue: ranks live public listings and queues every eligible job above a configurable 70–85% match threshold (75% default), with a guided application workflow and tracker updates after user confirmation. Employer-site forms still require user review and submission; the app does not bypass logins, CAPTCHAs or employer controls.
 
 ## Deployment platforms
 
@@ -67,7 +67,7 @@ Run `npm test`. GitHub Actions runs the same test suite on pushes and pull reque
 - Public job feeds can rate-limit, change their APIs or be temporarily unavailable; ApplyzeM does not guarantee listing freshness, employer legitimacy, country eligibility or that a vacancy remains open.
 - The sample job explorer contains fictional roles, not verified vacancies.
 - Job matching is a heuristic, not a hiring prediction.
-- No automatic submission to third-party job sites. Users must review and submit applications themselves.
+- Match scores are keyword-based estimates, not hiring predictions. The guided queue can prepare multiple applications, but it cannot universally auto-fill or submit third-party employer forms. Users must review and submit on each employer site; login, CAPTCHA and employer-specific questions may require manual action.
 - Before signing in, profile and tracker data remain in the current browser's local storage. Cloud sync requires a working Supabase configuration and the SQL migration.
 - PDF/DOCX extraction libraries load from a CDN and require internet access.
 - Email/WhatsApp notifications are not included.
