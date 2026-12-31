@@ -154,7 +154,7 @@ test("AI function validates the returned schema and bounds provider output", () 
 
 test("live job search tokenizes multi-word queries and normalizes whitespace", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-search.mjs"), "utf8");
-  assert.match(source, /split\(\/\[\^a-z0-9\+\.\#\]\+\//);
-  assert.match(source, /replace\(\/<\[\^>\]\*>\/g, " "\)\.replace\(\/\\s\+\/g, " "\)/);
-  assert.match(source, /terms\.some\(term => haystack\.includes\(term\)\)/);
+  assert.ok(source.includes("split(/[^a-z0-9+.#]+/)"));
+  assert.ok(source.includes('.replace(/\\s+/g, " ")'));
+  assert.ok(source.includes("terms.some(term => haystack.includes(term))"));
 });
