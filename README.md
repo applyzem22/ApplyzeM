@@ -11,7 +11,7 @@ ApplyzeM is a free-first career workspace MVP. It helps a user review resume tex
 - Browser-side PDF and DOCX text extraction for resume review.
 - Rule-based resume feedback and common-skill detection. This is not generative AI and is not a hiring prediction.
 - Sample job explorer with demo skill-overlap percentages. Sample roles are fictional, not verified vacancies.
-- Application tracker stored in browser localStorage on the current device.
+- Application tracker supports manually added applications, job URLs, notes, status updates and CSV export; data stays in browser localStorage on the current device.
 - CSV export and editable cover-letter draft helper.
 - Optional Express backend with a resume parsing endpoint and health/config endpoints.
 
@@ -33,9 +33,13 @@ Open http://localhost:3000.
 - `POST /api/analyze-resume` — multipart form upload using field name `resume`; optional `preferredRole`. Supports PDF and DOCX up to 5 MB.
 - `GET /api/jobs/search` — returns 503 while no live job provider is configured.
 
+## Checks
+
+Run `npm test` to execute API smoke tests for health, security headers, demo configuration, unavailable live jobs and upload validation. GitHub Actions runs the same test command on pushes and pull requests.
+
 ## Important limitations
 
-- No account login, database, or cloud synchronization.
+- No account login, database, or cloud synchronization. The tracker is single-browser local storage.
 - Resume analysis is rule-based, not AI-powered.
 - Job listings are sample/demo roles only; no live vacancy feed or employer verification is available.
 - No automatic job application submission. Users must review and submit applications themselves.
