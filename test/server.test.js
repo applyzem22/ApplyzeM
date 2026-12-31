@@ -206,7 +206,7 @@ test("live job cards prepare application details and protect tracker from duplic
   assert.match(html, /onclick="prepareLiveApplication/);
   assert.match(html, /window\.applyzemPreparedLiveJobId/);
   assert.match(html, /User confirmed submission on employer website/);
-  assert.match(html, /x\\.link===preparedApplication\\.url/);
+  assert.match(html, /x\.link===preparedApplication\.url/);
 });
 
 test("Vercel frontend calls native API routes directly", () => {
