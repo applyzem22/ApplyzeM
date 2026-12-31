@@ -42,23 +42,22 @@ function arbeitnow(item) {
 async function loadJobs() {
   if (cache.at && Date.now() - cache.at < CACHE_TTL) return cache.jobs;
   const headers = { "User-Agent": "ApplyzeM-Free-MVP/1.0" };
-  const responses = await Promise.allSettled([
-    fetch("https://remoteok.com/api", { headers, signal: AbortSignal.timeout(12000) }),
-    fetch("https://www.arbeitnow.com/api/job-board-api", { headers, signal: AbortSignal.timeout(12000) })
-  ]);
-  const jobs = [];
-  if (responses[0].status === "fulfilled" && responses[0].value.ok) {
-    const data = await responses[0].value.json();
-    if (Array.isArray(data)) jobs.push(...data.slice(1).map(remoteOk).filter(Boolean));
-  }
-  if (responses[1].status === "fulfilled" && responses[1].value.ok) {
-    const data = await responses[1].value.json();
-    if (Array.isArray(data.data)) jobs.push(...data.data.map(arbeitnow).filter(Boolean));
-  }
+  const endpoints = [
+    ["Remote OK", "https://remoteok.com/api", data => Array.isArray(data) ? data.slice(1).map(remoteOk).filter(Boolean) : []],
+    ["Arbeitnow", "https://www.arbeitnow.com/api/job-board-api", data => Array.isArray(data.data) ? data.data.map(arbeitnow).filter(Boolean) : []]
+  ];
+  const results = await Promise.allSettled(endpoints.map(async ([name, endpoint, map]) => {
+    const response = await fetch(endpoint, { headers, signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error(name + " returned HTTP " + response.status);
+    return { name, jobs: map(await response.json()) };
+  }));
+  const successful = results.filter(result => result.status === "fulfilled").map(result => result.value);
+  const jobs = successful.flatMap(result => result.jobs);
   const unique = new Map();
   for (const job of jobs) if (!unique.has(job.url)) unique.set(job.url, job);
-  cache = { at: Date.now(), jobs: Array.from(unique.values()).slice(0, 150) };
-  return cache.jobs;
+  const normalized = Array.from(unique.values()).slice(0, 150);
+  if (successful.length) cache = { at: Date.now(), jobs: normalized };
+  return normalized;
 }
 function queryTerms(value) {
   const aliases = { "ms": "microsoft", "powerbi": "power bi", "spreadsheet": "excel", "spreadsheets": "excel", "mis": "reporting" };
@@ -78,6 +77,9 @@ export default async (request) => {
       const haystack = [job.title, job.company, job.location, job.description, ...job.tags].join(" ").toLowerCase();
       const queryMatches = !terms.length || terms.some(term => haystack.includes(term));
       return queryMatches && (!location || job.location.toLowerCase().includes(location)) && (!remoteOnly || job.mode === "Remote");
+    });
+    if (!jobs.length) return new Response(JSON.stringify({ live: false, sources: [], count: 0, jobs: [], error: "Public job sources are temporarily unavailable. Please retry later." }), {
+      status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
     });
     return new Response(JSON.stringify({ live: true, sources: ["Remote OK", "Arbeitnow"], count: filtered.length, jobs: filtered.slice(0, 60) }), {
       status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff" }
