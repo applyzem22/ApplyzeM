@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://applyze-m.vercel.app/sitemap.xml
