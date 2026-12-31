@@ -3,7 +3,9 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  functions = "netlify/functions"
+
+[functions]
+  directory = "netlify/functions"
 
 [[redirects]]
   from = "/api/jobs/search"
