@@ -193,7 +193,7 @@ test("automatic job discovery ranks public listings from saved resume profile fi
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
   assert.match(source, /function scoreJob/);
-  assert.ok(source.includes('.replace(/\\\\s+/g, " ")'));
+  assert.match(source, /\.replace\(\/\\s\+\/g, " "\)/);
   assert.match(source, /successful\.map\(source => source\.name\)/);
   assert.match(source, /if \(successful\.length\) cache =/);
   assert.match(source, /matchedSkills/);
