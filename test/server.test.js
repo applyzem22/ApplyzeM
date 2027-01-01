@@ -318,3 +318,12 @@ test('Auto-Apply keeps manually saved applicant name and improves flattened PDF 
   assert.match(html, /split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)/);
   assert.match(html, /\$\('#letterName'\)\.value=name/);
 });
+
+
+test('Himalayas India remote feed is integrated with its required application link and attribution', () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /himalayas\.app\/jobs\/api\/search\?country=IN/);
+  assert.match(source, /safeUrl\(item\.applicationLink\)/);
+  assert.match(source, /source: "Himalayas \(himalayas\.app\)"/);
+  assert.match(source, /d\.jobs\) \? d\.jobs\.map\(normalizeHimalayas\)/);
+});
