@@ -112,8 +112,8 @@ function scoreJob(job, role, skills, location) {
   ])];
   // Count a skill only when it appears in the job title/tags or in an explicit
   // requirement sentence. Generic mentions elsewhere in a description are not proof.
-  const requirementText = (job.description || "").split(/(?<=[.!?])\\s+/)
-    .filter(sentence => /\\b(required|requirement|must have|proficien|experience with|knowledge of|familiar with|skills include|you will need|qualification)\\b/i.test(sentence))
+  const requirementText = (job.description || "").split(/[.!?]+/)
+    .filter(sentence => ["required", "requirement", "must have", "proficien", "experience with", "knowledge of", "familiar with", "skills include", "you will need", "qualification"].some(term => sentence.toLowerCase().includes(term)))
     .join(" ");
   const evidenceText = normalizePhrase([job.title, ...(job.tags || []), requirementText].join(" "));
   const jobRequiredSkills = skillCatalog.filter(skill => phraseMatches(evidenceText, skill));
@@ -139,16 +139,17 @@ function scoreJob(job, role, skills, location) {
   const missingSkills = relevantJobSkills.filter(skill => !matchedRelevantSkills.includes(skill));
   const locationText = normalizePhrase(job.location || "");
   const wantedLocation = normalizePhrase(location);
-  const explicitWorldwide = /\\b(worldwide|anywhere|global|all countries)\\b/.test(locationText);
+  const explicitWorldwide = ["worldwide", "anywhere", "global", "all countries"].some(term => locationText.includes(term));
   const explicitLocationMatch = !!wantedLocation && locationText.includes(wantedLocation);
   const locationUnknown = !explicitWorldwide && !explicitLocationMatch &&
-    (job.mode === "Remote" || !locationText || /\\b(remote|not specified|unspecified|apac|asia pacific)\\b/.test(locationText));
+    (job.mode === "Remote" || !locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific"].some(term => locationText.includes(term)));
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
   const locationScore = explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
   let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
   if (knownFamilyMismatch || knownFamilyMissingFromTitle) matchScore = Math.min(matchScore, 64);
   // Unknown remote eligibility must not enter a 70/75% queue as if India were confirmed.
-  if (locationUnknown) matchScore = Math.min(matchScore, 74);\n  if (locationMismatch) matchScore = Math.min(matchScore, 64);
+  if (locationUnknown) matchScore = Math.min(matchScore, 74);
+  if (locationMismatch) matchScore = Math.min(matchScore, 64);
   return {
     ...job,
     matchScore,
@@ -160,7 +161,9 @@ function scoreJob(job, role, skills, location) {
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : "Potential role-family match"
   };
 }
-export { scoreJob as __scoreJobForTest };\n\nexport default async function handler(request) {
+export { scoreJob as __scoreJobForTest };
+
+export default async function handler(request) {
   if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { "Content-Type": "application/json", Allow: "GET" } });
   try {
     const url = new URL(request.url);
