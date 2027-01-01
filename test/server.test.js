@@ -310,8 +310,8 @@ test('job matching groups equivalent Excel skills and recognizes adjacent data-o
 
 test('job discovery does not hard-cap an unconfirmed title when required-skill evidence supports an adjacent role', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'netlify', 'functions', 'jobs-discover.mjs'), 'utf8');
-  assert.match(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
-  assert.doesNotMatch(source, /if \(knownFamilyMismatch \|\| knownFamilyMissingFromTitle\)/);
+  assert.doesNotMatch(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.match(source, /strong, directly evidenced transferable skills can still make an adjacent role relevant/);
 });
 
 test('empty Auto-Apply queue disables its prepare button', () => {
@@ -417,7 +417,7 @@ test("automatic discovery caps unrelated known role families below the 70 percen
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   assert.match(source, /const knownFamilyMismatch =/);
   assert.match(source, /const knownFamilyMissingFromTitle =/);
-  assert.match(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.doesNotMatch(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
   assert.match(source, /roleEligibility:/);
 });
 
@@ -449,12 +449,12 @@ test("automatic discovery counts skills only from job tags or explicit requireme
   assert.ok(generic.matchScore < 75, "generic description mentions must not create an eligible high match");
 });
 
-test("automatic discovery marks generic remote country eligibility unknown and caps queue score", async () => {
+test("automatic discovery separates unknown country eligibility from resume-match score", async () => {
   const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
   const job = { title: "MIS Executive", company: "Example", location: "Remote", mode: "Remote", tags: ["Excel", "SQL"], description: "Must have Excel and SQL experience.", url: "https://example.com/job", source: "Test" };
   const scored = __scoreJobForTest(job, "MIS Executive", ["Excel", "SQL"], "India");
   assert.equal(scored.locationEligibility, "Country eligibility unknown — verify India eligibility before applying");
-  assert.ok(scored.matchScore <= 74);
+  assert.ok(scored.matchScore >= 75, "a strong role and skill match should remain queue-eligible while country eligibility is separately flagged");
 });
 
 test("automatic discovery accepts explicit India or worldwide eligibility but caps confirmed location mismatches", async () => {
