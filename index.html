@@ -317,4 +317,46 @@ if(extensionQueueFile)extensionQueueFile.addEventListener("change",async event=>
 (()=>{const splash=document.getElementById('startupSplash');if(!splash)return;const finish=()=>splash.classList.add('done');window.addEventListener('load',()=>setTimeout(finish,1700),{once:true});setTimeout(finish,4200);})();
 </script>
 <nav class="mobile-bottom-nav" aria-label="Main app navigation"><button type="button" data-tab="resumeView" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></button><button type="button" data-tab="jobsView" aria-label="Jobs"><span aria-hidden="true">⌕</span><small>Jobs</small></button><button type="button" data-tab="trackerView" aria-label="Saved jobs"><span aria-hidden="true">▱</span><small>Saved</small></button><button type="button" data-tab="autoApplyView" aria-label="Auto-Apply"><span aria-hidden="true">ϟ</span><small>Auto-Apply</small></button><button type="button" id="moreNavToggle" aria-expanded="false" aria-controls="moreNavMenu"><span aria-hidden="true">•••</span><small>More</small></button></nav><div id="moreNavMenu" class="more-nav-menu hidden" aria-label="More navigation"><button type="button" data-tab="profileView">My Profile</button><button type="button" onclick="go('pricing')">Plans &amp; Payments</button><button type="button" data-tab="alertsView">Job Alerts</button><button type="button" data-tab="assistantView">Application Assistant</button><button type="button" onclick="go('cloudAccount')">Account &amp; Cloud Sync</button><button type="button" data-tab="dashboardView">Dashboard</button></div>
+<script>
+/* Bind mobile navigation after its markup exists in the document. */
+(()=>{
+ const nav=document.querySelector('.mobile-bottom-nav');
+ const menu=document.getElementById('moreNavMenu');
+ const toggle=document.getElementById('moreNavToggle');
+ if(!nav||!menu||!toggle)return;
+ const closeMenu=()=>{menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');};
+ nav.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button===toggle){
+   const open=menu.classList.toggle('hidden')===false;
+   toggle.setAttribute('aria-expanded',String(open));
+   return;
+  }
+  const target=button.dataset.tab;
+  if(target){
+   const workspaceTab=document.querySelector('#workspace [data-tab="'+target+'"]');
+   if(workspaceTab)workspaceTab.click();
+   closeMenu();
+   document.getElementById('workspace')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+ });
+ menu.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  const target=button.dataset.tab;
+  if(target){
+   const workspaceTab=document.querySelector('#workspace [data-tab="'+target+'"]');
+   if(workspaceTab)workspaceTab.click();
+   closeMenu();
+   document.getElementById('workspace')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }else if(button.hasAttribute('onclick')){
+   closeMenu();
+  }
+ });
+ document.addEventListener('click',event=>{
+  if(!menu.contains(event.target)&&!nav.contains(event.target))closeMenu();
+ });
+})();
+</script>
 </body></html>
