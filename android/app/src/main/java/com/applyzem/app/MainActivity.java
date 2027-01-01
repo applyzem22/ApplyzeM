@@ -85,21 +85,32 @@ public class MainActivity extends Activity {
                     FileChooserParams params) {
                 if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
-                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
-                    "application/pdf", "application/msword",
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    "text/plain"
-                });
                 try {
+                    Intent intent = params.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                        "application/pdf",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    });
                     startActivityForResult(Intent.createChooser(intent, "Choose your resume"), FILE_CHOOSER_REQUEST);
                     return true;
                 } catch (Exception exception) {
-                    filePathCallback = null;
-                    callback.onReceiveValue(null);
-                    return false;
+                    try {
+                        Intent fallback = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                        fallback.setType("*/*");
+                        fallback.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                            "application/pdf",
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        });
+                        startActivityForResult(fallback, FILE_CHOOSER_REQUEST);
+                        return true;
+                    } catch (Exception fallbackException) {
+                        filePathCallback = null;
+                        callback.onReceiveValue(null);
+                        return false;
+                    }
                 }
             }
         });
@@ -204,8 +215,10 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER_REQUEST && filePathCallback != null) {
             Uri[] results = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null)
-                results = new Uri[] { data.getData() };
+            if (resultCode == RESULT_OK && data != null) {
+                Uri[] parsed = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                if (parsed != null && parsed.length > 0) results = parsed;
+            }
             filePathCallback.onReceiveValue(results);
             filePathCallback = null;
         }
