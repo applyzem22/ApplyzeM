@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ApplyzeM Job Assistant",
-  "version": "0.1.0",
-  "description": "Save job listings to a local, permission-based ApplyzeM review queue.",
+  "version": "0.2.0",
+  "description": "Save job listings and prepare supported application forms on LinkedIn, Indeed and Naukri.",
   "permissions": [
     "activeTab",
     "scripting",

@@ -468,3 +468,22 @@ test("automatic discovery accepts explicit India or worldwide eligibility but ca
   assert.ok(worldwide.matchScore >= 75);
   assert.ok(mismatch.matchScore <= 64);
 });
+
+
+test("LinkedIn, Indeed and Naukri adapters are selected by exact host and expose conservative field maps", () => {
+  const adapterSource = fs.readFileSync(path.join(__dirname, "..", "extension", "platform-adapters.js"), "utf8");
+  const popupSource = fs.readFileSync(path.join(__dirname, "..", "extension", "popup.js"), "utf8");
+  const popupHtml = fs.readFileSync(path.join(__dirname, "..", "extension", "popup.html"), "utf8");
+  const context = { URL, globalThis: {} };
+  vm.runInNewContext(adapterSource, context);
+  const api = context.globalThis.ApplyzeMAdapters;
+  assert.equal(api.forHost("https://www.linkedin.com/jobs/view/1").id, "linkedin");
+  assert.equal(api.forHost("https://indeed.com/viewjob?jk=1").id, "indeed");
+  assert.equal(api.forHost("https://www.naukri.com/job-listings/1").id, "naukri");
+  assert.equal(api.forHost("https://evilnaukri.com/job").id, "direct");
+  assert.ok(api.forHost("https://naukri.com").terms.phone.includes("mobile number"));
+  assert.match(popupSource, /window\.ApplyzeMAdapters\.forHost\(tab\.url\)/);
+  assert.match(popupSource, /args:\[profile,adapter\]/);
+  assert.match(popupHtml, /platform-adapters\.js/);
+  assert.match(popupSource, /nothing was submitted/i);
+});
