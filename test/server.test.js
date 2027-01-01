@@ -138,6 +138,13 @@ test("profile education survives backup restore and is available to Auto-Apply",
   assert.match(html, /\['name','email','phone','location','targetRole','education','experience','skills'\]/);
 });
 
+test("account password UI distinguishes account creation from sign-in", () => {
+  assert.match(html, /id="cloudPasswordHelp"/);
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /cloudPassword"\)\.autocomplete = "new-password"/);
+  assert.match(source, /cloudPassword"\)\.autocomplete = "current-password"/);
+});
+
 test("Android resume chooser supports PDF and DOCX and returns the selected URI", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "applyzem", "app", "MainActivity.java"), "utf8");
   assert.match(source, /onShowFileChooser/);
