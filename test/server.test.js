@@ -450,12 +450,15 @@ test("automatic discovery counts skills only from job tags or explicit requireme
   assert.ok(generic.matchScore < 75, "generic description mentions must not create an eligible high match");
 });
 
-test("automatic discovery separates unknown country eligibility from resume-match score", async () => {
+test("automatic discovery separates selected-country eligibility from resume relevance and defaults to worldwide", async () => {
   const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
   const job = { title: "MIS Executive", company: "Example", location: "Remote", mode: "Remote", tags: ["Excel", "SQL"], description: "Must have Excel and SQL experience.", url: "https://example.com/job", source: "Test" };
-  const scored = __scoreJobForTest(job, "MIS Executive", ["Excel", "SQL"], "India");
-  assert.equal(scored.locationEligibility, "Country eligibility unknown — verify India eligibility before applying");
-  assert.ok(scored.matchScore >= 75, "a strong role and skill match should remain queue-eligible while country eligibility is separately flagged");
+  const selected = __scoreJobForTest(job, "MIS Executive", ["Excel", "SQL"], "India");
+  assert.equal(selected.locationEligibility, "Country eligibility unknown — verify eligibility for the selected location before applying");
+  assert.ok(selected.matchScore >= 75, "a strong role and skill match should remain queue-eligible while country eligibility is separately flagged");
+  const worldwide = __scoreJobForTest({ ...job, location: "Germany" }, "MIS Executive", ["Excel", "SQL"], "");
+  assert.equal(worldwide.matchBreakdown.location, 100, "no location preference must not penalise jobs in any country");
+  assert.match(worldwide.locationEligibility, /worldwide search/);
 });
 
 test("APAC remote listings are treated as eligibility-unknown, not automatically India-eligible or mismatched", async () => {
