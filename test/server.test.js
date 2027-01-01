@@ -613,7 +613,7 @@ test("LinkedIn, Indeed and Naukri adapters are selected by exact host and expose
   assert.match(popupSource, /window\.ApplyzeMAdapters\.forHost\(tab\.url\)/);
   assert.match(popupSource, /args:\[profile,adapter\]/);
   assert.match(popupHtml, /platform-adapters\.js/);
-  assert.match(popupSource, /Review every field and submit manually/i);
+  assert.match(popupSource, /use Submit reviewed application only when ready/i);
   assert.match(popupSource, /CAPTCHA or security check/);
   assert.match(popupSource, /requiredMissing/);
 });

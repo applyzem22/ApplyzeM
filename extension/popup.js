@@ -55,10 +55,43 @@ async function prepareForm(){
    return{filled,unmatched:candidates.length-filled.length,host:location.hostname,requiredMissing,blockers,submitAvailable,formReadiness:{fileFields,screeningQuestions}};
 
   },args:[profile,adapter]});
-  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];const blockers=report.blockers||[];const required=report.requiredMissing||0;const submit=report.submitAvailable?"A submit control exists, but ApplyzeM will not activate it.":"No standard submit control was detected."; const readiness=report.formReadiness||{}; const uploads=(readiness.fileFields||[]).map(x=>x.label+" ["+x.accept+"]"); const questions=(readiness.screeningQuestions||[]).map(x=>(x.required?"Required: ":"")+x.label); const reviewText=" Resume upload fields detected: "+uploads.length+(uploads.length?" ("+uploads.join("; ")+")":"")+". Screening/choice fields detected: "+questions.length+(questions.length?". Review manually: "+questions.join("; "):".")+" ApplyzeM will not choose answers or upload a file automatically."; const capability=adapter.submissionMode==="user-confirmed-browser"?"This ATS has a public job-feed API, but no public candidate submission API. Browser-assisted submission is not enabled yet; review and submit manually.":adapter.id==="workday"?"Workday has no public candidate submission API in this integration; manual review and submission required.":"No verified candidate submission integration is available for this portal; manual review and submission required."; $("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. "+required+" required field(s) still need review. "+(blockers.length?"Potential blockers: "+blockers.join(", ")+". ":"")+capability+" "+submit+reviewText+" Review every field and submit manually.";
+  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];const blockers=report.blockers||[];const required=report.requiredMissing||0;const submit=report.submitAvailable?"A submit control exists, but ApplyzeM will not activate it.":"No standard submit control was detected."; const readiness=report.formReadiness||{}; const uploads=(readiness.fileFields||[]).map(x=>x.label+" ["+x.accept+"]"); const questions=(readiness.screeningQuestions||[]).map(x=>(x.required?"Required: ":"")+x.label); const reviewText=" Resume upload fields detected: "+uploads.length+(uploads.length?" ("+uploads.join("; ")+")":"")+". Screening/choice fields detected: "+questions.length+(questions.length?". Review manually: "+questions.join("; "):".")+" ApplyzeM will not choose answers or upload a file automatically."; const capability=adapter.submissionMode==="user-confirmed-browser"?"This ATS has a public job-feed API, but no public candidate submission API. Use the separate Submit reviewed application action only after checking every field and confirming.":adapter.id==="workday"?"Workday has no public candidate submission API in this integration; manual review and submission required.":"No verified candidate submission integration is available for this portal; manual review and submission required."; $("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. "+required+" required field(s) still need review. "+(blockers.length?"Potential blockers: "+blockers.join(", ")+". ":"")+capability+" "+submit+reviewText+" Review every field; use Submit reviewed application only when ready.";
  }catch(error){$("fillStatus").textContent="Could not prepare this form: "+(error.message||"unknown error");}
 }
+
+async function submitReviewedApplication(){
+ const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+ if(!tab?.id||!/^https?:/.test(tab.url||"")){$("fillStatus").textContent="Open the employer application form in the active tab first.";return;}
+ const approved=confirm("Submit the application on the current employer website? Check the employer, job, every answer and attached resume first. This action may be irreversible.");
+ if(!approved)return;
+ try{
+  const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
+   const visible=el=>el.getClientRects().length&&!el.disabled;
+   const form=Array.from(document.forms).find(f=>visible(f)&&f.querySelector("button[type='submit'],input[type='submit'],button:not([type])"));
+   if(!form)return{ok:false,reason:"No visible application form with a submit control was found."};
+   const text=(document.body?.innerText||"").slice(0,16000).toLowerCase();
+   if(document.querySelector("input[type='password']")||/sign in to apply|log in to apply|login required/.test(text))return{ok:false,reason:"Login is required. Sign in yourself and review again."};
+   if(document.querySelector("iframe[src*='captcha'],iframe[title*='captcha' i],[class*='captcha' i],[id*='captcha' i]")||/verify you are human|security check|captcha/.test(text))return{ok:false,reason:"A CAPTCHA or security check is present. Complete it yourself; ApplyzeM will not bypass it."};
+   const missing=Array.from(form.querySelectorAll("input[required],select[required],textarea[required],[aria-required='true']")).filter(el=>visible(el)&&!el.disabled).filter(el=>{
+    if(el.type==="file")return !el.files||el.files.length===0;
+    if(el.type==="checkbox"||el.type==="radio")return !el.checked;
+    return !String(el.value||"").trim();
+   });
+   if(missing.length)return{ok:false,reason:missing.length+" required field(s) are incomplete, including any required resume upload. Complete them manually."};
+   const invalid=Array.from(form.querySelectorAll("input,select,textarea")).filter(el=>visible(el)&&!el.disabled&&typeof el.checkValidity==="function"&&!el.checkValidity());
+   if(invalid.length)return{ok:false,reason:invalid.length+" field(s) failed the website's validation. Review them manually."};
+   const submit=form.querySelector("button[type='submit'],input[type='submit'],button:not([type])");
+   if(!submit||submit.disabled)return{ok:false,reason:"The employer submit control is unavailable or disabled."};
+   form.requestSubmit(submit);
+   return{ok:true,reason:"The employer form's native submit flow was triggered. Wait for the employer website's confirmation; this does not prove acceptance."};
+  }});
+  const result=results?.[0]?.result;
+  $("fillStatus").textContent=result?.reason||"Could not verify the employer form result.";
+ }catch(error){$("fillStatus").textContent="Submission was not confirmed: "+(error.message||"unknown error");}
+}
+
 $("save").addEventListener("click",saveCurrentJob);
+$("submitReviewed").addEventListener("click",submitReviewedApplication);
 $("saveProfile").addEventListener("click",async()=>{const p=getProfile();await chrome.storage.local.set({[PROFILE_KEY]:p});$("fillStatus").textContent="Verified profile saved locally. Check details before each use.";});
 $("prepareForm").addEventListener("click",prepareForm);
 $("exportQueue").addEventListener("click",async()=>{const data=await chrome.storage.local.get(KEY),items=Array.isArray(data[KEY])?data[KEY]:[];const blob=new Blob([JSON.stringify({app:"ApplyzeM",schemaVersion:1,exportedAt:new Date().toISOString(),jobs:items},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ApplyzeM_Extension_Queue.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$("status").textContent=items.length+" saved listing(s) exported. Import the JSON in ApplyzeM.";});
