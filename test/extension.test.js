@@ -55,7 +55,14 @@ test("form review reports required fields and common blockers without submitting
 });
 test("extension only submits after explicit confirmation and native form validation",()=>{
  const readme=fs.readFileSync(path.join(root,"extension/README.md"),"utf8");
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
  assert.match(readme,/explicit confirmation/i);
+ assert.match(source,/async function submitReviewedApplication/);
+ assert.match(source,/confirm\("Submit the application/);
+ assert.match(source,/form\.requestSubmit\(submit\)/);
+ assert.match(source,/CAPTCHA or security check is present/);
+ assert.match(source,/required field\(s\) are incomplete/);
+ assert.doesNotMatch(source,/\.submit\(/);
 });
 test("ATS capability registry distinguishes public job feeds from candidate submission APIs",()=>{
  const source=fs.readFileSync(path.join(root,"extension/platform-adapters.js"),"utf8");
@@ -68,7 +75,8 @@ test("ATS form preparation does not claim public API submission or submit forms"
  const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
  assert.match(source,/no public candidate submission API/i);
  assert.match(source,/manual review and submission required/i);
- assert.doesNotMatch(source,/requestSubmit\(/);
+ const preparation=source.split("async function submitReviewedApplication")[0];
+ assert.doesNotMatch(preparation,/requestSubmit\(/);
  assert.doesNotMatch(source,/\.submit\(/);
 });
 
@@ -79,6 +87,7 @@ test("form readiness inspects resume upload and screening fields without changin
  assert.match(source,/fileFields/);
  assert.match(source,/will not choose answers or upload a file automatically/);
  assert.doesNotMatch(source,/\.files\s*=|\.click\(\).*file/i);
- assert.doesNotMatch(source,/requestSubmit\(/);
+ const preparation=source.split("async function submitReviewedApplication")[0];
+ assert.doesNotMatch(preparation,/requestSubmit\(/);
  assert.doesNotMatch(source,/\.submit\(/);
 });
