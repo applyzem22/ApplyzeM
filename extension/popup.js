@@ -89,7 +89,9 @@ async function submitReviewedApplication(){
   $("fillStatus").textContent=result?.reason||"Could not verify the employer form result.";
  }catch(error){$("fillStatus").textContent="Submission was not confirmed: "+(error.message||"unknown error");}
 }
-\n$("save").addEventListener("click",saveCurrentJob);\n$("submitReviewed").addEventListener("click",submitReviewedApplication);
+
+$("save").addEventListener("click",saveCurrentJob);
+$("submitReviewed").addEventListener("click",submitReviewedApplication);
 $("saveProfile").addEventListener("click",async()=>{const p=getProfile();await chrome.storage.local.set({[PROFILE_KEY]:p});$("fillStatus").textContent="Verified profile saved locally. Check details before each use.";});
 $("prepareForm").addEventListener("click",prepareForm);
 $("exportQueue").addEventListener("click",async()=>{const data=await chrome.storage.local.get(KEY),items=Array.isArray(data[KEY])?data[KEY]:[];const blob=new Blob([JSON.stringify({app:"ApplyzeM",schemaVersion:1,exportedAt:new Date().toISOString(),jobs:items},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ApplyzeM_Extension_Queue.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$("status").textContent=items.length+" saved listing(s) exported. Import the JSON in ApplyzeM.";});
