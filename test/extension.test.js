@@ -45,6 +45,14 @@ test("form preparation separates first and last names without broad name matchin
  assert.match(source,/nameParts\.slice\(1\)\.join\(" "\)/);
  assert.doesNotMatch(source,/terms:\["full name","name"\]/);
 });
+test("form review reports required fields and common blockers without submitting",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ assert.match(source,/requiredMissing/);
+ assert.match(source,/CAPTCHA or security check/);
+ assert.match(source,/login or password field/);
+ assert.match(source,/submitAvailable/);
+ assert.doesNotMatch(source,/\.click\(\).*submit/i);
+});
 test("extension does not claim to submit applications",()=>{
  const readme=fs.readFileSync(path.join(root,"extension/README.md"),"utf8");
  assert.match(readme,/does not .*submit applications/i);
