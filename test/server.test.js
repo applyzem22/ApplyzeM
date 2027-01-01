@@ -308,6 +308,17 @@ test('job matching groups equivalent Excel skills and recognizes adjacent data-o
 });
 
 
+test('job discovery does not hard-cap an unconfirmed title when required-skill evidence supports an adjacent role', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'netlify', 'functions', 'jobs-discover.mjs'), 'utf8');
+  assert.match(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.doesNotMatch(source, /if \(knownFamilyMismatch \|\| knownFamilyMissingFromTitle\)/);
+});
+
+test('empty Auto-Apply queue disables its prepare button', () => {
+  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
+  assert.match(html, /No eligible jobs to prepare/);
+});
+
 test('resume score is independent of target-role wording across devices', () => {
   const match = html.match(/function analyseText\(text,role\)\{[\s\S]*?\n\}/);
   assert.ok(match);
@@ -406,7 +417,7 @@ test("automatic discovery caps unrelated known role families below the 70 percen
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   assert.match(source, /const knownFamilyMismatch =/);
   assert.match(source, /const knownFamilyMissingFromTitle =/);
-  assert.match(source, /if \(knownFamilyMismatch \|\| knownFamilyMissingFromTitle\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.match(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
   assert.match(source, /roleEligibility:/);
 });
 
@@ -415,8 +426,8 @@ test("Auto-Apply queue selection opens the review tab and scrolls to its review 
   assert.ok(selection);
   assert.match(selection[0], /prepareLiveApplication\(selected\.id,true\)/);
   assert.match(selection[0], /review\.scrollIntoView/);
-  assert.match(html, /Find & prepare first job/);
-  assert.match(html, /start\.disabled=false/);
+  assert.match(html, /No eligible jobs to prepare/);
+  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
   assert.match(html, /selectAutoQueueJob\(0\)/);
 });
 
