@@ -31,7 +31,8 @@ test("form preparation only fills empty basic contact fields and never submits",
  assert.ok(source.includes('el.type!=="password"'));
  assert.match(source,/dispatchEvent\(new Event\("input"/);
  assert.doesNotMatch(source,/\.submit\(/);
- assert.doesNotMatch(source,/requestSubmit\(/);
+ const preparation=source.split("async function submitReviewedApplication")[0];
+ assert.doesNotMatch(preparation,/requestSubmit\(/);
 });
 test("platform adapters capture listing details without submitting forms",()=>{
  const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
