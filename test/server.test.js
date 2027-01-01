@@ -363,3 +363,9 @@ test('job match scoring ignores unrelated profile skills for a clearly identifie
   assert.match(source, /const scoreSkills = relevantSkills\.length \? relevantSkills : skillPhrases/);
   assert.match(source, /relevantSkills: scoreSkills/);
 });
+
+
+test('resume name extraction stops before skill and section headings', () => {
+  assert.match(html, /const nameLead=firstBlock\.split\(\/\\b\(\?:MIS\|Excel\|SQL\|Power BI\|Data Entry/);
+  assert.match(html, /nameLead\.split\(\/\\s\+\/\)\.slice\(0,3\)/);
+});
