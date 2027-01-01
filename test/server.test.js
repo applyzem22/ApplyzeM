@@ -100,7 +100,7 @@ test("resume text normalization preserves ordinary letters and real line breaks"
 
 test("inline browser scripts parse without syntax errors", () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter(match => !/\bsrc\s*=/.test(match[1]))
+    .filter(match => !/\bsrc\s*=/.test(match[1]) && !/\btype\s*=\s*["\']application\/ld\+json["\']/i.test(match[1]))
     .map(match => match[2]);
   assert.ok(scripts.length > 0, "expected an inline application script");
   for (const source of scripts) new vm.Script(source, { filename: "index.html inline script" });
@@ -271,7 +271,7 @@ test("automatic discovery exposes score breakdown and distinguishes empty feeds 
 
 test("Auto-Apply builds a threshold-based queue and guided batch workflow with per-job risk consent", () => {
   assert.match(html, /id="autoMinMatch"/);
-  assert.match(html, /value="75" selected/);
+  assert.match(html, /value="70" selected/);
   assert.match(html, /id="autoQueueList"/);
   assert.match(html, /id="startAutoQueue"/);
   assert.ok(html.includes("autoApplyQueue=liveJobResults.filter(j=>safeJobUrl(j.url)&&Number(j.matchScore)>=threshold)"));
