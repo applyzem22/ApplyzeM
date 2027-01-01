@@ -22,9 +22,9 @@ async function prepareForm(){
  await chrome.storage.local.set({[PROFILE_KEY]:profile});
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(!tab?.id||!/^https?:/.test(tab.url||"")){$("fillStatus").textContent="Open an employer application form first.";return;}
  try{
-  const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:(data)=>{
+  const adapter=window.ApplyzeMAdapters.forHost(tab.url);\n  const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:(data,adapter)=>{
    const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-   const values=[{key:"name",value:data.name,terms:["full name","your name","first and last name","candidate name"],autocomplete:["name"]},{key:"email",value:data.email,terms:["email","email address"],autocomplete:["email"]},{key:"phone",value:data.phone,terms:["phone","mobile","contact number","telephone"],autocomplete:["tel","tel-national"]},{key:"location",value:data.location,terms:["city","location","current location"],autocomplete:["address-level2"]}];
+   const values=[{key:"name",value:data.name,terms:adapter.terms.name,autocomplete:["name"]},{key:"email",value:data.email,terms:adapter.terms.email,autocomplete:["email"]},{key:"phone",value:data.phone,terms:adapter.terms.phone,autocomplete:["tel","tel-national"]},{key:"location",value:data.location,terms:adapter.terms.location,autocomplete:["address-level2"]}];
    const labels=el=>{const parts=[];if(el.id){const l=document.querySelector('label[for="'+CSS.escape(el.id)+'"]');if(l)parts.push(l.innerText);}if(el.labels)for(const l of el.labels)parts.push(l.innerText);for(const a of ["aria-label","placeholder","name"])if(el.getAttribute(a))parts.push(el.getAttribute(a));return normalize(parts.join(" "));};
    const candidates=Array.from(document.querySelectorAll("input:not([type]),input[type='text'],input[type='email'],input[type='tel'],textarea")).filter(el=>!el.disabled&&!el.readOnly&&el.getClientRects().length&&el.type!=="password"&&!el.value.trim());
    const filled=[],skipped=[];for(const el of candidates){const label=labels(el),auto=normalize(el.autocomplete);let match=null;for(const item of values){if(!item.value)continue;const exactAuto=item.autocomplete.some(x=>auto===normalize(x));const exactLabel=item.terms.some(t=>label===normalize(t)||label.includes(normalize(t)));if(exactAuto||exactLabel){match=item;break;}}
@@ -33,7 +33,7 @@ async function prepareForm(){
    }
    return{filled,unmatched:candidates.length-filled.length,host:location.hostname};
   },args:[profile]});
-  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];$("fillStatus").textContent="Prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. Review every field; nothing was submitted.";
+  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];$("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. Review every field; nothing was submitted.";
  }catch(error){$("fillStatus").textContent="Could not prepare this form: "+(error.message||"unknown error");}
 }
 $("save").addEventListener("click",saveCurrentJob);
