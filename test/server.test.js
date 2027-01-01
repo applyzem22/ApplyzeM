@@ -117,7 +117,7 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /id="pricing"/);
   assert.match(html, /₹149/);
   assert.match(html, /₹299/);
-  assert.match(html, /1 job \/ day/);
+  assert.match(html, /1 job \/ month/);
   assert.match(html, /3 jobs \/ day/);
   assert.match(html, /All eligible jobs in one bulk workflow/);
   assert.match(html, /checkout is not active yet/i);
@@ -615,3 +615,23 @@ test('multi-role profiles recognise data-entry and inventory families without a 
   assert.equal(scored.matchBreakdown.location, 100);
 });
 
+
+test("navigation exposes direct desktop links, five mobile destinations and secondary More menu", () => {
+  assert.match(html, /class="desktop-primary-nav"/);
+  assert.match(html, /id="mobileBottomNav"/);
+  for (const label of ["Home","Jobs","Saved","Auto-Apply","More"]) assert.match(html, new RegExp(">"+label+"<"));
+  for (const label of ["My Profile","Plans &amp; Payments","Job Alerts","Application Assistant","Account &amp; Cloud Sync","Settings &amp; Help"]) assert.ok(html.includes(label), "missing More menu item: " + label);
+  assert.match(html, /function toggleMoreMenu/);
+});
+test("signed-in account panel hides credentials and shows sync/sign-out actions", () => {
+  assert.match(html, /id="cloudCredentials"/);
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /credentials\.classList\.toggle\("hidden", !!value\)/);
+  assert.match(source, /passwordHelp\.classList\.toggle\("hidden", !!value\)/);
+  assert.match(source, /heading\.textContent = value \? "Your account"/);
+});
+test("resume extraction prefills editable profile fields without overwriting user-entered values", () => {
+  assert.match(html, /profileEducation:value\(p\.education,r\.education/);
+  assert.match(html, /profileExperience:value\(p\.experience,r\.experience/);
+  assert.match(html, /if\(el&&!el\.value\.trim\(\)&&val\)el\.value=val/);
+});
