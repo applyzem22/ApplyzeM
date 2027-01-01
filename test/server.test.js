@@ -312,7 +312,7 @@ test('resume score is independent of target-role wording across devices', () => 
   assert.ok(match);
   assert.match(match[0], /targetRole:6/);
   assert.doesNotMatch(match[0], /targetRole:roleWords/);
-  assert.match(html, /RESUME_ANALYSIS_VERSION='2\.1\.0'/);
+  assert.match(html, /RESUME_ANALYSIS_VERSION='2\\.2\\.0'/);
 });
 
 test('Auto-Apply keeps manually saved applicant name and improves flattened PDF name extraction', () => {
