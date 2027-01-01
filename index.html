@@ -197,7 +197,7 @@ if(extensionQueueFile)extensionQueueFile.addEventListener("change",async event=>
   let added=0;
   for(const item of data.jobs){
    const url=safeJobUrl(item.url);if(!url||seen.has(url.toLowerCase()))continue;
-   current.push({id:String(item.id||makeId()).slice(0,100),title:String(item.title||"Untitled role").slice(0,180),company:String(item.company||"Company not identified").slice(0,180),url,platform:String(item.platform||"direct"),savedAt:String(item.savedAt||""),status:"Saved for review"});
+   current.push({id:String(item.id||makeId()).slice(0,100),title:String(item.title||"Untitled role").slice(0,180),company:String(item.company||"Company not identified").slice(0,180),url,applyUrl:safeJobUrl(item.applyUrl),location:String(item.location||"").slice(0,180),description:String(item.description||"").slice(0,5000),platform:String(item.platform||"direct"),savedAt:String(item.savedAt||""),status:"Saved for review"});
    seen.add(url.toLowerCase());added++;
   }
   localStorage.setItem("applyzemExtensionImported",JSON.stringify(current.slice(-500)));
