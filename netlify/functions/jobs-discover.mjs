@@ -33,11 +33,20 @@ function normalizePhrase(value) {
 }
 const SKILL_ALIASES = {
   "ms excel": "excel", "microsoft excel": "excel", "spreadsheets": "excel",
+  "advanced excel": "excel", "vlookup": "excel", "hlookup": "excel", "xlookup": "excel",
   "powerbi": "power bi", "power bi desktop": "power bi",
   "google spreadsheets": "google sheets", "ms word": "microsoft word",
   "stock management": "inventory management", "stock control": "inventory management",
-  "mis": "mis reporting", "data validation": "data quality"
+  "mis": "mis reporting", "data validation": "data quality",
+  "data entry operator": "data entry", "typing": "data entry",
+  "sql queries": "sql", "structured query language": "sql"
 };
+const ROLE_FAMILIES = [
+  { key: "data entry", terms: ["data entry", "data processing", "data operations", "back office", "back-office", "records clerk", "computer operator", "office assistant", "administrative assistant"] },
+  { key: "mis reporting", terms: ["mis", "mis executive", "mis reporting", "reporting analyst", "reporting executive", "operations analyst", "data analyst"] },
+  { key: "inventory", terms: ["inventory", "stock manager", "stock management", "inventory control", "warehouse data", "store assistant"] },
+  { key: "excel operations", terms: ["excel", "spreadsheet", "data coordinator", "operations coordinator", "operations assistant"] }
+];
 function canonicalPhrase(value) {
   const phrase = normalizePhrase(value);
   return SKILL_ALIASES[phrase] || phrase;
@@ -49,13 +58,23 @@ function phraseMatches(text, phrase) {
   }
   return variants.some(candidate => candidate && (" " + text + " ").includes(" " + candidate + " "));
 }
+function roleTerms(role) {
+  const phrase = normalizePhrase(role);
+  const family = ROLE_FAMILIES.find(group => group.terms.some(term => phrase.includes(term) || term.includes(phrase)));
+  return family ? family.terms : [phrase];
+}
 function scoreJob(job, role, skills, location) {
   const title = normalizePhrase(job.title);
-  const body = normalizePhrase([job.description, ...(job.tags || []), job.company].join(" "));
+  const body = normalizePhrase([job.description, ...(job.tags || [])].join(" "));
   const allText = normalizePhrase([title, body].join(" "));
   const rolePhrase = normalizePhrase(role);
   const roleWords = rolePhrase.split(" ").filter(word => word.length > 2 && !["and", "the", "for", "with"].includes(word));
-  const roleScore = !rolePhrase ? 0.5 : (title.includes(rolePhrase) ? 1 : roleWords.length ? roleWords.filter(word => title.includes(word)).length / roleWords.length * 0.75 + roleWords.filter(word => body.includes(word)).length / roleWords.length * 0.25 : 0.5);
+  const alternatives = rolePhrase ? roleTerms(role) : [];
+  const titleRoleMatch = alternatives.some(term => (" " + title + " ").includes(" " + normalizePhrase(term) + " "));
+  const bodyRoleMatch = alternatives.some(term => (" " + body + " ").includes(" " + normalizePhrase(term) + " "));
+  const directTitleMatch = !!rolePhrase && title.includes(rolePhrase);
+  const tokenOverlap = roleWords.length ? roleWords.filter(word => title.includes(word)).length / roleWords.length : 0;
+  const roleScore = !rolePhrase ? 0.5 : directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.62 : tokenOverlap * 0.65;
   const skillPhrases = [...new Set((skills || []).map(canonicalPhrase).filter(Boolean))];
   const matchedSkills = skillPhrases.filter(skill => phraseMatches(allText, skill));
   const missingSkills = skillPhrases.filter(skill => !matchedSkills.includes(skill));
@@ -63,7 +82,7 @@ function scoreJob(job, role, skills, location) {
   const locationText = normalizePhrase(job.location || "");
   const wantedLocation = normalizePhrase(location);
   const locationScore = !wantedLocation || locationText.includes(wantedLocation) || job.mode === "Remote" ? 1 : 0.35;
-  const matchScore = Math.round((roleScore * 0.35 + skillScore * 0.5 + locationScore * 0.15) * 100);
+  const matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
   return {
     ...job,
     matchScore,
