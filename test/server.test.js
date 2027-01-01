@@ -416,3 +416,9 @@ test("Auto-Apply queue selection opens the review tab and scrolls to its review 
   assert.match(selection[0], /review\.scrollIntoView/);
   assert.match(html, /Prepare first eligible job/);
 });
+
+test("manual job scoring cannot award 75 percent or more without explicit required skill evidence", () => {
+  assert.match(html, /const match=!found\.length\?0:\(required\.length\?Math\.round/);
+  assert.match(html, /Math\.min\(69,Math\.round\(preferredScore\*69\)\)/);
+  assert.match(html, /const eligible=required\.length>0&&match>=75&&missingRequired\.length===0/);
+});
