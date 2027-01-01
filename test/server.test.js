@@ -426,8 +426,8 @@ test("Auto-Apply queue selection opens the review tab and scrolls to its review 
   assert.ok(selection);
   assert.match(selection[0], /prepareLiveApplication\(selected\.id,true\)/);
   assert.match(selection[0], /review\.scrollIntoView/);
-  assert.match(html, /Find & prepare first job/);
-  assert.match(html, /start\.disabled=false/);
+  assert.match(html, /No eligible jobs to prepare/);
+  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
   assert.match(html, /selectAutoQueueJob\(0\)/);
 });
 
