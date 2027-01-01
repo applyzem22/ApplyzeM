@@ -220,6 +220,7 @@ test("Auto-Apply can discover the best live vacancy from the saved resume profil
   assert.match(html, /async function findBestJobForAutoApply\(\)/);
   assert.match(html, /\/api\/jobs\/discover\?/);
   assert.match(html, /selectAutoQueueJob\(0\)/);
+  assert.match(html, /if\(!autoApplyQueue\.length\).*findBestJobForAutoApply\(\)/);
 });
 
 test("live job cards prepare application details and protect tracker from duplicate submissions", () => {
@@ -414,8 +415,8 @@ test("Auto-Apply queue selection opens the review tab and scrolls to its review 
   assert.ok(selection);
   assert.match(selection[0], /prepareLiveApplication\(selected\.id,true\)/);
   assert.match(selection[0], /review\.scrollIntoView/);
-  assert.match(html, /Review \/ prepare first job/);
-  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
+  assert.match(html, /Find & prepare first job/);
+  assert.match(html, /start\.disabled=false/);
   assert.match(html, /selectAutoQueueJob\(0\)/);
 });
 
