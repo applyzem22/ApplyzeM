@@ -142,7 +142,7 @@ function scoreJob(job, role, skills, location) {
   const explicitWorldwide = ["worldwide", "anywhere", "global", "all countries"].some(term => locationText.includes(term));
   const explicitLocationMatch = !!wantedLocation && locationText.includes(wantedLocation);
   const locationUnknown = !explicitWorldwide && !explicitLocationMatch &&
-    (job.mode === "Remote" || !locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific"].some(term => locationText.includes(term)));
+    (!locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific"].some(term => locationText.includes(term)));
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
   const locationScore = explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
   let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
