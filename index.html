@@ -157,7 +157,7 @@ $('#refreshResumeDetails').addEventListener('click',()=>{syncProfileToForms();$(
 $('#scoreAutoJob').addEventListener('click',()=>{
  const desc=$('#autoJobDescription').value.trim(),skills=$('#autoResumeSkills').value.split(',').map(x=>x.trim()).filter(Boolean),rawUrl=$('#autoJobUrl').value.trim(),out=$('#autoApplyResult');
  $('#autoReview').classList.add('hidden');preparedApplication=null;
- if(desc.length<80){out.innerHTML='<div class="notice warn">Paste a fuller job description (at least 80 characters).</div>';return;}
+ if(!desc){out.innerHTML='<div class="notice warn">No job details were provided. Open the original vacancy and review its requirements before matching.</div>';return;}
  let safeUrl,host;try{const u=new URL(rawUrl);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error();safeUrl=u.href;host=u.hostname;}catch{out.innerHTML='<div class="notice warn">Enter a valid HTTP/HTTPS employer application URL without embedded credentials.</div>';return;}
  const terms=['advanced excel','excel','sql','python','power bi','data entry','communication','inventory management','google sheets','data analysis','typing','java','vlookup','pivot tables','mis reporting','microsoft word'];
  const lower=desc.toLowerCase(),found=terms.filter(t=>lower.includes(t));
