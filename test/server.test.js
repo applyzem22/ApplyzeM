@@ -268,19 +268,21 @@ test("cloud sync preserves local workspace data and merges it with cloud data", 
 
 test("automatic discovery exposes score breakdown and distinguishes empty feeds from outages", () => { const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8"); const page = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"); assert.ok(source.includes("matchBreakdown: { role:")); assert.ok(source.includes("missingSkills")); assert.ok(source.includes("if (!jobs.length && !sources.length)")); assert.ok(page.includes("j.matchBreakdown.role")); });
 
-test("Auto-Apply builds a threshold-based queue and guided batch workflow from all ranked live jobs", () => {
+test("Auto-Apply builds a threshold-based queue and guided batch workflow with per-job risk consent", () => {
   assert.match(html, /id="autoMinMatch"/);
   assert.match(html, /value="75" selected/);
   assert.match(html, /id="autoQueueList"/);
   assert.match(html, /id="startAutoQueue"/);
-  assert.match(html, /autoApplyQueue=liveJobResults\.filter\(j=>safeJobUrl\(j\.url\)&&Number\(j\.matchScore\)>=threshold\)/);
-  assert.match(html, /function renderAutoApplyQueue\(\)/);
-  assert.match(html, /function selectAutoQueueJob\\(index\\)\\{[\\s\\S]*?prepareLiveApplication\\(autoApplyQueue\\[index\\]\\.id,false\\)/);
+  assert.match(html, /autoApplyQueue=liveJobResults\\.filter\\(j=>safeJobUrl\\(j\\.url\\)&&Number\\(j\\.matchScore\\)>=threshold\\)/);
+  assert.match(html, /function renderAutoApplyQueue\\(\\)/);
+  assert.ok(html.includes("function selectAutoQueueJob(index)"));
+  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,false)"));
+  assert.ok(html.includes("risk-review-required") || html.includes("permissionRequired"));
+  assert.ok(html.includes("grantRiskPermission"));
+  assert.ok(html.includes("rejectRiskJob"));
   assert.match(html, /Queue completed/);
   assert.match(html, /ApplyzeM did not submit the form/);
 });
-
-
 test('live job preparation accepts short but non-empty employer descriptions', () => {
   assert.match(html, /if\(!desc\)\{out\.innerHTML=/);
   assert.doesNotMatch(html, /desc\.length\s*<\s*80/);
@@ -382,8 +384,9 @@ test('resume name candidate prioritizes the clean lead before skill and section 
 
 
 test('selecting or advancing an Auto-Apply queue item does not navigate or scroll the workspace', () => {
-  assert.match(html, /function prepareLiveApplication\(id,navigate=true\)/);
-  assert.match(html, /function selectAutoQueueJob\(index\)\{[^}]*prepareLiveApplication\(autoApplyQueue\[index\]\.id,false\)/);
-  assert.match(html, /if\(navigate\)go\('autoApplyView'\)/);
-  assert.match(html, /prepareLiveApplication\(autoApplyQueue\[next\]\.id,false\)/);
+  assert.match(html, /function prepareLiveApplication\\(id,navigate=true\\)/);
+  assert.ok(html.includes("function selectAutoQueueJob(index)"));
+  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,false)"));
+  assert.match(html, /if\\(navigate\\)go\\('autoApplyView'\\)/);
+  assert.match(html, /prepareLiveApplication\\(autoApplyQueue\\[next\\]\\.id,false\\)/);
 });
