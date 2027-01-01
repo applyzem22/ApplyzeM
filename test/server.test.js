@@ -337,3 +337,20 @@ test('job discovery infers multiple relevant role families when the saved target
   assert.match(source, /group\.key === "inventory"/);
   assert.match(source, /titleRoleMatch \? 0\.88/);
 });
+
+
+test('resume name extraction handles PDF text flattened onto one line with contact details', () => {
+  const match = html.match(/function extractResumeDetails\(text,skills,targetRole\)\{[\s\S]*?\n\}/);
+  assert.ok(match);
+  const extract = vm.runInNewContext("(" + match[0] + ")");
+  const details = extract("Aryan Sharma | aryan@example.com | +919876543210 | Jaipur Rajasthan", ["Excel"], "MIS Executive");
+  assert.equal(details.name, "Aryan Sharma");
+});
+
+test('Jobicy APAC public remote jobs feed is normalized and attributed', () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /jobicy\.com\/api\/jobs\?count=100&geo=apac/);
+  assert.match(source, /function normalizeJobicy\(item\)/);
+  assert.match(source, /source: "Jobicy"/);
+  assert.match(source, /d\.jobs\.map\(normalizeJobicy\)/);
+});
