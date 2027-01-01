@@ -154,7 +154,8 @@ function scoreJob(job, role, skills, location) {
   const relevantJobSkills = jobRequiredSkills.filter(skill => allowedSkills.includes(skill));
   const matchedRelevantSkills = matchedSkills.filter(skill => allowedSkills.includes(skill));
   const denominator = relevantJobSkills.length;
-  const skillScore = denominator ? Math.min(1, matchedRelevantSkills.length / denominator) : 0.35;
+  const skillEvidenceAvailable = denominator > 0;
+  const skillScore = skillEvidenceAvailable ? Math.min(1, matchedRelevantSkills.length / denominator) : null;
   const missingSkills = relevantJobSkills.filter(skill => !matchedRelevantSkills.includes(skill));
   const locationText = normalizePhrase(job.location || "");
   const wantedLocation = normalizePhrase(location);
@@ -164,7 +165,8 @@ function scoreJob(job, role, skills, location) {
     (!locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific"].some(term => locationText.includes(term)));
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
   const locationScore = !wantedLocation || explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
-  let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
+  const availableWeight = 0.4 + (skillEvidenceAvailable ? 0.45 : 0) + 0.15;
+  let matchScore = Math.round(((roleScore * 0.4 + (skillEvidenceAvailable ? skillScore * 0.45 : 0) + locationScore * 0.15) / availableWeight) * 100);
   // Role-family mismatch is already reflected in roleScore. Do not apply a second hard cap:
   // strong, directly evidenced transferable skills can still make an adjacent role relevant.
   // Keep country eligibility separate from resume relevance; unknown remote eligibility is
@@ -176,7 +178,11 @@ function scoreJob(job, role, skills, location) {
     matchedSkills: matchedRelevantSkills.slice(0, 15),
     missingSkills: missingSkills.slice(0, 15),
     relevantSkills: relevantJobSkills,
-    matchBreakdown: { role: Math.round(roleScore * 100), skills: Math.round(skillScore * 100), location: Math.round(locationScore * 100) },
+    matchBreakdown: { role: Math.round(roleScore * 100), skills: skillEvidenceAvailable ? Math.round(skillScore * 100) : null, location: Math.round(locationScore * 100) },
+    skillEvidenceAvailable,
+    scoreExplanation: skillEvidenceAvailable
+      ? "Score uses role relevance (40%), explicit required-skill overlap (45%) and location (15%)."
+      : "The listing does not state identifiable required skills. Score uses role relevance and location only; no skill-match credit is claimed.",
     locationEligibility: explicitWorldwide ? "Worldwide eligibility stated by listing; verify employer terms" : explicitLocationMatch ? "Requested location stated by listing; verify employer terms" : !wantedLocation ? "No location filter selected — worldwide search; verify work eligibility" : locationUnknown ? "Country eligibility unknown — verify eligibility for the selected location before applying" : "Location mismatch — verify employer requirements",
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
