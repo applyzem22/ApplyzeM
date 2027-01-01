@@ -399,3 +399,20 @@ test("live Auto-Apply risk screening matches the engine for fee denials and uncl
   assert.ok(html.includes("selected.risk?.permissionRequired&&!selected.userPermissionGranted"));
   assert.ok(html.includes("Permission recorded for this job only"));
 });
+
+
+test("automatic discovery caps unrelated known role families below the 70 percent queue threshold", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /const knownFamilyMismatch =/);
+  assert.match(source, /const knownFamilyMissingFromTitle =/);
+  assert.match(source, /if \(knownFamilyMismatch \|\| knownFamilyMissingFromTitle\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.match(source, /roleEligibility:/);
+});
+
+test("Auto-Apply queue selection does not force-scroll the mobile page", () => {
+  assert.match(html, /page position has been kept steady/);
+  const selection = html.match(/function selectAutoQueueJob\(index\)\{[\s\S]*?\n/);
+  assert.ok(selection);
+  assert.doesNotMatch(selection[0], /scrollIntoView/);
+  assert.match(html, /Prepare first eligible job/);
+});
