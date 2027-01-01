@@ -223,7 +223,7 @@ test("Auto-Apply can discover the best live vacancy from the saved resume profil
 });
 
 test("live job cards prepare application details and protect tracker from duplicate submissions", () => {
-  assert.match(html, /function prepareLiveApplication\(id(?:,navigate=true)?\)/);
+  assert.ok(html.includes("function prepareLiveApplication(id,navigate=true)"));
   assert.match(html, /onclick="prepareLiveApplication/);
   assert.match(html, /window\.applyzemPreparedLiveJobId/);
   assert.match(html, /User confirmed submission on employer website/);
@@ -273,8 +273,8 @@ test("Auto-Apply builds a threshold-based queue and guided batch workflow with p
   assert.match(html, /value="75" selected/);
   assert.match(html, /id="autoQueueList"/);
   assert.match(html, /id="startAutoQueue"/);
-  assert.match(html, /autoApplyQueue=liveJobResults\\.filter\\(j=>safeJobUrl\\(j\\.url\\)&&Number\\(j\\.matchScore\\)>=threshold\\)/);
-  assert.match(html, /function renderAutoApplyQueue\\(\\)/);
+  assert.ok(html.includes("autoApplyQueue=liveJobResults.filter(j=>safeJobUrl(j.url)&&Number(j.matchScore)>=threshold)"));
+  assert.ok(html.includes("function renderAutoApplyQueue()"));
   assert.ok(html.includes("function selectAutoQueueJob(index)"));
   assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,false)"));
   assert.ok(html.includes("risk-review-required") || html.includes("permissionRequired"));
@@ -384,9 +384,9 @@ test('resume name candidate prioritizes the clean lead before skill and section 
 
 
 test('selecting or advancing an Auto-Apply queue item does not navigate or scroll the workspace', () => {
-  assert.match(html, /function prepareLiveApplication\\(id,navigate=true\\)/);
+  assert.ok(html.includes("function prepareLiveApplication(id,navigate=true)"));
   assert.ok(html.includes("function selectAutoQueueJob(index)"));
   assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,false)"));
-  assert.match(html, /if\\(navigate\\)go\\('autoApplyView'\\)/);
-  assert.match(html, /prepareLiveApplication\\(autoApplyQueue\\[next\\]\\.id,false\\)/);
+  assert.ok(html.includes("if(navigate)go('autoApplyView')"));
+  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[next].id,false)"));
 });
