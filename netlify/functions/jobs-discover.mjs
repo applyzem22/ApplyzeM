@@ -95,7 +95,11 @@ function scoreJob(job, role, skills, location) {
   const directTitleMatch = !!rolePhrase && title.includes(rolePhrase);
   const roleWords = rolePhrase.split(" ").filter(word => word.length > 2 && !["and", "the", "for", "with"].includes(word));
   const tokenOverlap = roleWords.length ? roleWords.filter(word => title.includes(word)).length / roleWords.length : 0;
-  const roleScore = rolePhrase ? (directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.62 : tokenOverlap * 0.65) : (titleRoleMatch ? 0.88 : bodyRoleMatch ? 0.65 : 0.45);
+  const roleScore = rolePhrase ? (directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.62 : tokenOverlap * 0.65) : (titleRoleMatch ? 0.88 : bodyRoleMatch ? 0.65 : 0.35);
+  const requestedFamily = rolePhrase ? ROLE_FAMILIES.find(group => group.terms.some(term => rolePhrase.includes(normalizePhrase(term)) || normalizePhrase(term).includes(rolePhrase))) : null;
+  const jobFamily = ROLE_FAMILIES.find(group => group.terms.some(term => (" " + title + " ").includes(" " + normalizePhrase(term) + " ")));
+  const knownFamilyMismatch = !!(requestedFamily && jobFamily && requestedFamily.key !== jobFamily.key);
+  const knownFamilyMissingFromTitle = !!(requestedFamily && !jobFamily && !titleRoleMatch);
   const skillPhrases = [...new Set((skills || []).map(canonicalPhrase).filter(Boolean))];
   const skillCatalog = [...new Set([
     ...Object.values(SKILL_ALIASES), "excel", "sql", "power bi", "google sheets",
@@ -125,12 +129,13 @@ function scoreJob(job, role, skills, location) {
   const relevantJobSkills = jobRequiredSkills.filter(skill => allowedSkills.includes(skill));
   const matchedRelevantSkills = matchedSkills.filter(skill => allowedSkills.includes(skill));
   const denominator = relevantJobSkills.length;
-  const skillScore = denominator ? Math.min(1, matchedRelevantSkills.length / denominator) : 0.5;
+  const skillScore = denominator ? Math.min(1, matchedRelevantSkills.length / denominator) : 0.35;
   const missingSkills = relevantJobSkills.filter(skill => !matchedRelevantSkills.includes(skill));
   const locationText = normalizePhrase(job.location || "");
   const wantedLocation = normalizePhrase(location);
   const locationScore = !wantedLocation || locationText.includes(wantedLocation) || job.mode === "Remote" ? 1 : 0.35;
-  const matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
+  let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
+  if (knownFamilyMismatch || knownFamilyMissingFromTitle) matchScore = Math.min(matchScore, 64);
   return {
     ...job,
     matchScore,
@@ -138,7 +143,8 @@ function scoreJob(job, role, skills, location) {
     missingSkills: missingSkills.slice(0, 15),
     relevantSkills: relevantJobSkills,
     matchBreakdown: { role: Math.round(roleScore * 100), skills: Math.round(skillScore * 100), location: Math.round(locationScore * 100) },
-    locationEligibility: locationScore === 1 ? "Potentially relevant; verify country eligibility" : "Location may not match; verify employer requirements"
+    locationEligibility: locationScore === 1 ? "Potentially relevant; verify country eligibility" : "Location may not match; verify employer requirements",
+    roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : "Potential role-family match"
   };
 }
 export default async function handler(request) {
