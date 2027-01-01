@@ -275,7 +275,7 @@ test("Auto-Apply builds a threshold-based queue and guided batch workflow from a
   assert.match(html, /id="startAutoQueue"/);
   assert.match(html, /autoApplyQueue=liveJobResults\.filter\(j=>safeJobUrl\(j\.url\)&&Number\(j\.matchScore\)>=threshold\)/);
   assert.match(html, /function renderAutoApplyQueue\(\)/);
-  assert.match(html, /function selectAutoQueueJob\(index\)/);
+  assert.match(html, /function selectAutoQueueJob\\(index\\)\\{[\\s\\S]*?prepareLiveApplication\\(autoApplyQueue\\[index\\]\\.id,false\\)/);
   assert.match(html, /Queue completed/);
   assert.match(html, /ApplyzeM did not submit the form/);
 });
