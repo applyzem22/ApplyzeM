@@ -169,9 +169,12 @@ $('#scoreAutoJob').addEventListener('click',()=>{
  const preferred=found.filter(t=>!required.includes(t));
  const has=s=>skills.some(x=>x.toLowerCase().includes(s)||s.includes(x.toLowerCase()));
  const matchedRequired=required.filter(has),matchedPreferred=preferred.filter(has),missingRequired=required.filter(t=>!has(t));
- const requiredScore=required.length?matchedRequired.length/required.length: (found.length?1:0.5);
- const preferredScore=preferred.length?matchedPreferred.length/preferred.length:1;
- const match=Math.round((requiredScore*.7+preferredScore*.3)*100),eligible=match>=75&&missingRequired.length===0;
+ const requiredScore=required.length?matchedRequired.length/required.length:0;
+ const preferredScore=preferred.length?matchedPreferred.length/preferred.length:0;
+ // Without any explicit required skill terms, preferred-keyword matches alone
+ // are weak evidence and must never produce a 75%+ recommendation.
+ const match=!found.length?0:(required.length?Math.round((requiredScore*.7+(preferred.length?preferredScore:1)*.3)*100):Math.min(69,Math.round(preferredScore*69)));
+ const eligible=required.length>0&&match>=75&&missingRequired.length===0;
  const warningPatterns=[['Payment request',/registration fee|processing fee|security deposit|pay.{0,20}(fee|money)|fee.{0,20}(job|interview)/i],['Sensitive information request',/one.?time password|\botp\b|bank password|card pin|internet banking password/i],['Unusual contact channel',/telegram only|whatsapp only|contact only on telegram/i],['Unrealistic guarantee',/guaranteed job|100% placement guaranteed|no interview.{0,30}guaranteed/i]];
  const warnings=warningPatterns.filter(x=>x[1].test(desc)).map(x=>x[0]);
  preparedApplication={title:$('#autoJobTitle').value.trim()||'Job application',company:$('#autoCompany').value.trim()||'Company not specified',url:safeUrl,host,match,eligible,required,preferred,matchedRequired,matchedPreferred,missingRequired,warnings,skills,description:desc};
