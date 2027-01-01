@@ -118,7 +118,7 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /₹149/);
   assert.match(html, /₹299/);
   assert.match(html, /1 eligible Auto-Apply job per month/);
-  assert.match(html, /Up to 5 eligible Auto-Apply jobs per day/);
+  assert.match(html, /Up to 3 eligible Auto-Apply jobs per day/);
   assert.match(html, /All eligible jobs in one bulk workflow/);
   assert.match(html, /checkout is not active yet/i);
   assert.match(html, /server-verified subscription activation/);
