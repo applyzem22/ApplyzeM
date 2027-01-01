@@ -431,10 +431,11 @@ test("Auto-Apply queue selection opens the review tab and scrolls to its review 
   assert.match(html, /selectAutoQueueJob\(0\)/);
 });
 
-test("manual job scoring cannot award 75 percent or more without explicit required skill evidence", () => {
-  assert.match(html, /const match=!found\.length\?0:\(required\.length\?Math\.round/);
+test("manual scoring stays conservative while live listings reuse their discovery score", () => {
+  assert.match(html, /const heuristicMatch=!found\.length\?0:\(required\.length\?Math\.round/);
   assert.match(html, /Math\.min\(69,Math\.round\(preferredScore\*69\)\)/);
-  assert.match(html, /const eligible=required\.length>0&&match>=75&&missingRequired\.length===0/);
+  assert.match(html, /const isCurrentLiveJob=!!window\.applyzemPreparedLiveJobId&&safeJobUrl\(rawUrl\)===window\.applyzemPreparedLiveUrl/);
+  assert.match(html, /const eligible=match>=75&&missingRequired\.length===0/);
 });
 
 
