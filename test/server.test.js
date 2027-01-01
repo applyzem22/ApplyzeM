@@ -293,3 +293,13 @@ test('Auto-Apply uses the verified skills currently visible in its form and expl
   assert.match(html, /best score '\+best\+'%/);
   assert.match(html, /The connected feeds returned no listings/);
 });
+
+
+test('job matching groups equivalent Excel skills and recognizes adjacent data-operations roles', () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /"advanced excel": "excel"/);
+  assert.match(source, /"vlookup": "excel"/);
+  assert.match(source, /const ROLE_FAMILIES =/);
+  assert.match(source, /data operations/);
+  assert.match(source, /const titleRoleMatch = alternatives\.some/);
+});
