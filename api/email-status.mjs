@@ -1,3 +1,5 @@
+import { adapt } from "./_adapter.mjs";
+
 const json = (status, body) => new Response(JSON.stringify(body), {
   status,
   headers: {
@@ -6,7 +8,7 @@ const json = (status, body) => new Response(JSON.stringify(body), {
   }
 });
 
-export default async function handler(request) {
+async function handler(request) {
   if (request.method !== "GET") {
     return json(405, { ok: false, error: "Method not allowed." });
   }
@@ -75,3 +77,5 @@ export default async function handler(request) {
     });
   }
 }
+
+export default adapt(handler);
