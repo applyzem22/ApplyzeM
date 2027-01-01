@@ -3,6 +3,7 @@ package com.applyzem.app;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -57,12 +58,16 @@ public class MainActivity extends Activity {
         // Android 15+ draws edge-to-edge for target SDK 35. Apply system-bar insets
         // to the app root so the web header never sits underneath the status bar.
         root.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(
-                WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
             return insets;
         });
-        root.setFitsSystemWindows(true);
 
         showBrandedSplash();
 
