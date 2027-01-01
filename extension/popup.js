@@ -32,7 +32,7 @@ async function prepareForm(){
     const setter=Object.getOwnPropertyDescriptor(el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,"value")?.set;if(!setter){skipped.push(label||"unlabelled field");continue;}setter.call(el,match.value);el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));filled.push(match.key);
    }
    return{filled,unmatched:candidates.length-filled.length,host:location.hostname};
-  },args:[profile]});
+  },args:[profile,adapter]});
   const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];$("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. Review every field; nothing was submitted.";
  }catch(error){$("fillStatus").textContent="Could not prepare this form: "+(error.message||"unknown error");}
 }
