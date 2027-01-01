@@ -4,7 +4,7 @@ chrome.runtime.onInstalled.addListener(async()=>{const data=await chrome.storage
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
  if(message?.type!=="APPLYZEM_SAVE_JOB")return;
  (async()=>{
-  let url;try{url=new URL(String(message.job?.url||""));if(!["https:","http:"].includes(url.protocol))throw Error();}catch{sendResponse({ok:false,error:"Invalid job URL."});return;}
+  let url;try{url=new URL(String(message.job?.url||""));if(!["https:","http:"].includes(url.protocol)||url.username||url.password)throw Error();}catch{sendResponse({ok:false,error:"Invalid job URL."});return;}
   const data=await chrome.storage.local.get(KEY),queue=Array.isArray(data[KEY])?data[KEY]:[];
   const key=url.href.replace(/#.*$/,"").replace(/\/$/,"").toLowerCase();
   if(queue.some(item=>item.key===key)){sendResponse({ok:false,error:"This listing is already in your queue."});return;}
