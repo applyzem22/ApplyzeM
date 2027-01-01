@@ -425,3 +425,35 @@ test("manual job scoring cannot award 75 percent or more without explicit requir
   assert.match(html, /Math\.min\(69,Math\.round\(preferredScore\*69\)\)/);
   assert.match(html, /const eligible=required\.length>0&&match>=75&&missingRequired\.length===0/);
 });
+
+
+test("automatic discovery counts skills only from job tags or explicit requirement sentences", async () => {
+  const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const base = { title: "MIS Executive", company: "Example", location: "India", mode: "Onsite", tags: [], url: "https://example.com/job", source: "Test" };
+  const explicit = __scoreJobForTest({ ...base, tags: ["Excel"], description: "Candidates must have SQL experience. Power BI is mentioned as a future team project." }, "MIS Executive", ["Excel", "SQL", "Power BI"], "India");
+  assert.deepEqual(explicit.matchedSkills.sort(), ["excel", "sql"]);
+  assert.ok(explicit.missingSkills.includes("power bi"));
+  const generic = __scoreJobForTest({ ...base, description: "Our team uses Excel, SQL and Power BI across several departments." }, "MIS Executive", ["Excel", "SQL", "Power BI"], "India");
+  assert.deepEqual(generic.matchedSkills, []);
+  assert.ok(generic.matchScore < 75, "generic description mentions must not create an eligible high match");
+});
+
+test("automatic discovery marks generic remote country eligibility unknown and caps queue score", async () => {
+  const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const job = { title: "MIS Executive", company: "Example", location: "Remote", mode: "Remote", tags: ["Excel", "SQL"], description: "Must have Excel and SQL experience.", url: "https://example.com/job", source: "Test" };
+  const scored = __scoreJobForTest(job, "MIS Executive", ["Excel", "SQL"], "India");
+  assert.equal(scored.locationEligibility, "Country eligibility unknown — verify India eligibility before applying");
+  assert.ok(scored.matchScore <= 74);
+});
+
+test("automatic discovery accepts explicit India or worldwide eligibility but caps confirmed location mismatches", async () => {
+  const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const base = { title: "MIS Executive", company: "Example", mode: "Remote", tags: ["Excel", "SQL"], description: "Must have Excel and SQL experience.", url: "https://example.com/job", source: "Test" };
+  const india = __scoreJobForTest({ ...base, location: "India" }, "MIS Executive", ["Excel", "SQL"], "India");
+  const worldwide = __scoreJobForTest({ ...base, location: "Worldwide" }, "MIS Executive", ["Excel", "SQL"], "India");
+  const mismatch = __scoreJobForTest({ ...base, location: "Germany" }, "MIS Executive", ["Excel", "SQL"], "India");
+  assert.equal(india.matchScore, 100);
+  assert.match(worldwide.locationEligibility, /Worldwide eligibility stated/);
+  assert.equal(worldwide.matchScore, 100);
+  assert.ok(mismatch.matchScore <= 64);
+});
