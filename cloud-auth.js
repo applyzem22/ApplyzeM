@@ -60,6 +60,9 @@
     if (badge) { badge.textContent = value ? "● Signed in" : "○ Not signed in"; badge.classList.toggle("signed-in", !!value); }
     if (out) out.disabled = !value;
     ["cloudEmail", "cloudPassword"].forEach(id => { if (byId(id)) { byId(id).disabled = !!value; if (value && id === "cloudPassword") byId(id).value = ""; } });
+    ["cloudEmailField", "cloudPasswordField", "cloudPasswordHelp"].forEach(id => {
+      if (byId(id)) byId(id).classList.toggle("hidden", !!value);
+    });
     ["cloudSignIn", "cloudSignUp"].forEach(id => { if (byId(id)) byId(id).classList.toggle("hidden", !!value); });
     if (byId("cloudSyncNow")) byId("cloudSyncNow").classList.toggle("hidden", !value);
   }

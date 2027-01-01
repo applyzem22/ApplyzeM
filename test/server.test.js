@@ -189,6 +189,27 @@ test("top navigation routes jobs and tracker links to workspace tabs", () => {
   assert.match(html, /'dashboardView','alertsView'/);
 });
 
+
+test("mobile navigation keeps core tasks visible and secondary tools in More", () => {
+  assert.match(html, /class="mobile-bottom-nav"/);
+  for (const target of ["resumeView", "jobsView", "trackerView", "autoApplyView"]) {
+    assert.match(html, new RegExp('data-tab="' + target + '"'));
+  }
+  for (const label of ["My Profile", "Plans &amp; Payments", "Job Alerts", "Application Assistant", "Account &amp; Cloud Sync", "Dashboard"]) {
+    assert.ok(html.includes(label), "missing secondary navigation item: " + label);
+  }
+  assert.match(html, /id="moreNavToggle"/);
+  assert.match(html, /aria-expanded/);
+});
+
+test("signed-in account panel hides login credentials and sign-in controls", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(html, /id="cloudEmailField"/);
+  assert.match(html, /id="cloudPasswordField"/);
+  assert.match(source, /cloudEmailField", "cloudPasswordField", "cloudPasswordHelp/);
+  assert.match(source, /classList\.toggle\("hidden", !!value\)/);
+});
+
 test("public resume review is local-first and cloud account controls remain available", () => {
   assert.match(html, /free, private, browser-based resume review/);
   assert.match(html, /Your resume text stays on this device/);
