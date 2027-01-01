@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test");const assert=require("node:assert/strict");
-const {detectPlatform,validateCandidate,evaluateJobRisk,resolveRiskPermission,buildApplicationPlan}=require("../application-engine");
+const {detectPlatform,getPlatformCapabilities,validateCandidate,evaluateJobRisk,resolveRiskPermission,buildApplicationPlan}=require("../application-engine");
 test("rejects employer URLs that embed credentials",()=>{
  const plan=buildApplicationPlan([{id:"bad",url:"https://user:password@careers.example.com/jobs/1",matchScore:99}],{fullName:"Aryan",email:"aryan@example.com"},{threshold:75});
  assert.equal(plan.eligibleCount,0);
@@ -36,4 +36,22 @@ test("risk permission is isolated to the individual job and never enables submis
  assert.equal(untouched.userPermissionGranted,false);
  assert.equal(approved.submissionEnabled,false);
  assert.equal(untouched.submissionEnabled,false);
+});
+
+test("recognises Greenhouse, Lever, Ashby and Workday ATS hosts",()=>{
+ assert.equal(detectPlatform("https://boards.greenhouse.io/acme/jobs/1"),"greenhouse");
+ assert.equal(detectPlatform("https://job-boards.greenhouse.io/acme/jobs/1"),"greenhouse");
+ assert.equal(detectPlatform("https://jobs.lever.co/acme/1"),"lever");
+ assert.equal(detectPlatform("https://jobs.eu.lever.co/acme/1"),"lever");
+ assert.equal(detectPlatform("https://jobs.ashbyhq.com/acme/1"),"ashby");
+ assert.equal(detectPlatform("https://acme.wd5.myworkdayjobs.com/en-US/jobs"),"workday");
+});
+test("ATS public job feeds are not misrepresented as candidate submission APIs",()=>{
+ for(const platform of ["greenhouse","lever","ashby"]){
+  const caps=getPlatformCapabilities(platform);
+  assert.equal(caps.jobFeed,"public-documented");
+  assert.equal(caps.candidateSubmissionApi,false);
+ }
+ assert.equal(getPlatformCapabilities("workday").candidateSubmissionApi,false);
+ assert.equal(getPlatformCapabilities("workday").submissionMode,"manual-review");
 });
