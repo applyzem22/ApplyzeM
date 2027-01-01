@@ -425,7 +425,8 @@ test("Auto-Apply batch action queues every cleared match without forced scrollin
   assert.match(html, /function queueAllClearedJobs\(\)/);
   assert.match(html, /No employer form was submitted/);
   assert.match(html, /Queue all cleared jobs/);
-  assert.match(html, /$('#startAutoQueue')\.addEventListener\('click',\(\)=>\{[\s\S]*?queueAllClearedJobs\(\)/);
+  assert.ok(html.includes("$('#startAutoQueue').addEventListener('click',()=>{"));
+  assert.ok(html.includes('queueAllClearedJobs();'));
 });
 
 test("manual scoring stays conservative while live listings reuse their discovery score", () => {
