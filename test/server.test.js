@@ -285,3 +285,11 @@ test('live job preparation accepts short but non-empty employer descriptions', (
   assert.match(html, /if\(!desc\)\{out\.innerHTML=/);
   assert.doesNotMatch(html, /desc\.length\s*<\s*80/);
 });
+
+
+test('Auto-Apply uses the verified skills currently visible in its form and explains empty results', () => {
+  assert.match(html, /const visibleSkills=String\(\$\('#autoResumeSkills'\)\?\.value\|\|''\)/);
+  assert.match(html, /const raw=visibleSkills\.length\?visibleSkills:savedSkills/);
+  assert.match(html, /best score '\+best\+'%/);
+  assert.match(html, /The connected feeds returned no listings/);
+});
