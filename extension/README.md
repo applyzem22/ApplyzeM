@@ -15,7 +15,7 @@
 - Existing values, passwords, hidden fields, files, checkboxes, radio buttons, selects, consent controls and submit buttons are never changed or activated.
 
 ## Important limits
-This is assisted form preparation, not automatic application submission. Review all inserted values and employer questions yourself. It does not infer work history, education, salary, work authorization, demographic answers or screening responses. It does not log in, bypass CAPTCHAs or security checks, click Apply/Submit, or claim an application was sent. Platform layouts and labels vary; unmatched fields are left untouched.
+This is assisted form preparation, not automatic application submission. It does not submit applications. Review all inserted values and employer questions yourself. It does not infer work history, education, salary, work authorization, demographic answers or screening responses. It does not log in, bypass CAPTCHAs or security checks, click Apply/Submit, or claim an application was sent. Platform layouts and labels vary; unmatched fields are left untouched.
 
 ## Privacy
 Applicant profile and saved job metadata remain in browser extension local storage. The extension reads the active page only after you click a button and uses temporary `activeTab` permission.
