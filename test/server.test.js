@@ -355,13 +355,15 @@ test('Jobicy APAC public remote jobs feed is normalized and attributed', () => {
 });
 
 
-test('job match scoring ignores unrelated profile skills for a clearly identified job family', () => {
+test('job matching scores candidate skills against job requirements, not every resume skill', () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
-  assert.match(source, /const relevantByFamily =/);
-  assert.match(source, /"data entry": \["excel", "data entry", "google sheets", "mis reporting", "microsoft word"\]/);
-  assert.match(source, /"mis reporting": \["excel", "sql", "power bi", "google sheets", "mis reporting"\]/);
-  assert.match(source, /const scoreSkills = relevantSkills\.length \? relevantSkills : skillPhrases/);
-  assert.match(source, /relevantSkills: scoreSkills/);
+  assert.match(source, /const jobRequiredSkills = skillCatalog\.filter\(skill => phraseMatches\(allText, skill\)\)/);
+  assert.match(source, /const relevantJobSkills = jobRequiredSkills\.filter\(skill => allowedSkills\.includes\(skill\)\)/);
+  assert.match(source, /const matchedRelevantSkills = matchedSkills\.filter\(skill => allowedSkills\.includes\(skill\)\)/);
+  assert.match(source, /const denominator = relevantJobSkills\.length/);
+  assert.match(source, /matchedSkills: matchedRelevantSkills\.slice\(0, 15\)/);
+  assert.match(source, /relevantSkills: relevantJobSkills/);
+  assert.doesNotMatch(source, /const scoreSkills = relevantSkills/);
 });
 
 
