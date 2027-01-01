@@ -113,7 +113,7 @@ function scoreJob(job, role, skills, location) {
     requestedFamilies.some(group => group.key === jobFamily.key ||
       (relatedFamilyKeys.has(group.key) && relatedFamilyKeys.has(jobFamily.key)));
   const knownFamilyMismatch = !!(requestedFamilies.length && jobFamily && !familyCompatible);
-  const knownFamilyMissingFromTitle = !!(requestedFamilies.length && !jobFamily && !titleRoleMatch);
+  const knownFamilyMissingFromTitle = !!(requestedFamilies.length && !jobFamily && !titleRoleMatch && !bodyRoleMatch);
   const skillPhrases = [...new Set((skills || []).map(canonicalPhrase).filter(Boolean))];
   const skillCatalog = [...new Set([
     ...Object.values(SKILL_ALIASES), "excel", "sql", "power bi", "google sheets",
