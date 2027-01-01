@@ -363,9 +363,9 @@ test('resume name extraction handles PDF text flattened onto one line with conta
 
 test('Jobicy APAC public remote jobs feed is normalized and attributed', () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
-  assert.match(source, /jobicy\.com\/api\/jobs\?count=100&geo=apac/);
+  assert.match(source, /jobicy\.com\/api\/jobs\?count=100&geo=apac,anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control/);
   assert.match(source, /function normalizeJobicy\(item\)/);
-  assert.match(source, /\["Jobicy APAC"/);
+  assert.match(source, /\["Jobicy relevant remote roles"/);
   assert.match(source, /d\.jobs\.map\(normalizeJobicy\)/);
 });
 
