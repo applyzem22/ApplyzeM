@@ -133,54 +133,64 @@ public class MainActivity extends Activity {
     }
 
     private void showBrandedSplash() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setGravity(Gravity.CENTER);
-        panel.setPadding(32, 32, 32, 32);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[] { Color.rgb(10, 12, 24), Color.rgb(35, 24, 62), Color.rgb(9, 34, 42) });
-        panel.setBackground(bg);
+        FrameLayout stage = new FrameLayout(this);
+        GradientDrawable background = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[] { Color.rgb(7, 9, 18), Color.rgb(18, 16, 39), Color.rgb(8, 27, 34) });
+        stage.setBackground(background);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        content.setPadding(28, 28, 28, 28);
 
         ImageView mark = new ImageView(this);
         mark.setImageResource(com.applyzem.app.R.drawable.ic_applyzem_mark);
-        int size = (int)(104 * getResources().getDisplayMetrics().density);
+        int size = (int)(92 * getResources().getDisplayMetrics().density);
         LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(size, size);
-        markParams.bottomMargin = (int)(22 * getResources().getDisplayMetrics().density);
-        panel.addView(mark, markParams);
+        markParams.bottomMargin = (int)(20 * getResources().getDisplayMetrics().density);
+        content.addView(mark, markParams);
 
         TextView wordmark = new TextView(this);
         wordmark.setText("ApplyzeM");
         wordmark.setTextColor(Color.WHITE);
-        wordmark.setTextSize(32);
+        wordmark.setTextSize(30);
         wordmark.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        wordmark.setLetterSpacing(-0.04f);
-        panel.addView(wordmark);
+        wordmark.setLetterSpacing(-0.035f);
+        content.addView(wordmark);
 
         TextView tagline = new TextView(this);
         tagline.setText("FIND BETTER. MATCH SMARTER.");
-        tagline.setTextColor(Color.rgb(184, 166, 238));
+        tagline.setTextColor(Color.rgb(183, 164, 239));
         tagline.setTextSize(10);
-        tagline.setLetterSpacing(0.22f);
-        LinearLayout.LayoutParams tagParams = new LinearLayout.LayoutParams(
+        tagline.setLetterSpacing(0.18f);
+        LinearLayout.LayoutParams taglineParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tagParams.topMargin = (int)(10 * getResources().getDisplayMetrics().density);
-        panel.addView(tagline, tagParams);
+        taglineParams.topMargin = (int)(9 * getResources().getDisplayMetrics().density);
+        content.addView(tagline, taglineParams);
 
-        splash = panel;
+        View accent = new View(this);
+        GradientDrawable accentBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[] { Color.rgb(151, 112, 235), Color.rgb(45, 190, 177) });
+        accentBg.setCornerRadius((int)(3 * getResources().getDisplayMetrics().density));
+        accent.setBackground(accentBg);
+        LinearLayout.LayoutParams accentParams = new LinearLayout.LayoutParams(
+            (int)(54 * getResources().getDisplayMetrics().density),
+            (int)(3 * getResources().getDisplayMetrics().density));
+        accentParams.topMargin = (int)(30 * getResources().getDisplayMetrics().density);
+        content.addView(accent, accentParams);
+
+        stage.addView(content, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        splash = stage;
         root.addView(splash, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        mark.setScaleX(0.72f);
-        mark.setScaleY(0.72f);
-        mark.setAlpha(0.2f);
-        AnimatorSet intro = new AnimatorSet();
-        intro.playTogether(
-            ObjectAnimator.ofFloat(mark, View.SCALE_X, 0.72f, 1.08f, 1f),
-            ObjectAnimator.ofFloat(mark, View.SCALE_Y, 0.72f, 1.08f, 1f),
-            ObjectAnimator.ofFloat(mark, View.ALPHA, 0.2f, 1f),
-            ObjectAnimator.ofFloat(wordmark, View.ALPHA, 0f, 1f)
-        );
-        intro.setDuration(900);
-        intro.start();
+
+        content.setAlpha(0f);
+        content.setScaleX(0.96f);
+        content.setScaleY(0.96f);
+        content.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(620).start();
     }
 
     private void maybeHideSplash() {
