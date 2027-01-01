@@ -124,6 +124,65 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /server-verified subscription activation/);
 });
 
+test("profile stores education and uses it to prefill Auto-Apply", () => {
+  assert.match(html, /id="profileEducation"/);
+  assert.match(html, /profileEducation:p\.education/);
+  assert.match(html, /education:\$\('#profileEducation'\)\.value\.trim\(\)/);
+  assert.match(html, /p\.education\|\|r\.education/);
+});
+
+test("profile education survives backup restore and is available to Auto-Apply", () => {
+  assert.match(html, /profileEducation:p\.education/);
+  assert.match(html, /education:\$\('#profileEducation'\)\.value\.trim\(\)/);
+  assert.match(html, /p\.education\|\|r\.education/);
+  assert.match(html, /\['name','email','phone','location','targetRole','education','experience','skills'\]/);
+});
+
+test("account password UI distinguishes account creation from sign-in", () => {
+  assert.match(html, /id="cloudPasswordHelp"/);
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /cloudPassword"\)\.autocomplete = "new-password"/);
+  assert.match(source, /cloudPassword"\)\.autocomplete = "current-password"/);
+});
+
+test("Android resume chooser supports PDF and DOCX and returns the selected URI", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "applyzem", "app", "MainActivity.java"), "utf8");
+  assert.match(source, /onShowFileChooser/);
+  assert.match(source, /Intent\.ACTION_OPEN_DOCUMENT/);
+  assert.match(source, /application\/pdf/);
+  assert.match(source, /application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
+  assert.match(source, /filePathCallback\.onReceiveValue\(results\)/);
+});
+
+test("job discovery score separates a relevant role from an unrelated role", async () => {
+  const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const profile = ["Excel", "Data Entry"];
+  const strong = __scoreJobForTest({
+    title: "Data Entry Operator",
+    company: "Example Services",
+    location: "India",
+    tags: ["Excel", "Data Entry"],
+    description: "Requirements: Excel and data entry are required."
+  }, "Data Entry Operator", profile, "India");
+  const weak = __scoreJobForTest({
+    title: "Senior Software Engineer",
+    company: "Example Tech",
+    location: "India",
+    tags: ["Java", "Kubernetes"],
+    description: "Build distributed backend systems."
+  }, "Data Entry Operator", profile, "India");
+  assert.ok(strong.matchScore >= 75);
+  assert.ok(weak.matchScore < 50);
+  assert.deepEqual(Object.keys(strong.matchBreakdown).sort(), ["location", "role", "skills"]);
+});
+
+test("Auto-Apply queue exposes estimated score components and never claims automatic submission", () => {
+  assert.match(html, /Score breakdown:/);
+  assert.match(html, /ESTIMATED MATCH/);
+  assert.match(html, /cannot safely auto-fill or submit every third-party website/i);
+  assert.match(html, /You must review each employer form and submit it yourself/i);
+});
+
 test("top navigation routes jobs and tracker links to workspace tabs", () => {
   assert.match(html, /jobs:'jobsView'/);
   assert.match(html, /tracker:'trackerView'/);
