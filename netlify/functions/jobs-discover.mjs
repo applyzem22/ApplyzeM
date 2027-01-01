@@ -111,7 +111,10 @@ function scoreJob(job, role, skills, location) {
     inventory: ["excel", "inventory management", "data entry", "google sheets"],
     "excel operations": ["excel", "google sheets", "mis reporting", "data entry"]
   };
-  const relevantSkills = family ? skillPhrases.filter(skill => (relevantByFamily[family.key] || []).includes(skill)) : skillPhrases;
+  const roleRelevantSkills = family ? (relevantByFamily[family.key] || []) : [];
+  const relevantSkills = roleRelevantSkills.length
+    ? skillPhrases.filter(skill => roleRelevantSkills.includes(skill))
+    : skillPhrases;
   const scoreSkills = relevantSkills.length ? relevantSkills : skillPhrases;
   const scoreMatchedSkills = scoreSkills.filter(skill => matchedSkills.includes(skill));
   const missingSkills = scoreSkills.filter(skill => !matchedSkills.includes(skill));
