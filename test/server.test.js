@@ -353,3 +353,13 @@ test('Jobicy APAC public remote jobs feed is normalized and attributed', () => {
   assert.match(source, /source: "Jobicy"/);
   assert.match(source, /d\.jobs\.map\(normalizeJobicy\)/);
 });
+
+
+test('job match scoring ignores unrelated profile skills for a clearly identified job family', () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /const relevantByFamily =/);
+  assert.match(source, /"data entry": \["excel", "data entry", "google sheets", "mis reporting", "microsoft word"\]/);
+  assert.match(source, /"mis reporting": \["excel", "sql", "power bi", "google sheets", "mis reporting"\]/);
+  assert.match(source, /const scoreSkills = relevantSkills\.length \? relevantSkills : skillPhrases/);
+  assert.match(source, /relevantSkills: scoreSkills/);
+});
