@@ -71,3 +71,14 @@ test("ATS form preparation does not claim public API submission or submit forms"
  assert.doesNotMatch(source,/requestSubmit\(/);
  assert.doesNotMatch(source,/\.submit\(/);
 });
+
+test("form readiness inspects resume upload and screening fields without changing them",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ assert.match(source,/input\[type='file'\]/);
+ assert.match(source,/screeningQuestions/);
+ assert.match(source,/fileFields/);
+ assert.match(source,/will not choose answers or upload a file automatically/);
+ assert.doesNotMatch(source,/\.files\s*=|\.click\(\).*file/i);
+ assert.doesNotMatch(source,/requestSubmit\(/);
+ assert.doesNotMatch(source,/\.submit\(/);
+});
