@@ -76,7 +76,7 @@ function matchingRoleFamilies(role) {
   // Saved profiles can contain more than one target role (for example,
   // "Data Entry Operator / Stock Manager"). Match each role independently
   // so one phrase does not dilute the family detection for the others.
-  const phrases = String(role || "").split(/[\/|,&;+]+|\\band\\b/i)
+  const phrases = String(role || "").split(/[\/|,&;+]+|\band\b/i)
     .map(value => normalizePhrase(value)).filter(Boolean);
   if (!phrases.length) return [];
   const matches = ROLE_FAMILIES.filter(group => group.terms.some(term => phrases.some(phrase => {
