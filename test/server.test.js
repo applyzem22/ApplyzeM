@@ -379,3 +379,11 @@ test('resume name candidate prioritizes the clean lead before skill and section 
   assert.match(html, /Projects\|Certifications\|Contact/);
   assert.match(html, /replace\(\/\^\(\?:resume\|curriculum vitae\|profile\|name\)/);
 });
+
+
+test('selecting or advancing an Auto-Apply queue item does not navigate or scroll the workspace', () => {
+  assert.match(html, /function prepareLiveApplication\(id,navigate=true\)/);
+  assert.match(html, /function selectAutoQueueJob\(index\)\{[^}]*prepareLiveApplication\(autoApplyQueue\[index\]\.id,false\)/);
+  assert.match(html, /if\(navigate\)go\('autoApplyView'\)/);
+  assert.match(html, /prepareLiveApplication\(autoApplyQueue\[next\]\.id,false\)/);
+});
