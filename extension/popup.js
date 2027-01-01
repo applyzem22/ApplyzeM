@@ -25,10 +25,18 @@ async function prepareForm(){
   const adapter=window.ApplyzeMAdapters.forHost(tab.url);
   const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:(data,adapter)=>{
    const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-   const values=[{key:"name",value:data.name,terms:adapter.terms.name,autocomplete:["name"]},{key:"email",value:data.email,terms:adapter.terms.email,autocomplete:["email"]},{key:"phone",value:data.phone,terms:adapter.terms.phone,autocomplete:["tel","tel-national"]},{key:"location",value:data.location,terms:adapter.terms.location,autocomplete:["address-level2"]}];
+   const fullName=String(data.name||"").trim(),nameParts=fullName.split(/\\s+/).filter(Boolean);
+   const values=[
+    {key:"name",value:fullName,terms:["full name","your name","candidate name"],autocomplete:["name"]},
+    {key:"first name",value:nameParts[0]||"",terms:["first name","given name"],autocomplete:["given-name"]},
+    {key:"last name",value:nameParts.slice(1).join(" "),terms:["last name","family name","surname"],autocomplete:["family-name"]},
+    {key:"email",value:data.email,terms:adapter.terms.email,autocomplete:["email"]},
+    {key:"phone",value:data.phone,terms:adapter.terms.phone,autocomplete:["tel","tel-national"]},
+    {key:"location",value:data.location,terms:adapter.terms.location,autocomplete:["address-level2"]}
+   ];
    const labels=el=>{const parts=[];if(el.id){const l=document.querySelector('label[for="'+CSS.escape(el.id)+'"]');if(l)parts.push(l.innerText);}if(el.labels)for(const l of el.labels)parts.push(l.innerText);for(const a of ["aria-label","placeholder","name"])if(el.getAttribute(a))parts.push(el.getAttribute(a));return normalize(parts.join(" "));};
    const candidates=Array.from(document.querySelectorAll("input:not([type]),input[type='text'],input[type='email'],input[type='tel'],textarea")).filter(el=>!el.disabled&&!el.readOnly&&el.getClientRects().length&&el.type!=="password"&&!el.value.trim());
-   const filled=[],skipped=[];for(const el of candidates){const label=labels(el),auto=normalize(el.autocomplete);let match=null;for(const item of values){if(!item.value)continue;const exactAuto=item.autocomplete.some(x=>auto===normalize(x));const exactLabel=item.terms.some(t=>label===normalize(t)||label.includes(normalize(t)));if(exactAuto||exactLabel){match=item;break;}}
+   const filled=[],skipped=[];for(const el of candidates){const label=labels(el),auto=normalize(el.autocomplete);let match=null;for(const item of values){if(!item.value)continue;const exactAuto=item.autocomplete.some(x=>auto===normalize(x));const exactLabel=item.terms.some(t=>label===normalize(t)||label.includes(" "+normalize(t)+" "));if(exactAuto||exactLabel){match=item;break;}}
     if(!match)continue;
     const setter=Object.getOwnPropertyDescriptor(el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,"value")?.set;if(!setter){skipped.push(label||"unlabelled field");continue;}setter.call(el,match.value);el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));filled.push(match.key);
    }
