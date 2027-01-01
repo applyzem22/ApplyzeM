@@ -42,7 +42,7 @@ async function prepareForm(){
    }
    return{filled,unmatched:candidates.length-filled.length,host:location.hostname};
   },args:[profile,adapter]});
-  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];$("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. Review every field; nothing was submitted.";
+  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];const blockers=report.blockers||[];const required=report.requiredMissing||0;const submit=report.submitAvailable?"A submit control exists, but ApplyzeM will not activate it.":"No standard submit control was detected."; $("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. "+required+" required field(s) still need review. "+(blockers.length?"Potential blockers: "+blockers.join(", ")+". ":"")+submit+" Review every field and submit manually.";
  }catch(error){$("fillStatus").textContent="Could not prepare this form: "+(error.message||"unknown error");}
 }
 $("save").addEventListener("click",saveCurrentJob);
