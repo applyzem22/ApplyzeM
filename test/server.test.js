@@ -117,11 +117,18 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /id="pricing"/);
   assert.match(html, /₹149/);
   assert.match(html, /₹299/);
-  assert.match(html, /1 job \/ day/);
+  assert.match(html, /1 job \/ month/);
   assert.match(html, /3 jobs \/ day/);
   assert.match(html, /All eligible jobs in one bulk workflow/);
   assert.match(html, /checkout is not active yet/i);
   assert.match(html, /server-verified subscription activation/);
+});
+
+test("profile stores education and uses it to prefill Auto-Apply", () => {
+  assert.match(html, /id="profileEducation"/);
+  assert.match(html, /profileEducation:p\.education/);
+  assert.match(html, /education:\$\('#profileEducation'\)\.value\.trim\(\)/);
+  assert.match(html, /p\.education\|\|r\.education/);
 });
 
 test("top navigation routes jobs and tracker links to workspace tabs", () => {
