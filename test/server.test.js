@@ -314,9 +314,9 @@ test('job discovery does not hard-cap an unconfirmed title when required-skill e
   assert.match(source, /strong, directly evidenced transferable skills can still make an adjacent role relevant/);
 });
 
-test('empty Auto-Apply queue disables its prepare button', () => {
+test('empty Auto-Apply queue disables its batch queue button', () => {
   assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
-  assert.match(html, /No eligible jobs to prepare/);
+  assert.match(html, /No eligible jobs to queue/);
 });
 
 test('resume score is independent of target-role wording across devices', () => {
@@ -421,14 +421,11 @@ test("automatic discovery caps unrelated known role families below the 70 percen
   assert.match(source, /roleEligibility:/);
 });
 
-test("Auto-Apply queue selection opens the review tab and scrolls to its review panel", () => {
-  const selection = html.match(/function selectAutoQueueJob\(index\)\{[\s\S]*?\n/);
-  assert.ok(selection);
-  assert.match(selection[0], /prepareLiveApplication\(selected\.id,true\)/);
-  assert.match(selection[0], /review\.scrollIntoView/);
-  assert.match(html, /No eligible jobs to prepare/);
-  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
-  assert.match(html, /selectAutoQueueJob\(0\)/);
+test("Auto-Apply batch action queues every cleared match without forced scrolling", () => {
+  assert.match(html, /function queueAllClearedJobs\(\)/);
+  assert.match(html, /No employer form was submitted/);
+  assert.match(html, /Queue all cleared jobs/);
+  assert.match(html, /$('#startAutoQueue')\.addEventListener\('click',\(\)=>\{[\s\S]*?queueAllClearedJobs\(\)/);
 });
 
 test("manual scoring stays conservative while live listings reuse their discovery score", () => {
