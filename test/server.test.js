@@ -327,3 +327,13 @@ test('Himalayas India remote feed is integrated with its required application li
   assert.match(source, /source: "Himalayas \(himalayas\.app\)"/);
   assert.match(source, /d\.jobs\) \? d\.jobs\.map\(normalizeHimalayas\)/);
 });
+
+
+test('job discovery infers multiple relevant role families when the saved target role is blank', () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /const inferredRoles = !rolePhrase \? ROLE_FAMILIES\.filter/);
+  assert.match(source, /group\.key === "data entry"/);
+  assert.match(source, /group\.key === "mis reporting"/);
+  assert.match(source, /group\.key === "inventory"/);
+  assert.match(source, /titleRoleMatch \? 0\.88/);
+});
