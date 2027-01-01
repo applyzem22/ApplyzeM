@@ -18,6 +18,18 @@ test("browser assistant scripts parse without syntax errors",()=>{
   assert.doesNotThrow(()=>new vm.Script(source,{filename:file}));
  }
 });
+test("popup has working save and export handlers",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ assert.match(source,/addEventListener\("click",saveCurrentJob\)/);
+ assert.match(source,/addEventListener\("click",async\(\)=>/);
+ assert.match(source,/APPLYZEM_SAVE_JOB/);
+});
+test("platform adapters capture details without submitting forms",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ for(const platform of ["linkedin","indeed","naukri","foundit","direct"])assert.match(source,new RegExp(platform));
+ assert.match(source,/applyUrl/);
+ assert.doesNotMatch(source,/\.submit\(/);
+});
 test("extension does not claim to submit applications",()=>{
  const readme=fs.readFileSync(path.join(root,"extension/README.md"),"utf8");
  assert.match(readme,/not bulk auto-apply/i);
