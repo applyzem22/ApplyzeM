@@ -18,7 +18,8 @@ The repository now validates and packages this assistant in the **Browser Extens
 - Foundit and generic employer forms use a conservative fallback adapter.
 - The adapter fills only blank, visible, editable name, email, phone and location fields when labels or standard autocomplete attributes match.
 - It reports which adapter was selected and leaves unmatched fields untouched.
-- Before you leave the form, it reports visible required fields still empty and common blockers such as sign-in, CAPTCHA/security checks, work-authorization prompts and demographic questionnaires. These checks are advisory and can miss custom controls.\n- It also inventories visible resume/file-upload controls (including accepted file types) and screening/choice fields so you can review what the employer asks. It never selects answers, attaches files or changes file inputs automatically.
+- Before you leave the form, it reports visible required fields still empty and common blockers such as sign-in, CAPTCHA/security checks, work-authorization prompts and demographic questionnaires. These checks are advisory and can miss custom controls.
+- It also inventories visible resume/file-upload controls (including accepted file types) and screening/choice fields so you can review what the employer asks. It never selects answers, attaches files or changes file inputs automatically.
 
 ## Queue and safety
 - User-triggered listing capture, duplicate-protected local queue and JSON export.
