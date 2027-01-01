@@ -386,7 +386,7 @@ test('resume name candidate prioritizes the clean lead before skill and section 
 test('selecting an Auto-Apply queue item opens and focuses the application review panel', () => {
   assert.ok(html.includes("function prepareLiveApplication(id,navigate=true)"));
   assert.ok(html.includes("function selectAutoQueueJob(index)"));
-  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,false)"));
+  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,true)"));
   assert.ok(html.includes("if(navigate)go('autoApplyView')"));
   assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[next].id,false)"));
 });
