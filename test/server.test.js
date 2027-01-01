@@ -117,7 +117,7 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /id="pricing"/);
   assert.match(html, /₹149/);
   assert.match(html, /₹299/);
-  assert.match(html, /1 job \/ month/);
+  assert.match(html, /1 job \/ day/);
   assert.match(html, /3 jobs \/ day/);
   assert.match(html, /All eligible jobs in one bulk workflow/);
   assert.match(html, /checkout is not active yet/i);
