@@ -80,8 +80,9 @@ export default async () => {
   for (const item of listed.blobs) {
     const sub = await store.get(item.key, { type: "json" });
     if (!sub || !sub.active) continue;
-    const seenEmail = Array.isArray(sub.seenEmail) ? sub.seenEmail : [];
-    const seenWhatsApp = Array.isArray(sub.seenWhatsApp) ? sub.seenWhatsApp : [];
+    const legacySeen = Array.isArray(sub.seen) ? sub.seen : [];
+    const seenEmail = Array.isArray(sub.seenEmail) ? sub.seenEmail : legacySeen;
+    const seenWhatsApp = Array.isArray(sub.seenWhatsApp) ? sub.seenWhatsApp : legacySeen;
     const fresh = jobs.filter(job => matches(job, sub));
     const emailJobs = sub.emailEnabled && sub.email ? fresh.filter(job => !seenEmail.includes(job.id)).slice(0, 10) : [];
     const whatsappJobs = sub.whatsappEnabled && sub.whatsapp ? fresh.filter(job => !seenWhatsApp.includes(job.id)).slice(0, 10) : [];
@@ -105,7 +106,7 @@ export default async () => {
       }
     }
     if (changed) {
-      sub.seen = [...new Set([...(Array.isArray(sub.seen) ? sub.seen : []), ...sub.seenEmail || [], ...sub.seenWhatsApp || []])].slice(-500);
+      sub.seen = [...new Set([...(Array.isArray(sub.seen) ? sub.seen : []), ...(Array.isArray(sub.seenEmail) ? sub.seenEmail : []), ...(Array.isArray(sub.seenWhatsApp) ? sub.seenWhatsApp : [])])].slice(-500);
       sub.lastCheckedAt = new Date().toISOString();
       await store.setJSON(sub.id, sub);
       delivered += 1;
