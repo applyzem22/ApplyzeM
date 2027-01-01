@@ -303,3 +303,18 @@ test('job matching groups equivalent Excel skills and recognizes adjacent data-o
   assert.match(source, /data operations/);
   assert.match(source, /const titleRoleMatch = alternatives\.some/);
 });
+
+
+test('resume score is independent of target-role wording across devices', () => {
+  const match = html.match(/function analyseText\(text,role\)\{[\s\S]*?\n\}/);
+  assert.ok(match);
+  assert.match(match[0], /targetRole:6/);
+  assert.doesNotMatch(match[0], /targetRole:roleWords/);
+  assert.match(html, /RESUME_ANALYSIS_VERSION='2\.1\.0'/);
+});
+
+test('Auto-Apply keeps manually saved applicant name and improves flattened PDF name extraction', () => {
+  assert.match(html, /const name=p\.name\|\|r\.name\|\|\$\('#autoName'\)\.value\.trim\(\)/);
+  assert.match(html, /split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)/);
+  assert.match(html, /\$\('#letterName'\)\.value=name/);
+});
