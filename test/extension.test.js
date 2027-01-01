@@ -24,7 +24,7 @@ test("popup has working save, profile and prepare handlers",()=>{
 test("form preparation only fills empty basic contact fields and never submits",()=>{
  const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
  assert.match(source,/!el\.value\.trim\(\)/);
- assert.match(source,/type='password'/);
+ assert.match(source,/type=["\\x27]password["\\x27]/);
  assert.match(source,/dispatchEvent\(new Event\("input"/);
  assert.doesNotMatch(source,/\.submit\(/);
  assert.doesNotMatch(source,/requestSubmit\(/);
