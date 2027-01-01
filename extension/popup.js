@@ -1,40 +1,44 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const KEY="applyzemExtensionQueue";
-function platform(host){host=String(host||"").replace(/^www\./,"").toLowerCase();if(host==="linkedin.com"||host.endsWith(".linkedin.com"))return"linkedin";if(host==="indeed.com"||host.endsWith(".indeed.com"))return"indeed";if(host==="naukri.com"||host.endsWith(".naukri.com"))return"naukri";if(["foundit.in","foundit.com"].some(x=>host===x||host.endsWith("."+x)))return"foundit";return"direct";}
-async function render(){const data=await chrome.storage.local.get(KEY),items=Array.isArray(data[KEY])?data[KEY]:[];$("queue").innerHTML=items.length?items.slice(0,8).map(x=>'<div class="job"><b>'+escapeHtml(x.title)+'</b><span class="small">'+escapeHtml(x.company)+' · '+escapeHtml(x.platform)+' · '+escapeHtml(x.status)+'</span></div>').join(""):'<p>No saved jobs yet.</p>';}
+const KEY="applyzemExtensionQueue",PROFILE_KEY="applyzemVerifiedProfile";
+function platform(host){host=String(host||"").replace(/^www\\./,"").toLowerCase();if(host==="linkedin.com"||host.endsWith(".linkedin.com"))return"linkedin";if(host==="indeed.com"||host.endsWith(".indeed.com"))return"indeed";if(host==="naukri.com"||host.endsWith(".naukri.com"))return"naukri";if(["foundit.in","foundit.com"].some(x=>host===x||host.endsWith("."+x)))return"foundit";return"direct";}
+async function render(){const data=await chrome.storage.local.get([KEY,PROFILE_KEY]),items=Array.isArray(data[KEY])?data[KEY]:[],p=data[PROFILE_KEY]||{};$("queue").innerHTML=items.length?items.slice(0,8).map(x=>'<div class="job"><b>'+escapeHtml(x.title)+'</b><span class="small">'+escapeHtml(x.company)+' · '+escapeHtml(x.platform)+' · '+escapeHtml(x.status)+'</span></div>').join(""):'<p>No saved jobs yet.</p>';for(const [field,id] of [["name","profileName"],["email","profileEmail"],["phone","profilePhone"],["location","profileLocation"]])$(id).value=p[field]||"";}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function getProfile(){return{name:$("profileName").value.trim(),email:$("profileEmail").value.trim(),phone:$("profilePhone").value.trim(),location:$("profileLocation").value.trim()};}
 async function saveCurrentJob(){
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  if(!tab?.id||!/^https?:/.test(tab.url||"")){$("status").textContent="Open a public job listing first.";return;}
- try{
-  const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
-   const host=location.hostname.replace(/^www\./,"").toLowerCase();
-   const platform=host.endsWith("linkedin.com")?"linkedin":host.endsWith("indeed.com")?"indeed":host.endsWith("naukri.com")?"naukri":(host.endsWith("foundit.in")||host.endsWith("foundit.com"))?"foundit":"direct";
-   const selectors={
-    linkedin:{title:[".job-details-jobs-unified-top-card__job-title","h1"],company:[".job-details-jobs-unified-top-card__company-name","a.topcard__org-name-link"],location:[".job-details-jobs-unified-top-card__primary-description-container"],description:[".jobs-description__content","[id*='job-details']"],apply:["a.jobs-apply-button","button.jobs-apply-button","a[href*='apply']"]},
-    indeed:{title:["h1[data-testid='jobsearch-JobInfoHeader-title']","h1"],company:["[data-testid='inlineHeader-companyName']","[data-testid='company-name']"],location:["[data-testid='inlineHeader-companyLocation']"],description:["#jobDescriptionText"],apply:["a[data-testid*='apply']","button[data-testid*='apply']","a[href*='apply']"]},
-    naukri:{title:[".styles_jd-header-title__rZwM1","h1"],company:[".styles_jd-header-comp-name__MvqAI","a[ class*='comp-name']"],location:[".styles_jhc__location__W_pVs"],description:[".styles_JDC__dang-inner-html__h0K4t"],apply:["button[class*='apply']","a[class*='apply']"]},
-    foundit:{title:["h1"],company:["[class*='companyName']","[class*='company-name']"],location:["[class*='location']"],description:["[class*='jobDescription']","[class*='job-description']"],apply:["a[class*='apply']","button[class*='apply']"]},
-    direct:{title:["h1"],company:["[itemprop='hiringOrganization']","[class*='company-name']","[class*='companyName']"],location:["[itemprop='jobLocation']","[class*='location']"],description:["[itemprop='description']","main"],apply:["a[href*='apply']","button[type='submit']"]}
-   };
-   const first=arr=>{for(const sel of arr){const el=document.querySelector(sel);const value=(el?.innerText||el?.textContent||"").trim();if(value)return value.slice(0,5000);}return"";};
-   const applyEl=(selectors[platform].apply||[]).map(s=>document.querySelector(s)).find(Boolean);
-   const applyHref=applyEl?.href||"";
-   return {title:first(selectors[platform].title)||document.title||"Untitled role",company:first(selectors[platform].company)||"Company not identified",location:first(selectors[platform].location),description:first(selectors[platform].description),applyUrl:applyHref.startsWith("http")?applyHref:"",url:location.href,platform};
-  }});
-  const job=results?.[0]?.result;if(!job)throw Error("Could not read this page.");
-  const response=await chrome.runtime.sendMessage({type:"APPLYZEM_SAVE_JOB",job});
-  $("status").textContent=response?.ok?"Saved locally. No application was submitted.":(response?.error||"Could not save listing.");
-  await render();
+ try{const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
+  const host=location.hostname.replace(/^www\\./,"").toLowerCase(),platform=host.endsWith("linkedin.com")?"linkedin":host.endsWith("indeed.com")?"indeed":host.endsWith("naukri.com")?"naukri":(host.endsWith("foundit.in")||host.endsWith("foundit.com"))?"foundit":"direct";
+  const selectors={linkedin:{title:[".job-details-jobs-unified-top-card__job-title","h1"],company:[".job-details-jobs-unified-top-card__company-name","a.topcard__org-name-link"],location:[".job-details-jobs-unified-top-card__primary-description-container"],description:[".jobs-description__content","[id*='job-details']"],apply:["a.jobs-apply-button","a[href*='apply']"]},indeed:{title:["h1[data-testid='jobsearch-JobInfoHeader-title']","h1"],company:["[data-testid='inlineHeader-companyName']","[data-testid='company-name']"],location:["[data-testid='inlineHeader-companyLocation']"],description:["#jobDescriptionText"],apply:["a[data-testid*='apply']","a[href*='apply']"]},naukri:{title:[".styles_jd-header-title__rZwM1","h1"],company:[".styles_jd-header-comp-name__MvqAI","a[class*='comp-name']"],location:[".styles_jhc__location__W_pVs"],description:[".styles_JDC__dang-inner-html__h0K4t"],apply:["a[class*='apply']"]},foundit:{title:["h1"],company:["[class*='companyName']","[class*='company-name']"],location:["[class*='location']"],description:["[class*='jobDescription']","[class*='job-description']"],apply:["a[class*='apply']"]},direct:{title:["h1"],company:["[itemprop='hiringOrganization']","[class*='company-name']","[class*='companyName']"],location:["[itemprop='jobLocation']","[class*='location']"],description:["[itemprop='description']","main"],apply:["a[href*='apply']"]}};
+  const first=arr=>{for(const sel of arr){const el=document.querySelector(sel),v=(el?.innerText||el?.textContent||"").trim();if(v)return v.slice(0,5000);}return"";},applyEl=(selectors[platform].apply||[]).map(s=>document.querySelector(s)).find(Boolean);
+  return{title:first(selectors[platform].title)||document.title||"Untitled role",company:first(selectors[platform].company)||"Company not identified",location:first(selectors[platform].location),description:first(selectors[platform].description),applyUrl:applyEl?.href||"",url:location.href,platform};
+ }});const job=results?.[0]?.result;if(!job)throw Error("Could not read this page.");const response=await chrome.runtime.sendMessage({type:"APPLYZEM_SAVE_JOB",job});$("status").textContent=response?.ok?"Saved locally. No application was submitted.":(response?.error||"Could not save listing.");await render();
  }catch(error){$("status").textContent=error.message||"Could not read this page.";}
 }
+async function prepareForm(){
+ const profile=getProfile();if(!profile.name||!profile.email){$("fillStatus").textContent="Add at least your verified full name and email, then save the profile.";return;}
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(profile.email)){$("fillStatus").textContent="Please check the email address.";return;}
+ await chrome.storage.local.set({[PROFILE_KEY]:profile});
+ const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(!tab?.id||!/^https?:/.test(tab.url||"")){$("fillStatus").textContent="Open an employer application form first.";return;}
+ try{
+  const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:(data)=>{
+   const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+   const values=[{key:"name",value:data.name,terms:["full name","your name","first and last name","candidate name"],autocomplete:["name","given-name","family-name"]},{key:"email",value:data.email,terms:["email","email address"],autocomplete:["email"]},{key:"phone",value:data.phone,terms:["phone","mobile","contact number","telephone"],autocomplete:["tel","tel-national"]},{key:"location",value:data.location,terms:["city","location","current location"],autocomplete:["address-level2"]}];
+   const labels=el=>{const parts=[];if(el.id){const l=document.querySelector('label[for="'+CSS.escape(el.id)+'"]');if(l)parts.push(l.innerText);}if(el.labels)for(const l of el.labels)parts.push(l.innerText);for(const a of ["aria-label","placeholder","name"])if(el.getAttribute(a))parts.push(el.getAttribute(a));return normalize(parts.join(" "));};
+   const candidates=Array.from(document.querySelectorAll("input:not([type]),input[type='text'],input[type='email'],input[type='tel'],textarea")).filter(el=>!el.disabled&&!el.readOnly&&el.getClientRects().length&&el.type!=="password"&&!el.value.trim());
+   const filled=[],skipped=[];for(const el of candidates){const label=labels(el),auto=normalize(el.autocomplete);let match=null;for(const item of values){if(!item.value)continue;const exactAuto=item.autocomplete.some(x=>auto===normalize(x));const exactLabel=item.terms.some(t=>label===normalize(t)||label.includes(normalize(t)));if(exactAuto||exactLabel){match=item;break;}}
+    if(!match)continue;
+    const setter=Object.getOwnPropertyDescriptor(el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,"value")?.set;if(!setter){skipped.push(label||"unlabelled field");continue;}setter.call(el,match.value);el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));filled.push(match.key);
+   }
+   return{filled,unmatched:candidates.length-filled.length,host:location.hostname};
+  },args:[profile]});
+  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];$("fillStatus").textContent="Prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. Review every field; nothing was submitted.";
+ }catch(error){$("fillStatus").textContent="Could not prepare this form: "+(error.message||"unknown error");}
+}
 $("save").addEventListener("click",saveCurrentJob);
-$("exportQueue").addEventListener("click",async()=>{
- const data=await chrome.storage.local.get(KEY),items=Array.isArray(data[KEY])?data[KEY]:[];
- const blob=new Blob([JSON.stringify({app:"ApplyzeM",schemaVersion:1,exportedAt:new Date().toISOString(),jobs:items},null,2)],{type:"application/json"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ApplyzeM_Extension_Queue.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
- $("status").textContent=items.length+" saved listing(s) exported. Import the JSON in ApplyzeM.";
-});
+$("saveProfile").addEventListener("click",async()=>{const p=getProfile();await chrome.storage.local.set({[PROFILE_KEY]:p});$("fillStatus").textContent="Verified profile saved locally. Check details before each use.";});
+$("prepareForm").addEventListener("click",prepareForm);
+$("exportQueue").addEventListener("click",async()=>{const data=await chrome.storage.local.get(KEY),items=Array.isArray(data[KEY])?data[KEY]:[];const blob=new Blob([JSON.stringify({app:"ApplyzeM",schemaVersion:1,exportedAt:new Date().toISOString(),jobs:items},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ApplyzeM_Extension_Queue.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$("status").textContent=items.length+" saved listing(s) exported. Import the JSON in ApplyzeM.";});
 $("openQueue").addEventListener("click",()=>chrome.tabs.create({url:"https://applyze-m.vercel.app/"}));
 render();
