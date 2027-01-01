@@ -10,11 +10,19 @@ function normalizeArbeitnow(item) {
   const url = safeUrl(item.url); if (!url || !item.title || !item.company_name) return null;
   return { id: "arbeitnow-" + String(item.slug || url), title: clean(item.title, 140), company: clean(item.company_name, 100), location: clean(item.location || "Not specified", 100), mode: item.remote ? "Remote" : "Onsite / check listing", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Arbeitnow", postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null };
 }
+function normalizeHimalayas(item) {
+  const url = safeUrl(item.applicationLink); if (!url || !item.title || !item.companyName) return null;
+  const restrictions = Array.isArray(item.locationRestrictions) ? item.locationRestrictions : [];
+  const location = restrictions.length ? restrictions.join(", ") : "Worldwide";
+  const tags = [...(Array.isArray(item.categories) ? item.categories : []), ...(Array.isArray(item.parentCategories) ? item.parentCategories : []), ...(Array.isArray(item.seniority) ? item.seniority : [])].map(x => clean(x, 50)).filter(Boolean);
+  return { id: "himalayas-" + String(item.guid || url), title: clean(item.title, 140), company: clean(item.companyName, 100), location: clean(location, 120), mode: "Remote", tags, description: clean(item.description || item.excerpt || "", 1400), url, source: "Himalayas (himalayas.app)", postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : null };
+}
 async function getJobs() {
   if (cache.at && Date.now() - cache.at < CACHE_TTL) return cache;
   const sources = [
     ["Remote OK", "https://remoteok.com/api", d => Array.isArray(d) ? d.slice(1).map(normalizeRemote).filter(Boolean) : []],
-    ["Arbeitnow", "https://www.arbeitnow.com/api/job-board-api", d => Array.isArray(d.data) ? d.data.map(normalizeArbeitnow).filter(Boolean) : []]
+    ["Arbeitnow", "https://www.arbeitnow.com/api/job-board-api", d => Array.isArray(d.data) ? d.data.map(normalizeArbeitnow).filter(Boolean) : []],
+    ["Himalayas", "https://himalayas.app/jobs/api/search?country=IN&sort=recent&page=1", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []]
   ];
   const results = await Promise.allSettled(sources.map(async ([name, url, map]) => {
     const r = await fetch(url, { headers: { "User-Agent": "ApplyzeM/1.0 job discovery" }, signal: AbortSignal.timeout(12000) });
