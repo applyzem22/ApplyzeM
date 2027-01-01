@@ -8,7 +8,18 @@ android {
         applicationId 'com.applyzem.app'
         minSdk 23
         targetSdk 35
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.1'
+    }
+
+    buildTypes {
+        release {
+            // Signed with the runner's Android debug key for installable QA builds.
+            // Replace with a persistent private upload key before public distribution.
+            signingConfig signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
     }
 }

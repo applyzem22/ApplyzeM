@@ -1,17 +1,21 @@
 # ApplyzeM browser assistant (experimental)
 
 ## Install in Chrome or Edge
-1. Download or clone this repository.
-2. Open `chrome://extensions` (Edge: `edge://extensions`).
-3. Enable Developer mode.
-4. Choose **Load unpacked** and select this repository's `extension` folder.
-5. Open a public job listing or employer application form and click the ApplyzeM extension icon.
+1. Download the **ApplyzeM-browser-assistant** artifact from the successful GitHub Actions run (or clone this repository).
+2. Extract the ZIP to a folder.
+3. Open `chrome://extensions` (Edge: `edge://extensions`).
+4. Enable Developer mode.
+5. Choose **Load unpacked** and select the extracted `extension` folder (if using the artifact ZIP, extract it first).
+6. Open a public job listing or employer application form and click the ApplyzeM extension icon.
+
+The repository now validates and packages this assistant in the **Browser Extension Package** workflow. This package is a sideloaded developer build, not a Chrome Web Store release.
 
 ## Three platform adapters
 - **LinkedIn**, **Indeed** and **Naukri** have separate host detection and label dictionaries for common contact fields.
 - Foundit and generic employer forms use a conservative fallback adapter.
 - The adapter fills only blank, visible, editable name, email, phone and location fields when labels or standard autocomplete attributes match.
 - It reports which adapter was selected and leaves unmatched fields untouched.
+- Before you leave the form, it reports visible required fields still empty and common blockers such as sign-in, CAPTCHA/security checks, work-authorization prompts and demographic questionnaires. These checks are advisory and can miss custom controls.
 
 ## Queue and safety
 - User-triggered listing capture, duplicate-protected local queue and JSON export.

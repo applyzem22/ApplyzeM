@@ -1,7 +1,7 @@
 const CACHE_TTL = 10 * 60 * 1000;
 let cache = { at: 0, jobs: [], sources: [] };
 const clean = (v, max = 500) => String(v || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
-function safeUrl(value) { try { const u = new URL(value); return ["http:", "https:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } }
+function safeUrl(value) { try { const u = new URL(value); return ["http:", "https:"].includes(u.protocol) && !u.username && !u.password ? u.href : ""; } catch { return ""; } }
 function normalizeRemote(item) {
   const url = safeUrl(item.url); if (!url || !item.position || !item.company) return null;
   return { id: "remoteok-" + String(item.id || url), title: clean(item.position, 140), company: clean(item.company, 100), location: clean(item.location || "Remote", 100), mode: "Remote", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Remote OK", postedAt: item.date || null };
@@ -195,7 +195,7 @@ export default async function handler(request) {
     if (!jobs.length && !sources.length) return new Response(JSON.stringify({ live: false, jobs: [], sources: [], error: "Public job sources are temporarily unavailable." }), { status: 502, headers: { "Content-Type": "application/json" } });
     if (!jobs.length) return new Response(JSON.stringify({ live: true, jobs: [], sources, count: 0, message: "The connected public feeds returned no current listings." }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
     const ranked = jobs.map(job => scoreJob(job, role, skills, location)).sort((a, b) => b.matchScore - a.matchScore);
-    return new Response(JSON.stringify({ live: true, jobs: ranked.slice(0, 80), sources, count: ranked.length, profileUsed: { role, skillsCount: skills.length, location } }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+    return new Response(JSON.stringify({ live: true, jobs: ranked, sources, count: ranked.length, profileUsed: { role, skillsCount: skills.length, location } }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   } catch {
     return new Response(JSON.stringify({ live: false, error: "Automatic discovery could not reach public job sources. Please retry later." }), { status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" } });
   }

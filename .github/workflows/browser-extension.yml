@@ -1,0 +1,36 @@
+name: Browser Extension Package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/bulk-autoapply-ranked-pagination]
+    paths:
+      - 'extension/**'
+      - 'test/extension.test.js'
+      - '.github/workflows/browser-extension.yml'
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate extension manifest and scripts
+        run: |
+          node -e "const m=require('./extension/manifest.json'); if(m.manifest_version!==3) process.exit(1);"
+          node --check extension/background.js
+          node --check extension/popup.js
+          node --test test/extension.test.js
+      - name: Package extension
+        run: |
+          cd extension
+          zip -r ../ApplyzeM-browser-assistant.zip manifest.json background.js platform-adapters.js popup.html popup.js README.md
+          cd ..
+          test -s ApplyzeM-browser-assistant.zip
+          sha256sum ApplyzeM-browser-assistant.zip
+      - name: Upload browser assistant
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApplyzeM-browser-assistant
+          path: ApplyzeM-browser-assistant.zip
+          retention-days: 30

@@ -25,16 +25,33 @@ async function prepareForm(){
   const adapter=window.ApplyzeMAdapters.forHost(tab.url);
   const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:(data,adapter)=>{
    const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-   const values=[{key:"name",value:data.name,terms:adapter.terms.name,autocomplete:["name"]},{key:"email",value:data.email,terms:adapter.terms.email,autocomplete:["email"]},{key:"phone",value:data.phone,terms:adapter.terms.phone,autocomplete:["tel","tel-national"]},{key:"location",value:data.location,terms:adapter.terms.location,autocomplete:["address-level2"]}];
+   const fullName=String(data.name||"").trim(),nameParts=fullName.split(/\\s+/).filter(Boolean);
+   const values=[
+    {key:"name",value:fullName,terms:["full name","your name","candidate name"],autocomplete:["name"]},
+    {key:"first name",value:nameParts[0]||"",terms:["first name","given name"],autocomplete:["given-name"]},
+    {key:"last name",value:nameParts.slice(1).join(" "),terms:["last name","family name","surname"],autocomplete:["family-name"]},
+    {key:"email",value:data.email,terms:adapter.terms.email,autocomplete:["email"]},
+    {key:"phone",value:data.phone,terms:adapter.terms.phone,autocomplete:["tel","tel-national"]},
+    {key:"location",value:data.location,terms:adapter.terms.location,autocomplete:["address-level2"]}
+   ];
    const labels=el=>{const parts=[];if(el.id){const l=document.querySelector('label[for="'+CSS.escape(el.id)+'"]');if(l)parts.push(l.innerText);}if(el.labels)for(const l of el.labels)parts.push(l.innerText);for(const a of ["aria-label","placeholder","name"])if(el.getAttribute(a))parts.push(el.getAttribute(a));return normalize(parts.join(" "));};
    const candidates=Array.from(document.querySelectorAll("input:not([type]),input[type='text'],input[type='email'],input[type='tel'],textarea")).filter(el=>!el.disabled&&!el.readOnly&&el.getClientRects().length&&el.type!=="password"&&!el.value.trim());
-   const filled=[],skipped=[];for(const el of candidates){const label=labels(el),auto=normalize(el.autocomplete);let match=null;for(const item of values){if(!item.value)continue;const exactAuto=item.autocomplete.some(x=>auto===normalize(x));const exactLabel=item.terms.some(t=>label===normalize(t)||label.includes(normalize(t)));if(exactAuto||exactLabel){match=item;break;}}
+   const filled=[],skipped=[];for(const el of candidates){const label=labels(el),auto=normalize(el.autocomplete);let match=null;for(const item of values){if(!item.value)continue;const exactAuto=item.autocomplete.some(x=>auto===normalize(x));const exactLabel=item.terms.some(t=>label===normalize(t)||label.includes(" "+normalize(t)+" "));if(exactAuto||exactLabel){match=item;break;}}
     if(!match)continue;
     const setter=Object.getOwnPropertyDescriptor(el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,"value")?.set;if(!setter){skipped.push(label||"unlabelled field");continue;}setter.call(el,match.value);el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));filled.push(match.key);
    }
-   return{filled,unmatched:candidates.length-filled.length,host:location.hostname};
+   const visible=el=>el.getClientRects().length&&!el.disabled;
+   const requiredMissing=Array.from(document.querySelectorAll("input[required],select[required],textarea[required],[aria-required='true']")).filter(el=>visible(el)&&!el.checked&&!String(el.value||"").trim()).length;
+   const pageText=(document.body?.innerText||"").slice(0,12000).toLowerCase();
+   const blockers=[];
+   if(document.querySelector("input[type='password']")||/sign in to apply|log in to apply|login required/.test(pageText))blockers.push("login or password field");
+   if(document.querySelector("iframe[src*='captcha'],iframe[title*='captcha' i],[class*='captcha' i],[id*='captcha' i]")||/verify you are human|security check|captcha/.test(pageText))blockers.push("CAPTCHA or security check");
+   if(/work authorization|visa sponsorship|legally authorized|sponsorship required/.test(pageText))blockers.push("work authorization question");
+   if(/equal opportunity|disability|veteran status|race\/ethnicity|gender identity/.test(pageText))blockers.push("optional demographic questionnaire");
+   const submitAvailable=!!document.querySelector("button[type='submit'],input[type='submit']");
+   return{filled,unmatched:candidates.length-filled.length,host:location.hostname,requiredMissing,blockers,submitAvailable};
   },args:[profile,adapter]});
-  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];$("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. Review every field; nothing was submitted.";
+  const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];const blockers=report.blockers||[];const required=report.requiredMissing||0;const submit=report.submitAvailable?"A submit control exists, but ApplyzeM will not activate it.":"No standard submit control was detected."; $("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. "+required+" required field(s) still need review. "+(blockers.length?"Potential blockers: "+blockers.join(", ")+". ":"")+submit+" Review every field and submit manually.";
  }catch(error){$("fillStatus").textContent="Could not prepare this form: "+(error.message||"unknown error");}
 }
 $("save").addEventListener("click",saveCurrentJob);

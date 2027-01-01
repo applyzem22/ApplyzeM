@@ -5,6 +5,10 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 const path=require("node:path");
 const root=path.join(__dirname,"..");
+test("extension rejects credential-bearing job URLs before queueing",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/background.js"),"utf8");
+ assert.match(source,/url\\.username\\|\\|url\\.password/);
+});
 test("browser assistant manifest uses minimal user-triggered permissions",()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(root,"extension/manifest.json"),"utf8"));
  assert.equal(manifest.manifest_version,3);
@@ -33,6 +37,21 @@ test("platform adapters capture listing details without submitting forms",()=>{
  const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
  for(const platform of ["linkedin","indeed","naukri","foundit","direct"])assert.match(source,new RegExp(platform));
  assert.match(source,/applyUrl/);
+});
+test("form preparation separates first and last names without broad name matching",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ assert.match(source,/key:"first name"/);
+ assert.match(source,/key:"last name"/);
+ assert.match(source,/nameParts\.slice\(1\)\.join\(" "\)/);
+ assert.doesNotMatch(source,/terms:\["full name","name"\]/);
+});
+test("form review reports required fields and common blockers without submitting",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ assert.match(source,/requiredMissing/);
+ assert.match(source,/CAPTCHA or security check/);
+ assert.match(source,/login or password field/);
+ assert.match(source,/submitAvailable/);
+ assert.doesNotMatch(source,/\.click\(\).*submit/i);
 });
 test("extension does not claim to submit applications",()=>{
  const readme=fs.readFileSync(path.join(root,"extension/README.md"),"utf8");

@@ -117,8 +117,8 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /id="pricing"/);
   assert.match(html, /₹149/);
   assert.match(html, /₹299/);
-  assert.match(html, /1 eligible Auto-Apply job per month/);
-  assert.match(html, /Up to 3 eligible Auto-Apply jobs per day/);
+  assert.match(html, /1 job \/ day/);
+  assert.match(html, /3 jobs \/ day/);
   assert.match(html, /All eligible jobs in one bulk workflow/);
   assert.match(html, /checkout is not active yet/i);
   assert.match(html, /server-verified subscription activation/);
@@ -208,6 +208,14 @@ test("cloud setup guidance refers to hosting environment rather than Netlify onl
   assert.doesNotMatch(source, /Configure SUPABASE_URL and SUPABASE_ANON_KEY in Netlify/);
 });
 
+test("job discovery rejects URLs containing embedded credentials",()=>{
+ const source=fs.readFileSync(path.join(__dirname,"..","netlify","functions","jobs-discover.mjs"),"utf8");
+ assert.match(source,/!u\.username && !u\.password/);
+});
+test("selecting an Auto-Apply job moves to its correct ten-job page",()=>{
+ assert.match(html,/const targetPage=Math\.floor\(index\/AUTO_QUEUE_PAGE_SIZE\)\+1/);
+ assert.match(html,/if\(targetPage!==autoQueuePage\)\{autoQueuePage=targetPage;renderAutoApplyQueue\(\);\}/);
+});
 test("automatic job discovery ranks public listings from saved resume profile fields", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
@@ -221,6 +229,25 @@ test("automatic job discovery ranks public listings from saved resume profile fi
   assert.ok(fs.existsSync(path.join(__dirname, "..", "api", "jobs-discover.mjs")));
   assert.match(html, /id="discoverMyJobs"/);
   assert.match(html, /async function discoverMyJobs/);
+});
+
+test("Auto-Apply shows every ranked eligible job with ten jobs per numbered page", () => {
+  assert.match(html, /const AUTO_QUEUE_PAGE_SIZE=10/);
+  assert.match(html, /data-queue-page/);
+  assert.match(html, /autoQueuePage/);
+  assert.match(html, /sorted highest to lowest/);
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /jobs: ranked,/);
+  assert.doesNotMatch(source, /jobs: ranked\.slice\(0, 80\)/);
+});
+
+test("bulk application review queues eligible jobs and prepares the first ranked job", () => {
+  assert.match(html, /function queueAllClearedJobs\(\)/);
+  assert.match(html, /Batch ready:/);
+  assert.match(html, /prepareLiveApplication\(autoApplyQueue\[next\]\.id,true\)/);
+  assert.match(html, /after you confirm a submission, the next eligible job will be prepared/);
+  assert.match(html, /Submission marked Applied based on your confirmation/);
+  assert.match(html, /risk\?\.permissionRequired&&!j\.userPermissionGranted/);
 });
 
 test("Auto-Apply can discover the best live vacancy from the saved resume profile", () => {
@@ -326,8 +353,8 @@ test('job discovery does not hard-cap an unconfirmed title when required-skill e
 });
 
 test('empty Auto-Apply queue disables its batch queue button', () => {
-  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
-  assert.match(html, /No eligible jobs to queue/);
+  assert.match(html, /start\.disabled=total===0/);
+  assert.match(html, /No eligible jobs found/);
 });
 
 test('resume score is independent of target-role wording across devices', () => {
@@ -434,8 +461,8 @@ test("automatic discovery caps unrelated known role families below the 70 percen
 
 test("Auto-Apply batch action queues every cleared match without forced scrolling", () => {
   assert.match(html, /function queueAllClearedJobs\(\)/);
-  assert.match(html, /No employer form was submitted/);
-  assert.match(html, /Queue all cleared jobs/);
+  assert.match(html, /Batch ready:/);
+  assert.match(html, /Start bulk application review/);
   assert.ok(html.includes("$('#startAutoQueue').addEventListener('click',()=>{"));
   assert.ok(html.includes('queueAllClearedJobs();'));
 });
@@ -506,7 +533,9 @@ test("LinkedIn, Indeed and Naukri adapters are selected by exact host and expose
   assert.match(popupSource, /window\.ApplyzeMAdapters\.forHost\(tab\.url\)/);
   assert.match(popupSource, /args:\[profile,adapter\]/);
   assert.match(popupHtml, /platform-adapters\.js/);
-  assert.match(popupSource, /nothing was submitted/i);
+  assert.match(popupSource, /Review every field and submit manually/i);
+  assert.match(popupSource, /CAPTCHA or security check/);
+  assert.match(popupSource, /requiredMissing/);
 });
 
 test('multi-role profiles recognise data-entry and inventory families without a false mismatch cap', async () => {
