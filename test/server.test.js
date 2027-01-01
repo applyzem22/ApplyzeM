@@ -147,6 +147,28 @@ test("Android resume chooser supports PDF and DOCX and returns the selected URI"
   assert.match(source, /filePathCallback\.onReceiveValue\(results\)/);
 });
 
+test("job discovery score separates a relevant role from an unrelated role", async () => {
+  const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const profile = ["Excel", "Data Entry"];
+  const strong = __scoreJobForTest({
+    title: "Data Entry Operator",
+    company: "Example Services",
+    location: "India",
+    tags: ["Excel", "Data Entry"],
+    description: "Requirements: Excel and data entry are required."
+  }, "Data Entry Operator", profile, "India");
+  const weak = __scoreJobForTest({
+    title: "Senior Software Engineer",
+    company: "Example Tech",
+    location: "India",
+    tags: ["Java", "Kubernetes"],
+    description: "Build distributed backend systems."
+  }, "Data Entry Operator", profile, "India");
+  assert.ok(strong.matchScore >= 75);
+  assert.ok(weak.matchScore < 50);
+  assert.deepEqual(Object.keys(strong.matchBreakdown).sort(), ["location", "role", "skills"]);
+});
+
 test("Auto-Apply queue exposes estimated score components and never claims automatic submission", () => {
   assert.match(html, /Score breakdown:/);
   assert.match(html, /ESTIMATED MATCH/);
