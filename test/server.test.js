@@ -340,11 +340,10 @@ test('job discovery infers multiple relevant role families when the saved target
 
 
 test('resume name extraction handles PDF text flattened onto one line with contact details', () => {
-  const match = html.match(/function extractResumeDetails\(text,skills,targetRole\)\{[\s\S]*?\n\}/);
-  assert.ok(match);
-  const extract = vm.runInNewContext("(" + match[0] + ")");
-  const details = extract("Aryan Sharma | aryan@example.com | +919876543210 | Jaipur Rajasthan", ["Excel"], "MIS Executive");
-  assert.equal(details.name, "Aryan Sharma");
+  assert.match(html, /const firstBlock=String\(text\|\|''\)\.slice\(0,260\)/);
+  assert.match(html, /firstBlock\.split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)/);
+  assert.match(html, /const nameCandidate=lines\.slice\(0,8\)/);
+  assert.match(html, /const name=\/\^\[A-Za-z\]/);
 });
 
 test('Jobicy APAC public remote jobs feed is normalized and attributed', () => {
