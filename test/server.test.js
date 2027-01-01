@@ -487,3 +487,22 @@ test("LinkedIn, Indeed and Naukri adapters are selected by exact host and expose
   assert.match(popupHtml, /platform-adapters\.js/);
   assert.match(popupSource, /nothing was submitted/i);
 });
+
+test('multi-role profiles recognise data-entry and inventory families without a false mismatch cap', async () => {
+  const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const job = {
+    title: "Inventory Assistant",
+    company: "Example",
+    location: "India",
+    mode: "Remote",
+    tags: ["Excel", "Inventory Management", "Data Entry"],
+    description: "Requirements: Excel, inventory management and data entry experience.",
+    url: "https://example.com/inventory-assistant",
+    source: "Test"
+  };
+  const scored = __scoreJobForTest(job, "Data Entry Operator / Stock Manager", ["Excel", "Inventory Management", "Data Entry"], "India");
+  assert.equal(scored.roleEligibility, "Related target role families");
+  assert.ok(scored.matchScore >= 70, "transferable inventory/data-entry evidence should be scored, not hard-capped as a mismatch");
+  assert.equal(scored.matchBreakdown.location, 100);
+});
+
