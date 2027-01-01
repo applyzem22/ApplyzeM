@@ -558,3 +558,25 @@ test('multi-role profiles recognise data-entry and inventory families without a 
   assert.equal(scored.matchBreakdown.location, 100);
 });
 
+
+
+test("job match score explains when a listing has no explicit skill requirements", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /skillEvidenceAvailable/);
+  assert.match(source, /scoreExplanation/);
+  assert.match(source, /Score uses role relevance and location only/);
+  assert.match(source, /skills: skillEvidenceAvailable \? Math\.round\(skillScore \* 100\) : null/);
+});
+
+test("signed-in account UI hides credential inputs and sign-in actions", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /credentials\.classList\.toggle\("hidden", !!value\)/);
+  assert.match(source, /classList\.toggle\("hidden", !!value\)/);
+});
+
+test("Android resume picker uses WebView chooser parsing and returns cancellation safely", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "applyzem", "app", "MainActivity.java"), "utf8");
+  assert.match(source, /params\.createIntent\(\)/);
+  assert.match(source, /FileChooserParams\.parseResult\(resultCode, data\)/);
+  assert.match(source, /filePathCallback\.onReceiveValue\(results\)/);
+});
