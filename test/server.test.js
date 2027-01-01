@@ -345,8 +345,8 @@ test('job discovery does not hard-cap an unconfirmed title when required-skill e
 });
 
 test('empty Auto-Apply queue disables its batch queue button', () => {
-  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
-  assert.match(html, /No eligible jobs to queue/);
+  assert.match(html, /start\.disabled=total===0/);
+  assert.match(html, /No eligible jobs found/);
 });
 
 test('resume score is independent of target-role wording across devices', () => {
@@ -453,8 +453,8 @@ test("automatic discovery caps unrelated known role families below the 70 percen
 
 test("Auto-Apply batch action queues every cleared match without forced scrolling", () => {
   assert.match(html, /function queueAllClearedJobs\(\)/);
-  assert.match(html, /No employer form was submitted/);
-  assert.match(html, /Queue all cleared jobs/);
+  assert.match(html, /Batch ready:/);
+  assert.match(html, /Start bulk application review/);
   assert.ok(html.includes("$('#startAutoQueue').addEventListener('click',()=>{"));
   assert.ok(html.includes('queueAllClearedJobs();'));
 });
