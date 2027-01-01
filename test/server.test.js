@@ -341,7 +341,8 @@ test('job discovery infers multiple relevant role families when the saved target
 
 test('resume name extraction handles PDF text flattened onto one line with contact details', () => {
   assert.match(html, /const firstBlock=String\(text\|\|''\)\.slice\(0,260\)/);
-  assert.match(html, /firstBlock\.split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)/);
+  assert.match(html, /const nameLead=firstBlock\.split\(\/\\b/);
+  assert.match(html, /nameLead\.split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)/);
   assert.match(html, /const nameCandidate=lines\.slice\(0,8\)/);
   assert.match(html, /const name=\/\^\[A-Za-z\]/);
 });
