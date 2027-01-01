@@ -28,9 +28,9 @@ async function loadJobs() {
   }
   return [...new Map(jobs.map(job => [job.url, job])).values()];
 }
-const queryTerms = value => String(value || "").toLowerCase().split(/[,;|]+/).map(term => term.replace(/\\s+/g, " ").trim()).filter(Boolean);
+const queryTerms = value => String(value || "").normalize("NFKC").toLowerCase().split(/[,;|]+/).map(term => term.replace(/\s+/g, " ").trim()).filter(Boolean);
 const matches = (job, sub) => {
-  const haystack = [job.title, job.company, job.location, job.description, ...(Array.isArray(job.tags) ? job.tags : [])].join(" ").toLowerCase();
+  const haystack = [job.title, job.company, job.location, job.description, ...(Array.isArray(job.tags) ? job.tags : [])].join(" ").normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
   const terms = queryTerms(sub.query);
   const queryMatch = !terms.length || terms.some(term => haystack.includes(term));
   return queryMatch &&
