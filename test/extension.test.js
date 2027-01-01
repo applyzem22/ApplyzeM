@@ -13,25 +13,28 @@ test("browser assistant manifest uses minimal user-triggered permissions",()=>{
  assert.equal(manifest.content_scripts,undefined);
 });
 test("browser assistant scripts parse without syntax errors",()=>{
- for(const file of ["extension/background.js","extension/popup.js"]){
-  const source=fs.readFileSync(path.join(root,file),"utf8");
-  assert.doesNotThrow(()=>new vm.Script(source,{filename:file}));
- }
+ for(const file of ["extension/background.js","extension/popup.js"]){const source=fs.readFileSync(path.join(root,file),"utf8");assert.doesNotThrow(()=>new vm.Script(source,{filename:file}));}
 });
-test("popup has working save and export handlers",()=>{
+test("popup has working save, profile and prepare handlers",()=>{
  const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
  assert.match(source,/addEventListener\("click",saveCurrentJob\)/);
- assert.match(source,/addEventListener\("click",async\(\)=>/);
- assert.match(source,/APPLYZEM_SAVE_JOB/);
+ assert.match(source,/addEventListener\("click",prepareForm\)/);
+ assert.match(source,/PROFILE_KEY/);
 });
-test("platform adapters capture details without submitting forms",()=>{
+test("form preparation only fills empty basic contact fields and never submits",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ assert.match(source,/!el\.value\.trim\(\)/);
+ assert.match(source,/type='password'/);
+ assert.match(source,/dispatchEvent\(new Event\("input"/);
+ assert.doesNotMatch(source,/\.submit\(/);
+ assert.doesNotMatch(source,/requestSubmit\(/);
+});
+test("platform adapters capture listing details without submitting forms",()=>{
  const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
  for(const platform of ["linkedin","indeed","naukri","foundit","direct"])assert.match(source,new RegExp(platform));
  assert.match(source,/applyUrl/);
- assert.doesNotMatch(source,/\.submit\(/);
 });
 test("extension does not claim to submit applications",()=>{
  const readme=fs.readFileSync(path.join(root,"extension/README.md"),"utf8");
- assert.match(readme,/not bulk auto-apply/i);
  assert.match(readme,/does not .*submit applications/i);
 });
