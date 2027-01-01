@@ -1,7 +1,7 @@
 const CACHE_TTL = 10 * 60 * 1000;
 let cache = { at: 0, jobs: [], sources: [] };
 const clean = (v, max = 500) => String(v || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
-function safeUrl(value) { try { const u = new URL(value); return ["http:", "https:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } }
+function safeUrl(value) { try { const u = new URL(value); return ["http:", "https:"].includes(u.protocol) && !u.username && !u.password ? u.href : ""; } catch { return ""; } }
 function normalizeRemote(item) {
   const url = safeUrl(item.url); if (!url || !item.position || !item.company) return null;
   return { id: "remoteok-" + String(item.id || url), title: clean(item.position, 140), company: clean(item.company, 100), location: clean(item.location || "Remote", 100), mode: "Remote", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Remote OK", postedAt: item.date || null };
