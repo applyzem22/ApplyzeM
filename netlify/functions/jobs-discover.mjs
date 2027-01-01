@@ -160,7 +160,8 @@ function scoreJob(job, role, skills, location) {
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
   const locationScore = explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
   let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
-  if (knownFamilyMismatch || knownFamilyMissingFromTitle) matchScore = Math.min(matchScore, 64);
+  // A missing exact title label is not a hard rejection: explicit required-skill evidence can still establish a strong adjacent fit. Keep the cap only for a positively identified, incompatible role family.
+  if (knownFamilyMismatch) matchScore = Math.min(matchScore, 64);
   // Unknown remote eligibility must not enter a 70/75% queue as if India were confirmed.
   if (locationUnknown) matchScore = Math.min(matchScore, 74);
   if (locationMismatch) matchScore = Math.min(matchScore, 64);
