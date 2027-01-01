@@ -6,7 +6,6 @@
   <filter id="blur" x="-60%" y="-250%" width="220%" height="600%"><feGaussianBlur stdDeviation="9"/></filter>
   <filter id="edgeGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
  </defs>
- <rect width="452" height="452" rx="46" fill="#030106"/>
  <path d="M44 332 216 117c13-13 25-16 45-16h88c5 0 7 4 3 8L176 318c-14 14-28 19-51 19H54c-11 0-16-2-10-5Z" fill="#C22BFF" opacity=".52" filter="url(#edgeGlow)"/>
  <path d="M249 241h61c17 0 29 8 39 23l54 62c8 10 2 11-7 11h-71c-18 0-30-8-42-23l-45-55c-8-10-3-18 11-18Z" fill="#08CFFF" opacity=".4" filter="url(#edgeGlow)"/>
  <path d="M44 332 216 117c13-13 25-16 45-16h88c5 0 7 4 3 8L176 318c-14 14-28 19-51 19H54c-11 0-16-2-10-5Z" fill="url(#violet)"/>
