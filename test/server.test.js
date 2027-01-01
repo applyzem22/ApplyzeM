@@ -279,3 +279,9 @@ test("Auto-Apply builds a threshold-based queue and guided batch workflow from a
   assert.match(html, /Queue completed/);
   assert.match(html, /ApplyzeM did not submit the form/);
 });
+
+
+test('live job preparation accepts short but non-empty employer descriptions', () => {
+  assert.match(html, /if\(!desc\)\{out\.innerHTML=/);
+  assert.doesNotMatch(html, /desc\.length\s*<\s*80/);
+});
