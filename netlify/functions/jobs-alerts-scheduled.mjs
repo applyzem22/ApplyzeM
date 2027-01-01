@@ -28,11 +28,14 @@ async function loadJobs() {
   }
   return [...new Map(jobs.map(job => [job.url, job])).values()];
 }
+const queryTerms = value => String(value || "").toLowerCase().split(/[,;|]+/).map(term => term.replace(/\\s+/g, " ").trim()).filter(Boolean);
 const matches = (job, sub) => {
-  const haystack = [job.title, job.company, job.location, job.description, ...job.tags].join(" ").toLowerCase();
-  return (!sub.query || haystack.includes(sub.query.toLowerCase())) &&
-    (!sub.location || job.location.toLowerCase().includes(sub.location.toLowerCase())) &&
-    (!sub.remote || job.remote);
+  const haystack = [job.title, job.company, job.location, job.description, ...(Array.isArray(job.tags) ? job.tags : [])].join(" ").toLowerCase();
+  const terms = queryTerms(sub.query);
+  const queryMatch = !terms.length || terms.some(term => haystack.includes(term));
+  return queryMatch &&
+    (!sub.location || job.location.toLowerCase().includes(String(sub.location).toLowerCase())) &&
+    (!sub.remote || job.remote === true);
 };
 const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
@@ -77,17 +80,35 @@ export default async () => {
   for (const item of listed.blobs) {
     const sub = await store.get(item.key, { type: "json" });
     if (!sub || !sub.active) continue;
-    const fresh = jobs.filter(job => matches(job, sub) && !sub.seen.includes(job.id)).slice(0, 10);
-    if (!fresh.length) continue;
-    try {
-      if (sub.emailEnabled && sub.email) await sendEmail(sub.email, fresh);
-      if (sub.whatsappEnabled && sub.whatsapp) await sendWhatsApp(sub.whatsapp, fresh);
-      sub.seen = [...new Set([...sub.seen, ...fresh.map(job => job.id)])].slice(-500);
+    const seenEmail = Array.isArray(sub.seenEmail) ? sub.seenEmail : [];
+    const seenWhatsApp = Array.isArray(sub.seenWhatsApp) ? sub.seenWhatsApp : [];
+    const fresh = jobs.filter(job => matches(job, sub));
+    const emailJobs = sub.emailEnabled && sub.email ? fresh.filter(job => !seenEmail.includes(job.id)).slice(0, 10) : [];
+    const whatsappJobs = sub.whatsappEnabled && sub.whatsapp ? fresh.filter(job => !seenWhatsApp.includes(job.id)).slice(0, 10) : [];
+    let changed = false;
+    if (emailJobs.length) {
+      try {
+        await sendEmail(sub.email, emailJobs);
+        sub.seenEmail = [...new Set([...seenEmail, ...emailJobs.map(job => job.id)])].slice(-500);
+        changed = true;
+      } catch (error) {
+        console.error("Email alert delivery failed for subscription " + sub.id + ": " + error.message);
+      }
+    }
+    if (whatsappJobs.length) {
+      try {
+        await sendWhatsApp(sub.whatsapp, whatsappJobs);
+        sub.seenWhatsApp = [...new Set([...seenWhatsApp, ...whatsappJobs.map(job => job.id)])].slice(-500);
+        changed = true;
+      } catch (error) {
+        console.error("WhatsApp alert delivery failed for subscription " + sub.id + ": " + error.message);
+      }
+    }
+    if (changed) {
+      sub.seen = [...new Set([...(Array.isArray(sub.seen) ? sub.seen : []), ...sub.seenEmail || [], ...sub.seenWhatsApp || []])].slice(-500);
       sub.lastCheckedAt = new Date().toISOString();
       await store.setJSON(sub.id, sub);
       delivered += 1;
-    } catch (error) {
-      console.error("Alert delivery failed for subscription " + sub.id + ": " + error.message);
     }
   }
   return new Response("Checked subscriptions; delivered alerts for " + delivered + ".");
