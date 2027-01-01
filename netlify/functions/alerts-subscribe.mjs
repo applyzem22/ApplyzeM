@@ -29,7 +29,9 @@ export default async (request) => {
     return json({ ok: true, id });
   }
   if (request.method === "DELETE") {
-    const id = new URL(request.url).searchParams.get("id") || "";
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+    const id = String(body.id || "");
     if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Invalid subscription id." }, 400);
     const record = await store.get(id, { type: "json" });
     if (!record) return json({ ok: true });
