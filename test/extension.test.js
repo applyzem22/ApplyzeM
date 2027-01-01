@@ -38,6 +38,13 @@ test("platform adapters capture listing details without submitting forms",()=>{
  for(const platform of ["linkedin","indeed","naukri","foundit","direct"])assert.match(source,new RegExp(platform));
  assert.match(source,/applyUrl/);
 });
+test("form preparation separates first and last names without broad name matching",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ assert.match(source,/key:"first name"/);
+ assert.match(source,/key:"last name"/);
+ assert.match(source,/nameParts\.slice\(1\)\.join\(" "\)/);
+ assert.doesNotMatch(source,/terms:\["full name","name"\]/);
+});
 test("extension does not claim to submit applications",()=>{
  const readme=fs.readFileSync(path.join(root,"extension/README.md"),"utf8");
  assert.match(readme,/does not .*submit applications/i);
