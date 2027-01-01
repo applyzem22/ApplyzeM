@@ -276,7 +276,7 @@ test("Auto-Apply builds a threshold-based queue and guided batch workflow with p
   assert.ok(html.includes("autoApplyQueue=liveJobResults.filter(j=>safeJobUrl(j.url)&&Number(j.matchScore)>=threshold)"));
   assert.ok(html.includes("function renderAutoApplyQueue()"));
   assert.ok(html.includes("function selectAutoQueueJob(index)"));
-  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,true)"));
+  assert.ok(html.includes("prepareLiveApplication(selected.id,true)"));
   assert.ok(html.includes("risk-review-required") || html.includes("permissionRequired"));
   assert.ok(html.includes("grantRiskPermission"));
   assert.ok(html.includes("rejectRiskJob"));
@@ -412,9 +412,11 @@ test("automatic discovery caps unrelated known role families below the 70 percen
 test("Auto-Apply queue selection opens the review tab and scrolls to its review panel", () => {
   const selection = html.match(/function selectAutoQueueJob\(index\)\{[\s\S]*?\n/);
   assert.ok(selection);
-  assert.match(selection[0], /prepareLiveApplication\(autoApplyQueue\[index\]\.id,true\)/);
+  assert.match(selection[0], /prepareLiveApplication\(selected\.id,true\)/);
   assert.match(selection[0], /review\.scrollIntoView/);
-  assert.match(html, /Prepare first eligible job/);
+  assert.match(html, /Review \/ prepare first job/);
+  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
+  assert.match(html, /selectAutoQueueJob\(0\)/);
 });
 
 test("manual job scoring cannot award 75 percent or more without explicit required skill evidence", () => {
