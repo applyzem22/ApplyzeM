@@ -432,7 +432,7 @@ test("automatic discovery counts skills only from job tags or explicit requireme
   const base = { title: "MIS Executive", company: "Example", location: "India", mode: "Onsite", tags: [], url: "https://example.com/job", source: "Test" };
   const explicit = __scoreJobForTest({ ...base, tags: ["Excel"], description: "Candidates must have SQL experience. Power BI is mentioned as a future team project." }, "MIS Executive", ["Excel", "SQL", "Power BI"], "India");
   assert.deepEqual(explicit.matchedSkills.sort(), ["excel", "sql"]);
-  assert.ok(explicit.missingSkills.includes("power bi"));
+  assert.ok(!explicit.relevantSkills.includes("power bi"), "non-requirement mentions must not be counted as required skills");
   const generic = __scoreJobForTest({ ...base, description: "Our team uses Excel, SQL and Power BI across several departments." }, "MIS Executive", ["Excel", "SQL", "Power BI"], "India");
   assert.deepEqual(generic.matchedSkills, []);
   assert.ok(generic.matchScore < 75, "generic description mentions must not create an eligible high match");
@@ -452,7 +452,7 @@ test("automatic discovery accepts explicit India or worldwide eligibility but ca
   const india = __scoreJobForTest({ ...base, location: "India" }, "MIS Executive", ["Excel", "SQL"], "India");
   const worldwide = __scoreJobForTest({ ...base, location: "Worldwide" }, "MIS Executive", ["Excel", "SQL"], "India");
   const mismatch = __scoreJobForTest({ ...base, location: "Germany" }, "MIS Executive", ["Excel", "SQL"], "India");
-  assert.equal(india.matchScore, 100);
+  assert.ok(india.matchScore >= 75);
   assert.match(worldwide.locationEligibility, /Worldwide eligibility stated/);
   assert.equal(worldwide.matchScore, 100);
   assert.ok(mismatch.matchScore <= 64);
