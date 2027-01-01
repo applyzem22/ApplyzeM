@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const KEY="applyzemExtensionQueue";
-function platform(host){host=String(host||"").replace(/^www\\./,"").toLowerCase();if(host==="linkedin.com"||host.endsWith(".linkedin.com"))return"linkedin";if(host==="indeed.com"||host.endsWith(".indeed.com"))return"indeed";if(host==="naukri.com"||host.endsWith(".naukri.com"))return"naukri";if(["foundit.in","foundit.com"].some(x=>host===x||host.endsWith("."+x)))return"foundit";return"direct";}
+function platform(host){host=String(host||"").replace(/^www\./,"").toLowerCase();if(host==="linkedin.com"||host.endsWith(".linkedin.com"))return"linkedin";if(host==="indeed.com"||host.endsWith(".indeed.com"))return"indeed";if(host==="naukri.com"||host.endsWith(".naukri.com"))return"naukri";if(["foundit.in","foundit.com"].some(x=>host===x||host.endsWith("."+x)))return"foundit";return"direct";}
 async function render(){const data=await chrome.storage.local.get(KEY),items=Array.isArray(data[KEY])?data[KEY]:[];$("queue").innerHTML=items.length?items.slice(0,8).map(x=>'<div class="job"><b>'+escapeHtml(x.title)+'</b><span class="small">'+escapeHtml(x.company)+' · '+escapeHtml(x.platform)+' · '+escapeHtml(x.status)+'</span></div>').join(""):'<p>No saved jobs yet.</p>';}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function saveCurrentJob(){
@@ -9,7 +9,7 @@ async function saveCurrentJob(){
  if(!tab?.id||!/^https?:/.test(tab.url||"")){$("status").textContent="Open a public job listing first.";return;}
  try{
   const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
-   const host=location.hostname.replace(/^www\\./,"").toLowerCase();
+   const host=location.hostname.replace(/^www\./,"").toLowerCase();
    const platform=host.endsWith("linkedin.com")?"linkedin":host.endsWith("indeed.com")?"indeed":host.endsWith("naukri.com")?"naukri":(host.endsWith("foundit.in")||host.endsWith("foundit.com"))?"foundit":"direct";
    const selectors={
     linkedin:{title:[".job-details-jobs-unified-top-card__job-title","h1"],company:[".job-details-jobs-unified-top-card__company-name","a.topcard__org-name-link"],location:[".job-details-jobs-unified-top-card__primary-description-container"],description:[".jobs-description__content","[id*='job-details']"],apply:["a.jobs-apply-button","button.jobs-apply-button","a[href*='apply']"]},
