@@ -56,6 +56,10 @@
   function setSignedIn(value) {
     const signed = byId("cloudSignedIn"), out = byId("cloudSignOut");
     if (signed) { signed.textContent = value ? "Signed in as " + value : "Not signed in"; signed.classList.toggle("signed-in", !!value); }
+    const heading = byId("cloudHeading");
+    if (heading) heading.textContent = value ? "Your account" : "Account & cloud sync";
+    const intro = byId("cloudIntro");
+    if (intro) intro.textContent = value ? "Your ApplyzeM workspace is connected. Sync your saved profile, applications and job alert across devices. Resume files and resume text stay on this device." : "Create an account to sync your profile, application tracker and saved alert across devices. Resume files and resume text are never included in cloud backup.";
     const badge = byId("workspaceAccountBadge");
     if (badge) { badge.textContent = value ? "● Signed in" : "○ Not signed in"; badge.classList.toggle("signed-in", !!value); }
     if (out) out.disabled = !value;
