@@ -15,7 +15,8 @@ function evaluateJobRisk(job={}) {
  const reasons=[],text=[job.title,job.company,job.description,job.location,job.applyUrl,job.url,job.contactEmail].map(x=>String(x||"")).join(" ").toLowerCase();
  let score=0;
  const add=(points,reason)=>{score+=points;reasons.push(reason);};
- if(/\b(registration fee|application fee|processing fee|security deposit|pay to apply|training fee|refundable deposit)\b/.test(text))add(4,"The listing appears to request money or a fee.");
+ const feeSignalText=text.replace(/\b(no|without|never)\s+(?:any\s+)?(?:registration fee|application fee|processing fee|security deposit|pay to apply|training fee|refundable deposit)\b/g,"");
+ if(/\b(registration fee|application fee|processing fee|security deposit|pay to apply|training fee|refundable deposit)\b/.test(feeSignalText))add(4,"The listing appears to request money or a fee.");
  if(/\b(guaranteed job|100% placement|instant offer|no interview required)\b/.test(text))add(2,"It makes unusually strong hiring or placement promises.");
  if(/\b(whatsapp only|telegram only|contact only on whatsapp)\b/.test(text))add(2,"Recruitment appears to rely only on a messaging channel.");
  const email=String(job.contactEmail||"").toLowerCase();
