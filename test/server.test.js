@@ -92,7 +92,7 @@ test("workspace markup has unique IDs and every tab points to a view", () => {
 
 test("inline browser scripts parse without syntax errors", () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter(match => !/\bsrc\s*=/.test(match[1]))
+    .filter(match => !/\bsrc\s*=/.test(match[1]) && !/\btype\s*=\s*["\']application\/ld\+json["\']/i.test(match[1]))
     .map(match => match[2]);
   assert.ok(scripts.length > 0, "expected an inline application script");
   for (const source of scripts) new vm.Script(source, { filename: "index.html inline script" });
