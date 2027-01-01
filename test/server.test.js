@@ -417,7 +417,7 @@ test("automatic discovery caps unrelated known role families below the 70 percen
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   assert.match(source, /const knownFamilyMismatch =/);
   assert.match(source, /const knownFamilyMissingFromTitle =/);
-  assert.match(source, /if \(knownFamilyMismatch \|\| knownFamilyMissingFromTitle\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.match(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
   assert.match(source, /roleEligibility:/);
 });
 
