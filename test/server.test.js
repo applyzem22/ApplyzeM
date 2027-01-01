@@ -147,6 +147,13 @@ test("Android resume chooser supports PDF and DOCX and returns the selected URI"
   assert.match(source, /filePathCallback\.onReceiveValue\(results\)/);
 });
 
+test("Auto-Apply queue exposes estimated score components and never claims automatic submission", () => {
+  assert.match(html, /Score breakdown:/);
+  assert.match(html, /ESTIMATED MATCH/);
+  assert.match(html, /cannot safely auto-fill or submit every third-party website/i);
+  assert.match(html, /You must review each employer form and submit it yourself/i);
+});
+
 test("top navigation routes jobs and tracker links to workspace tabs", () => {
   assert.match(html, /jobs:'jobsView'/);
   assert.match(html, /tracker:'trackerView'/);
