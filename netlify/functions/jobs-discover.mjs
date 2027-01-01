@@ -27,8 +27,8 @@ async function getJobs() {
   const sources = [
     ["Remote OK", "https://remoteok.com/api", d => Array.isArray(d) ? d.slice(1).map(normalizeRemote).filter(Boolean) : []],
     ["Arbeitnow", "https://www.arbeitnow.com/api/job-board-api", d => Array.isArray(d.data) ? d.data.map(normalizeArbeitnow).filter(Boolean) : []],
-    ["Himalayas", "https://himalayas.app/jobs/api/search?country=IN&sort=recent&page=1", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []],
-    ["Jobicy relevant remote roles", "https://jobicy.com/api/jobs?count=100&geo=apac,anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeJobicy).filter(Boolean) : []]
+    ["Himalayas", "https://himalayas.app/jobs/api/search?sort=recent&page=1", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []],
+    ["Jobicy relevant remote roles", "https://jobicy.com/api/jobs?count=100&geo=anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeJobicy).filter(Boolean) : []]
   ];
   const results = await Promise.allSettled(sources.map(async ([name, url, map]) => {
     const r = await fetch(url, { headers: { "User-Agent": "ApplyzeM/1.0 job discovery" }, signal: AbortSignal.timeout(12000) });
@@ -163,7 +163,7 @@ function scoreJob(job, role, skills, location) {
   const locationUnknown = !explicitWorldwide && !explicitLocationMatch &&
     (!locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific"].some(term => locationText.includes(term)));
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
-  const locationScore = explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
+  const locationScore = !wantedLocation || explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
   let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
   // Role-family mismatch is already reflected in roleScore. Do not apply a second hard cap:
   // strong, directly evidenced transferable skills can still make an adjacent role relevant.
@@ -177,7 +177,7 @@ function scoreJob(job, role, skills, location) {
     missingSkills: missingSkills.slice(0, 15),
     relevantSkills: relevantJobSkills,
     matchBreakdown: { role: Math.round(roleScore * 100), skills: Math.round(skillScore * 100), location: Math.round(locationScore * 100) },
-    locationEligibility: explicitWorldwide ? "Worldwide eligibility stated by listing; verify employer terms" : explicitLocationMatch ? "Requested location stated by listing; verify employer terms" : locationUnknown ? "Country eligibility unknown — verify India eligibility before applying" : "Location mismatch — verify employer requirements",
+    locationEligibility: explicitWorldwide ? "Worldwide eligibility stated by listing; verify employer terms" : explicitLocationMatch ? "Requested location stated by listing; verify employer terms" : !wantedLocation ? "No location filter selected — worldwide search; verify work eligibility" : locationUnknown ? "Country eligibility unknown — verify eligibility for the selected location before applying" : "Location mismatch — verify employer requirements",
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
