@@ -336,7 +336,7 @@ test('Auto-Apply keeps manually saved applicant name and improves flattened PDF 
 
 test('Himalayas India remote feed is integrated with its required application link and attribution', () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
-  assert.match(source, /himalayas\.app\/jobs\/api\/search\?country=IN/);
+  assert.match(source, /himalayas\\.app\\/jobs\\/api\\/search\\?sort=recent&page=1/);
   assert.match(source, /safeUrl\(item\.applicationLink\)/);
   assert.match(source, /source: "Himalayas \(himalayas\.app\)"/);
   assert.match(source, /d\.jobs\) \? d\.jobs\.map\(normalizeHimalayas\)/);
@@ -363,7 +363,7 @@ test('resume name extraction handles PDF text flattened onto one line with conta
 
 test('Jobicy APAC public remote jobs feed is normalized and attributed', () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
-  assert.match(source, /jobicy\.com\/api\/jobs\?count=100&geo=apac,anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control/);
+  assert.match(source, /jobicy\\.com\\/api\\/jobs\\?count=100&geo=anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control/);
   assert.match(source, /function normalizeJobicy\(item\)/);
   assert.match(source, /\["Jobicy relevant remote roles"/);
   assert.match(source, /d\.jobs\.map\(normalizeJobicy\)/);
@@ -465,7 +465,7 @@ test("APAC remote listings are treated as eligibility-unknown, not automatically
   const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
   const job = { title: "MIS Executive", company: "Example", location: "APAC", mode: "Remote", tags: ["Excel", "SQL"], description: "Must have Excel and SQL experience.", url: "https://example.com/job", source: "Jobicy" };
   const scored = __scoreJobForTest(job, "MIS Executive", ["Excel", "SQL"], "India");
-  assert.equal(scored.locationEligibility, "Country eligibility unknown — verify India eligibility before applying");
+  assert.equal(scored.locationEligibility, "Country eligibility unknown — verify eligibility for the selected location before applying");
   assert.ok(scored.matchScore >= 75);
 });
 
