@@ -223,6 +223,16 @@ test("automatic job discovery ranks public listings from saved resume profile fi
   assert.match(html, /async function discoverMyJobs/);
 });
 
+test("Auto-Apply shows every ranked eligible job with ten jobs per numbered page", () => {
+  assert.match(html, /const AUTO_QUEUE_PAGE_SIZE=10/);
+  assert.match(html, /data-queue-page/);
+  assert.match(html, /autoQueuePage/);
+  assert.match(html, /sorted highest to lowest/);
+  const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /jobs: ranked,/);
+  assert.doesNotMatch(source, /jobs: ranked\.slice\(0, 80\)/);
+});
+
 test("Auto-Apply can discover the best live vacancy from the saved resume profile", () => {
   assert.match(html, /id="autoFindBestJob"/);
   assert.match(html, /id="autoSelectedJobSummary"/);
