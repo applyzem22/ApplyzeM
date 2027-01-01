@@ -25,7 +25,7 @@ The repository now validates and packages this assistant in the **Browser Extens
 - User-triggered listing capture, duplicate-protected local queue and JSON export.
 - Applicant profile is entered by the user and stored locally.
 - Existing values, passwords, hidden fields, file inputs, checkboxes, radio buttons, selects, consent controls and submit buttons are never changed or activated.
-- The extension currently does not submit applications, log in, bypass CAPTCHAs, answer screening questions or claim an application was sent. Greenhouse, Lever and Ashby detection currently supports honest ATS identification and basic-field preparation only. Review the employer form and submit it yourself.
+- The extension can trigger a visible employer form's native submit flow only after a separate explicit confirmation in the popup, and only when required fields and native validity checks pass. It pauses on login or CAPTCHA/security checks. The user must complete screening questions, consent choices and file uploads themselves. The website's own response must be checked; triggering submission is not proof of acceptance.\n- This guarded browser submit is experimental and not a universal ATS integration. Greenhouse, Lever and Ashby public job-feed APIs are not candidate submission APIs. Employer-site layouts and terms vary; no CAPTCHA, login, security or access control is bypassed.
 - ApplyzeM's website continues to filter live jobs at the selected 70/75% match threshold and requires separate user permission for each suspicious listing before preparing it.
 
 ## Testing limits
