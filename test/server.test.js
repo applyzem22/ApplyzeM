@@ -233,6 +233,15 @@ test("Auto-Apply shows every ranked eligible job with ten jobs per numbered page
   assert.doesNotMatch(source, /jobs: ranked\.slice\(0, 80\)/);
 });
 
+test("bulk application review queues eligible jobs and prepares the first ranked job", () => {
+  assert.match(html, /function queueAllClearedJobs\(\)/);
+  assert.match(html, /Batch ready:/);
+  assert.match(html, /prepareLiveApplication\(autoApplyQueue\[next\]\.id,true\)/);
+  assert.match(html, /after you confirm a submission, the next eligible job will be prepared/);
+  assert.match(html, /Submission marked Applied based on your confirmation/);
+  assert.match(html, /risk\?\.permissionRequired&&!j\.userPermissionGranted/);
+});
+
 test("Auto-Apply can discover the best live vacancy from the saved resume profile", () => {
   assert.match(html, /id="autoFindBestJob"/);
   assert.match(html, /id="autoSelectedJobSummary"/);
