@@ -10,7 +10,10 @@
 
 The repository now validates and packages this assistant in the **Browser Extension Package** workflow. This package is a sideloaded developer build, not a Chrome Web Store release.
 
-## Three platform adapters
+## ATS capability audit
+- Greenhouse, Lever and Ashby are detected as distinct ATS hosts. Their public APIs expose published job-posting data, not a candidate-facing application-submission API. The ATS submission endpoints documented for employers require employer credentials.
+- Workday is detected separately, but its career-site job-list endpoint is not treated as a documented public candidate-submission API.
+- The extension reports this distinction during form preparation. No ATS is labelled as automatically submitting until a permitted, tested candidate-side workflow exists.
 - **LinkedIn**, **Indeed** and **Naukri** have separate host detection and label dictionaries for common contact fields.
 - Foundit and generic employer forms use a conservative fallback adapter.
 - The adapter fills only blank, visible, editable name, email, phone and location fields when labels or standard autocomplete attributes match.
@@ -21,7 +24,7 @@ The repository now validates and packages this assistant in the **Browser Extens
 - User-triggered listing capture, duplicate-protected local queue and JSON export.
 - Applicant profile is entered by the user and stored locally.
 - Existing values, passwords, hidden fields, file inputs, checkboxes, radio buttons, selects, consent controls and submit buttons are never changed or activated.
-- The extension does not submit applications, log in, bypass CAPTCHAs, answer screening questions or claim an application was sent. Review the employer form and submit it yourself.
+- The extension currently does not submit applications, log in, bypass CAPTCHAs, answer screening questions or claim an application was sent. Greenhouse, Lever and Ashby detection currently supports honest ATS identification and basic-field preparation only. Review the employer form and submit it yourself.
 - ApplyzeM's website continues to filter live jobs at the selected 70/75% match threshold and requires separate user permission for each suspicious listing before preparing it.
 
 ## Testing limits
