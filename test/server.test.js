@@ -212,6 +212,10 @@ test("job discovery rejects URLs containing embedded credentials",()=>{
  const source=fs.readFileSync(path.join(__dirname,"..","netlify","functions","jobs-discover.mjs"),"utf8");
  assert.match(source,/!u\.username && !u\.password/);
 });
+test("selecting an Auto-Apply job moves to its correct ten-job page",()=>{
+ assert.match(html,/const targetPage=Math\.floor\(index\/AUTO_QUEUE_PAGE_SIZE\)\+1/);
+ assert.match(html,/if\(targetPage!==autoQueuePage\)\{autoQueuePage=targetPage;renderAutoApplyQueue\(\);\}/);
+});
 test("automatic job discovery ranks public listings from saved resume profile fields", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
