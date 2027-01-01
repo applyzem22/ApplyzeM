@@ -88,10 +88,10 @@ public class MainActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
-                    "application/pdf", "application/msword",
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    "text/plain"
+                    "application/pdf",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 });
                 try {
                     startActivityForResult(Intent.createChooser(intent, "Choose your resume"), FILE_CHOOSER_REQUEST);
@@ -204,8 +204,15 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER_REQUEST && filePathCallback != null) {
             Uri[] results = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null)
-                results = new Uri[] { data.getData() };
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri selected = data.getData();
+                String mime = getContentResolver().getType(selected);
+                if ("application/pdf".equalsIgnoreCase(mime)
+                        || "application/vnd.openxmlformats-officedocument.wordprocessingml.document".equalsIgnoreCase(mime)
+                        || mime == null) {
+                    results = new Uri[] { selected };
+                }
+            }
             filePathCallback.onReceiveValue(results);
             filePathCallback = null;
         }
