@@ -148,7 +148,7 @@ function scoreJob(job, role, skills, location) {
   let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
   if (knownFamilyMismatch || knownFamilyMissingFromTitle) matchScore = Math.min(matchScore, 64);
   // Unknown remote eligibility must not enter a 70/75% queue as if India were confirmed.
-  if (locationUnknown) matchScore = Math.min(matchScore, 74);
+  if (locationUnknown) matchScore = Math.min(matchScore, 74);\n  if (locationMismatch) matchScore = Math.min(matchScore, 64);
   return {
     ...job,
     matchScore,
