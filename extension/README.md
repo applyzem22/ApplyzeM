@@ -1,11 +1,14 @@
 # ApplyzeM browser assistant (experimental)
 
 ## Install in Chrome or Edge
-1. Download or clone this repository.
-2. Open `chrome://extensions` (Edge: `edge://extensions`).
-3. Enable Developer mode.
-4. Choose **Load unpacked** and select this repository's `extension` folder.
-5. Open a public job listing or employer application form and click the ApplyzeM extension icon.
+1. Download the **ApplyzeM-browser-assistant** artifact from the successful GitHub Actions run (or clone this repository).
+2. Extract the ZIP to a folder.
+3. Open `chrome://extensions` (Edge: `edge://extensions`).
+4. Enable Developer mode.
+5. Choose **Load unpacked** and select the extracted `extension` folder (if using the artifact ZIP, extract it first).
+6. Open a public job listing or employer application form and click the ApplyzeM extension icon.
+
+The repository now validates and packages this assistant in the **Browser Extension Package** workflow. This package is a sideloaded developer build, not a Chrome Web Store release.
 
 ## Three platform adapters
 - **LinkedIn**, **Indeed** and **Naukri** have separate host detection and label dictionaries for common contact fields.
