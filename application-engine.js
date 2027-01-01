@@ -21,7 +21,7 @@ function evaluateJobRisk(job={}) {
  if(/\b(whatsapp only|telegram only|contact only on whatsapp)\b/.test(text))add(2,"Recruitment appears to rely only on a messaging channel.");
  const email=String(job.contactEmail||"").toLowerCase();
  if(/@(gmail|yahoo|outlook|hotmail)\./.test(email))add(2,"The contact email uses a general email provider rather than a company domain.");
- if(!String(job.company||"").trim()||/company not identified|confidential employer/i.test(String(job.company||"")))add(1,"The employer identity is missing or unclear.");
+ if(!String(job.company||"").trim()||/company not identified|confidential employer/i.test(String(job.company||"")))add(2,"The employer identity is missing or unclear.");
  let host="";try{host=new URL(job.url).hostname.toLowerCase().replace(/^www\./,"");}catch{}
  if(host&&/(bit\.ly|tinyurl\.com|t\.co)$/.test(host))add(2,"The job link uses a URL-shortening service.");
  const level=score>=4?"high":score>=2?"caution":"low";
