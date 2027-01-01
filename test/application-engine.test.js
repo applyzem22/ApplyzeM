@@ -1,6 +1,10 @@
 "use strict";
 const test=require("node:test");const assert=require("node:assert/strict");
 const {detectPlatform,validateCandidate,evaluateJobRisk,resolveRiskPermission,buildApplicationPlan}=require("../application-engine");
+test("rejects employer URLs that embed credentials",()=>{
+ const plan=buildApplicationPlan([{id:"bad",url:"https://user:password@careers.example.com/jobs/1",matchScore:99}],{fullName:"Aryan",email:"aryan@example.com"},{threshold:75});
+ assert.equal(plan.eligibleCount,0);
+});
 test("detects supported job platforms and direct employer sites",()=>{assert.equal(detectPlatform("https://www.linkedin.com/jobs/view/1"),"linkedin");assert.equal(detectPlatform("https://in.indeed.com/viewjob?jk=1"),"indeed");assert.equal(detectPlatform("https://www.naukri.com/job-listings/1"),"naukri");assert.equal(detectPlatform("https://www.foundit.in/srp/1"),"foundit");assert.equal(detectPlatform("https://careers.example.com/jobs/1"),"direct");assert.equal(detectPlatform("javascript:alert(1)"),"unknown");});
 test("requires verified identity fields and validates contact details",()=>{assert.deepEqual(validateCandidate({}),{valid:false,missing:["fullName","email"],invalid:[]});assert.equal(validateCandidate({fullName:"Aryan",email:"aryan@example.com"}).valid,true);assert.deepEqual(validateCandidate({fullName:"Aryan",email:"bad",phone:"abc"}).invalid,["email","phone"]);});
 test("flags explicit fee requests and gives transparent reasons",()=>{const risk=evaluateJobRisk({company:"Acme",description:"Pay a registration fee to get a guaranteed job",url:"https://acme.example/jobs/1"});assert.equal(risk.level,"high");assert.equal(risk.permissionRequired,true);assert.ok(risk.reasons.some(x=>x.includes("fee")));assert.ok(risk.disclaimer.includes("not proof"));});
