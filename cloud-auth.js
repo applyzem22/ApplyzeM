@@ -132,6 +132,7 @@
       return true;
     };
     byId("cloudSignUp")?.addEventListener("click", async () => {
+      if (byId("cloudPassword")) byId("cloudPassword").autocomplete = "new-password";
       if (!requireClient()) return;
       const email = byId("cloudEmail")?.value.trim() || "", password = byId("cloudPassword")?.value || "";
       if (!email || password.length < 8) return status("Enter a valid email and a password of at least 8 characters.");
@@ -142,6 +143,7 @@
       } catch (error) { status("Signup failed: " + (error?.message || "Supabase request failed. Check network and project Auth settings.")); }
     });
     byId("cloudSignIn")?.addEventListener("click", async () => {
+      if (byId("cloudPassword")) byId("cloudPassword").autocomplete = "current-password";
       if (!requireClient()) return;
       const email = byId("cloudEmail")?.value.trim() || "", password = byId("cloudPassword")?.value || "";
       if (!email || !password) return status("Enter your email and password.");
