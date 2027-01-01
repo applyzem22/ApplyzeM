@@ -131,6 +131,22 @@ test("profile stores education and uses it to prefill Auto-Apply", () => {
   assert.match(html, /p\.education\|\|r\.education/);
 });
 
+test("profile education survives backup restore and is available to Auto-Apply", () => {
+  assert.match(html, /profileEducation:p\.education/);
+  assert.match(html, /education:\$\('#profileEducation'\)\.value\.trim\(\)/);
+  assert.match(html, /p\.education\|\|r\.education/);
+  assert.match(html, /\['name','email','phone','location','targetRole','education','experience','skills'\]/);
+});
+
+test("Android resume chooser supports PDF and DOCX and returns the selected URI", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "applyzem", "app", "MainActivity.java"), "utf8");
+  assert.match(source, /onShowFileChooser/);
+  assert.match(source, /Intent\.ACTION_OPEN_DOCUMENT/);
+  assert.match(source, /application\/pdf/);
+  assert.match(source, /application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
+  assert.match(source, /filePathCallback\.onReceiveValue\(results\)/);
+});
+
 test("top navigation routes jobs and tracker links to workspace tabs", () => {
   assert.match(html, /jobs:'jobsView'/);
   assert.match(html, /tracker:'trackerView'/);
