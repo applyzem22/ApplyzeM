@@ -5,6 +5,10 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 const path=require("node:path");
 const root=path.join(__dirname,"..");
+test("extension rejects credential-bearing job URLs before queueing",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/background.js"),"utf8");
+ assert.match(source,/url\\.username\\|\\|url\\.password/);
+});
 test("browser assistant manifest uses minimal user-triggered permissions",()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(root,"extension/manifest.json"),"utf8"));
  assert.equal(manifest.manifest_version,3);
