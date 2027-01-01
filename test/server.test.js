@@ -308,6 +308,17 @@ test('job matching groups equivalent Excel skills and recognizes adjacent data-o
 });
 
 
+test('job discovery does not hard-cap an unconfirmed title when required-skill evidence supports an adjacent role', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'netlify', 'functions', 'jobs-discover.mjs'), 'utf8');
+  assert.match(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.doesNotMatch(source, /if \(knownFamilyMismatch \|\| knownFamilyMissingFromTitle\)/);
+});
+
+test('empty Auto-Apply queue disables its prepare button', () => {
+  assert.match(html, /start\.disabled=autoApplyQueue\.length===0/);
+  assert.match(html, /No eligible jobs to prepare/);
+});
+
 test('resume score is independent of target-role wording across devices', () => {
   const match = html.match(/function analyseText\(text,role\)\{[\s\S]*?\n\}/);
   assert.ok(match);
