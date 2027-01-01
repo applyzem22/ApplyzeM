@@ -72,10 +72,20 @@ function phraseMatches(text, phrase) {
   }
   return variants.some(candidate => candidate && (" " + text + " ").includes(" " + candidate + " "));
 }
+function matchingRoleFamilies(role) {
+  const phrase = normalizePhrase(role);
+  if (!phrase) return [];
+  const words = phrase.split(" ").filter(word => word.length > 2);
+  return ROLE_FAMILIES.filter(group => group.terms.some(term => {
+    const candidate = normalizePhrase(term);
+    return phrase.includes(candidate) || candidate.includes(phrase) ||
+      (words.length > 1 && words.filter(word => candidate.includes(word)).length >= Math.ceil(words.length * 0.6));
+  }));
+}
 function roleTerms(role) {
   const phrase = normalizePhrase(role);
-  const family = ROLE_FAMILIES.find(group => group.terms.some(term => phrase.includes(term) || term.includes(phrase)));
-  return family ? family.terms : [phrase];
+  const families = matchingRoleFamilies(role);
+  return families.length ? [...new Set(families.flatMap(group => group.terms))] : [phrase];
 }
 function scoreJob(job, role, skills, location) {
   const title = normalizePhrase(job.title);
@@ -95,11 +105,15 @@ function scoreJob(job, role, skills, location) {
   const directTitleMatch = !!rolePhrase && title.includes(rolePhrase);
   const roleWords = rolePhrase.split(" ").filter(word => word.length > 2 && !["and", "the", "for", "with"].includes(word));
   const tokenOverlap = roleWords.length ? roleWords.filter(word => title.includes(word)).length / roleWords.length : 0;
-  const roleScore = rolePhrase ? (directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.62 : tokenOverlap * 0.65) : (titleRoleMatch ? 0.88 : bodyRoleMatch ? 0.65 : 0.35);
-  const requestedFamily = rolePhrase ? ROLE_FAMILIES.find(group => group.terms.some(term => rolePhrase.includes(normalizePhrase(term)) || normalizePhrase(term).includes(rolePhrase))) : null;
+  const roleScore = rolePhrase ? (directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.72 : tokenOverlap * 0.65) : (titleRoleMatch ? 0.88 : bodyRoleMatch ? 0.65 : 0.35);
+  const requestedFamilies = rolePhrase ? matchingRoleFamilies(role) : [];
   const jobFamily = ROLE_FAMILIES.find(group => group.terms.some(term => (" " + title + " ").includes(" " + normalizePhrase(term) + " ")));
-  const knownFamilyMismatch = !!(requestedFamily && jobFamily && requestedFamily.key !== jobFamily.key);
-  const knownFamilyMissingFromTitle = !!(requestedFamily && !jobFamily && !titleRoleMatch);
+  const relatedFamilyKeys = new Set(["data entry", "mis reporting", "excel operations"]);
+  const familyCompatible = !requestedFamilies.length || !jobFamily ||
+    requestedFamilies.some(group => group.key === jobFamily.key ||
+      (relatedFamilyKeys.has(group.key) && relatedFamilyKeys.has(jobFamily.key)));
+  const knownFamilyMismatch = !!(requestedFamilies.length && jobFamily && !familyCompatible);
+  const knownFamilyMissingFromTitle = !!(requestedFamilies.length && !jobFamily && !titleRoleMatch);
   const skillPhrases = [...new Set((skills || []).map(canonicalPhrase).filter(Boolean))];
   const skillCatalog = [...new Set([
     ...Object.values(SKILL_ALIASES), "excel", "sql", "power bi", "google sheets",
@@ -156,7 +170,7 @@ function scoreJob(job, role, skills, location) {
     relevantSkills: relevantJobSkills,
     matchBreakdown: { role: Math.round(roleScore * 100), skills: Math.round(skillScore * 100), location: Math.round(locationScore * 100) },
     locationEligibility: explicitWorldwide ? "Worldwide eligibility stated by listing; verify employer terms" : explicitLocationMatch ? "Requested location stated by listing; verify employer terms" : locationUnknown ? "Country eligibility unknown — verify India eligibility before applying" : "Location mismatch — verify employer requirements",
-    roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : "Potential role-family match"
+    roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
 export { scoreJob as __scoreJobForTest };
