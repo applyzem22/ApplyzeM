@@ -390,3 +390,12 @@ test('selecting or advancing an Auto-Apply queue item does not navigate or scrol
   assert.ok(html.includes("if(navigate)go('autoApplyView')"));
   assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[next].id,false)"));
 });
+
+test("live Auto-Apply risk screening matches the engine for fee denials and unclear employers",()=>{
+  assert.ok(html.includes("const feeSignalText=blob.replace"));
+  assert.ok(html.includes("add(2,'Employer identity is missing or unclear.')"));
+  assert.ok(html.includes("function grantRiskPermission(index)"));
+  assert.ok(html.includes("function rejectRiskJob(index)"));
+  assert.ok(html.includes("selected.risk?.permissionRequired&&!selected.userPermissionGranted"));
+  assert.ok(html.includes("Permission recorded for this job only"));
+});
