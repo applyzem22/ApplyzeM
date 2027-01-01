@@ -28,7 +28,7 @@ async function getJobs() {
     ["Remote OK", "https://remoteok.com/api", d => Array.isArray(d) ? d.slice(1).map(normalizeRemote).filter(Boolean) : []],
     ["Arbeitnow", "https://www.arbeitnow.com/api/job-board-api", d => Array.isArray(d.data) ? d.data.map(normalizeArbeitnow).filter(Boolean) : []],
     ["Himalayas", "https://himalayas.app/jobs/api/search?country=IN&sort=recent&page=1", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []],
-    ["Jobicy", "https://jobicy.com/api/jobs?count=100&geo=apac", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeJobicy).filter(Boolean) : []]
+    ["Jobicy relevant remote roles", "https://jobicy.com/api/jobs?count=100&geo=apac,anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeJobicy).filter(Boolean) : []]
   ];
   const results = await Promise.allSettled(sources.map(async ([name, url, map]) => {
     const r = await fetch(url, { headers: { "User-Agent": "ApplyzeM/1.0 job discovery" }, signal: AbortSignal.timeout(12000) });
