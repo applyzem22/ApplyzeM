@@ -1,24 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ApplyzeM abstract mark">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 452 452" role="img" aria-label="ApplyzeM abstract mark">
   <defs>
-    <linearGradient id="violet" x1="88" y1="390" x2="340" y2="115" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#7C20F4"/>
-      <stop offset=".52" stop-color="#B42CFF"/>
-      <stop offset="1" stop-color="#E05BFF"/>
+    <linearGradient id="pink" x1="72" y1="335" x2="312" y2="102" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8C19F4"/><stop offset=".52" stop-color="#C02BFF"/><stop offset="1" stop-color="#F06BFF"/>
     </linearGradient>
-    <linearGradient id="cyan" x1="246" y1="255" x2="423" y2="383" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#252BFF"/>
-      <stop offset=".48" stop-color="#087BFF"/>
-      <stop offset="1" stop-color="#05E5F4"/>
+    <linearGradient id="blue" x1="238" y1="244" x2="405" y2="337" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2925F5"/><stop offset=".48" stop-color="#087EFF"/><stop offset="1" stop-color="#08E1F2"/>
     </linearGradient>
-    <filter id="glow" x="-35%" y="-35%" width="170%" height="170%">
-      <feGaussianBlur stdDeviation="13" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <radialGradient id="floorGlow">
+      <stop stop-color="#E65BFF" stop-opacity=".95"/><stop offset=".28" stop-color="#A52CFF" stop-opacity=".42"/><stop offset="1" stop-color="#8B20FF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-45%" y="-45%" width="190%" height="190%">
+      <feGaussianBlur stdDeviation="11"/>
     </filter>
   </defs>
-  <g filter="url(#glow)" opacity=".28">
-    <path fill="#A020FF" d="M55 373 246 145c17-21 32-31 57-31h108L184 360c-17 20-34 30-61 30H70c-17 0-24-7-15-17Z"/>
-    <path fill="#00BFFF" d="M247 247h62c28 0 45 9 61 30l58 75c12 16 4 27-15 27h-57c-25 0-40-8-56-28l-66-81c-10-12-5-23 13-23Z"/>
-  </g>
-  <path fill="url(#violet)" d="M55 373 246 145c17-21 32-31 57-31h108L184 360c-17 20-34 30-61 30H70c-17 0-24-7-15-17Z"/>
-  <path fill="url(#cyan)" d="M247 247h62c28 0 45 9 61 30l58 75c12 16 4 27-15 27h-57c-25 0-40-8-56-28l-66-81c-10-12-5-23 13-23Z"/>
+  <rect width="452" height="452" rx="52" fill="#030106"/>
+  <ellipse cx="226" cy="382" rx="150" ry="16" fill="url(#floorGlow)" filter="url(#softGlow)"/>
+  <path d="M44 332 216 117c13-13 25-16 45-16h88L176 318c-13 13-26 19-47 19H54c-12 0-17-2-10-5Z" fill="#C02BFF" opacity=".38" filter="url(#softGlow)"/>
+  <path d="M249 241h61c16 0 28 8 38 23l54 62c8 10 2 11-7 11h-71c-17 0-30-8-42-23l-45-55c-8-9-2-18 12-18Z" fill="#08CFFF" opacity=".35" filter="url(#softGlow)"/>
+  <path d="M44 332 216 117c13-13 25-16 45-16h88L176 318c-13 13-26 19-47 19H54c-12 0-17-2-10-5Z" fill="url(#pink)"/>
+  <path d="M249 241h61c16 0 28 8 38 23l54 62c8 10 2 11-7 11h-71c-17 0-30-8-42-23l-45-55c-8-9-2-18 12-18Z" fill="url(#blue)"/>
+  <ellipse cx="226" cy="382" rx="103" ry="5" fill="url(#floorGlow)"/>
 </svg>
