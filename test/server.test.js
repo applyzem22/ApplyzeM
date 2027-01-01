@@ -82,25 +82,25 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 
 test("workspace markup has unique IDs and every tab points to a view", () => {
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationbid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size, "HTML IDs must be unique");
   const idSet = new Set(ids);
-  const tabs = [...html.matchAll(/<button\b[^>]*\bdata-tab="([^"]+)"/g)].map(match => match[1]);
+  const tabs = [...html.matchAll(/<buttonvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationb[^>]*valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationbdata-tab="([^"]+)"/g)].map(match => match[1]);
   assert.ok(tabs.length >= 8, "expected the full workspace tab set");
   for (const target of tabs) assert.ok(idSet.has(target), "missing tab view: " + target);
 });
 
 test("resume text normalization preserves ordinary letters and real line breaks", () => {
-  const match = html.match(/function normaliseResumeText\(value\)\{[\s\S]*?\n\}/);
+  const match = html.match(/function normaliseResumeTextvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education{[valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationS]*?valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationnvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education}/);
   assert.ok(match, "normaliseResumeText must exist");
   const normalise = vm.runInNewContext("(" + match[0] + ")");
-  assert.equal(normalise("Aryan\tSharma\r\nExcel\u00a0SQL"), "Aryan Sharma\nExcel SQL");
+  assert.equal(normalise("Aryanvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationtSharmavalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationrvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationnExcelvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationu00a0SQL"), "Aryan Sharmavalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationnExcel SQL");
   assert.ok(normalise("Contact: aryan@example.com").includes("Contact"));
 });
 
 test("inline browser scripts parse without syntax errors", () => {
-  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter(match => !/\bsrc\s*=/.test(match[1]) && !/\btype\s*=\s*["\']application\/ld\+json["\']/i.test(match[1]))
+  const scripts = [...html.matchAll(/<scriptvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationb([^>]*)>([valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationS]*?)<valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/script>/gi)]
+    .filter(match => !/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationbsrcvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educations*=/.test(match[1]) && !/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationbtypevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educations*=valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educations*["valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education']applicationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/ldvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+json["valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education']/i.test(match[1]))
     .map(match => match[2]);
   assert.ok(scripts.length > 0, "expected an inline application script");
   for (const source of scripts) new vm.Script(source, { filename: "index.html inline script" });
@@ -117,8 +117,8 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /id="pricing"/);
   assert.match(html, /₹149/);
   assert.match(html, /₹299/);
-  assert.match(html, /1 job \/ month/);
-  assert.match(html, /3 jobs \/ day/);
+  assert.match(html, /1 job valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/ month/);
+  assert.match(html, /3 jobs valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/ day/);
   assert.match(html, /All eligible jobs in one bulk workflow/);
   assert.match(html, /checkout is not active yet/i);
   assert.match(html, /server-verified subscription activation/);
@@ -126,32 +126,32 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
 
 test("profile stores education and uses it to prefill Auto-Apply", () => {
   assert.match(html, /id="profileEducation"/);
-  assert.match(html, /profileEducation:p\.education/);
-  assert.match(html, /education:\$\('#profileEducation'\)\.value\.trim\(\)/);
-  assert.match(html, /p\.education\|\|r\.education/);
+  assert.match(html, /profileEducation:pvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.education/);
+  assert.match(html, /education:valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education$valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education('#profileEducation'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.trimvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/);
 });
 
 test("profile education survives backup restore and is available to Auto-Apply", () => {
-  assert.match(html, /profileEducation:p\.education/);
-  assert.match(html, /education:\$\('#profileEducation'\)\.value\.trim\(\)/);
-  assert.match(html, /p\.education\|\|r\.education/);
-  assert.match(html, /\['name','email','phone','location','targetRole','education','experience','skills'\]/);
+  assert.match(html, /profileEducation:pvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.education/);
+  assert.match(html, /education:valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education$valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education('#profileEducation'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.trimvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/);
+  assert.match(html, /valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education['name','email','phone','location','targetRole','education','experience','skills'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education]/);
 });
 
 test("account password UI distinguishes account creation from sign-in", () => {
   assert.match(html, /id="cloudPasswordHelp"/);
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
-  assert.match(source, /cloudPassword"\)\.autocomplete = "new-password"/);
-  assert.match(source, /cloudPassword"\)\.autocomplete = "current-password"/);
+  assert.match(source, /cloudPassword"valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.autocomplete = "new-password"/);
+  assert.match(source, /cloudPassword"valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.autocomplete = "current-password"/);
 });
 
 test("Android resume chooser supports PDF and DOCX and returns the selected URI", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "applyzem", "app", "MainActivity.java"), "utf8");
   assert.match(source, /onShowFileChooser/);
-  assert.match(source, /Intent\.ACTION_OPEN_DOCUMENT/);
-  assert.match(source, /application\/pdf/);
-  assert.match(source, /application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
-  assert.match(source, /filePathCallback\.onReceiveValue\(results\)/);
+  assert.match(source, /Intentvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.ACTION_OPEN_DOCUMENT/);
+  assert.match(source, /applicationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/pdf/);
+  assert.match(source, /applicationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/vndvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.openxmlformats-officedocumentvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.wordprocessingmlvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.document/);
+  assert.match(source, /filePathCallbackvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.onReceiveValuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(resultsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
 });
 
 test("job discovery score separates a relevant role from an unrelated role", async () => {
@@ -198,29 +198,29 @@ test("public resume review is local-first and cloud account controls remain avai
   assert.match(html, /id="cloudSignUp"/);
   assert.match(html, /id="cloudSignIn"/);
   assert.match(html, /id="cloudSyncNow"/);
-  assert.match(html, /cloud-auth\.js/);
+  assert.match(html, /cloud-authvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.js/);
 });
 
 test("AI function keeps provider key server-side and caps resume input", () => {
   const fs = require("node:fs");
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "ai-resume-analysis.mjs"), "utf8");
-  assert.match(source, /process\.env\.OPENAI_API_KEY/);
-  assert.match(source, /resumeText\.length > 24000/);
+  assert.match(source, /processvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.envvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.OPENAI_API_KEY/);
+  assert.match(source, /resumeTextvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.length > 24000/);
   assert.match(source, /Method not allowed/);
-  assert.doesNotMatch(source, /console\.(log|error).*resumeText/);
+  assert.doesNotMatch(source, /consolevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.(log|error).*resumeText/);
 });
 
 test("Supabase schema enforces per-user row-level security", () => {
   const fs = require("node:fs");
   const sql = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "202612310001_initial.sql"), "utf8");
   assert.match(sql, /enable row level security/i);
-  assert.match(sql, /auth\.uid\(\) = user_id/g);
+  assert.match(sql, /authvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.uidvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education) = user_id/g);
   assert.match(sql, /to authenticated/g);
   assert.doesNotMatch(sql, /service_role/i);
 });
 
 test("job matcher includes role, experience and skill alias signals", () => {
-  assert.match(html, /const skillScore=wanted\.length/);
+  assert.match(html, /const skillScore=wantedvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.length/);
   assert.match(html, /experienceScore/);
   assert.match(html, /roleScore/);
 });
@@ -228,7 +228,7 @@ test("job matcher includes role, experience and skill alias signals", () => {
 test("AI function validates the returned schema and bounds provider output", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "ai-resume-analysis.mjs"), "utf8");
   assert.match(source, /function validAnalysis/);
-  assert.match(source, /Number\.isInteger\(value\.score\)/);
+  assert.match(source, /Numbervalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.isIntegervalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.scorevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
   assert.match(source, /max_tokens: 1400/);
   assert.match(source, /Request is too large/);
 });
@@ -236,23 +236,23 @@ test("AI function validates the returned schema and bounds provider output", () 
 test("live job search tokenizes multi-word queries and normalizes whitespace", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-search.mjs"), "utf8");
   assert.ok(source.includes("split(/[^a-z0-9+.#]+/)"));
-  assert.ok(source.includes('.replace(/\\s+/g, " ")'));
+  assert.ok(source.includes('.replace(/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educations+/g, " ")'));
   assert.ok(source.includes("terms.some(term => haystack.includes(term))"));
 });
 
 test("location-filtered live job search keeps remote roles visible and reports actual sources", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-search.mjs"), "utf8");
-  assert.match(source, /function matchesLocation\(job, requestedLocation\)/);
-  assert.match(source, /return job\.mode === "Remote"/);
-  assert.match(source, /return \{ jobs: normalized, sources: successful\.map\(result => result\.name\) \}/);
-  assert.match(source, /const \{ jobs, sources \} = await loadJobs\(\)/);
-  assert.match(source, /sources, count: filtered\.length/);
-  assert.match(source, /totalAvailable: jobs\.length/);
+  assert.match(source, /function matchesLocationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(job, requestedLocationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /return jobvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.mode === "Remote"/);
+  assert.match(source, /return valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education{ jobs: normalized, sources: successfulvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.mapvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(result => resultvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.namevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education) valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education}/);
+  assert.match(source, /const valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education{ jobs, sources valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education} = await loadJobsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /sources, count: filteredvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.length/);
+  assert.match(source, /totalAvailable: jobsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.length/);
 });
 
 test("Vercel deployment exposes the production API adapters and legacy function rewrites", () => {
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
-  const rewrites = config.rewrites.map(item => item.source + " -> " + item.destination).join("\\n");
+  const rewrites = config.rewrites.map(item => item.source + " -> " + item.destination).join("valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationn");
   assert.ok(rewrites.includes("/.netlify/functions/app-config -> /api/app-config"));
   assert.ok(rewrites.includes("/.netlify/functions/ai-resume-analysis -> /api/ai-resume-analysis"));
   assert.ok(rewrites.includes("/.netlify/functions/jobs-search -> /api/jobs-search"));
@@ -269,19 +269,19 @@ test("cloud setup guidance refers to hosting environment rather than Netlify onl
 
 test("job discovery rejects URLs containing embedded credentials",()=>{
  const source=fs.readFileSync(path.join(__dirname,"..","netlify","functions","jobs-discover.mjs"),"utf8");
- assert.match(source,/!u\.username && !u\.password/);
+ assert.match(source,/!uvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.username && !uvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.password/);
 });
 test("selecting an Auto-Apply job moves to its correct ten-job page",()=>{
- assert.match(html,/const targetPage=Math\.floor\(index\/AUTO_QUEUE_PAGE_SIZE\)\+1/);
- assert.match(html,/if\(targetPage!==autoQueuePage\)\{autoQueuePage=targetPage;renderAutoApplyQueue\(\);\}/);
+ assert.match(html,/const targetPage=Mathvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.floorvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(indexvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/AUTO_QUEUE_PAGE_SIZEvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+1/);
+ assert.match(html,/ifvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(targetPage!==autoQueuePagevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education{autoQueuePage=targetPage;renderAutoApplyQueuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education);valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education}/);
 });
 test("automatic job discovery ranks public listings from saved resume profile fields", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "vercel.json"), "utf8"));
   assert.match(source, /function scoreJob/);
-  assert.match(source, /\.replace\(\/\\s\+\/g, " "\)/);
-  assert.match(source, /successful\.map\(source => source\.name\)/);
-  assert.match(source, /if \(successful\.length\) cache =/);
+  assert.match(source, /valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.replacevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/g, " "valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /successfulvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.mapvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(source => sourcevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.namevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /if valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(successfulvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.lengthvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education) cache =/);
   assert.match(source, /matchedSkills/);
   assert.match(source, /locationEligibility/);
   assert.ok(config.rewrites.some(item => item.source === "/api/jobs/discover" && item.destination === "/api/jobs-discover"));
@@ -297,16 +297,16 @@ test("Auto-Apply shows every ranked eligible job with ten jobs per numbered page
   assert.match(html, /sorted highest to lowest/);
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   assert.match(source, /jobs: ranked,/);
-  assert.doesNotMatch(source, /jobs: ranked\.slice\(0, 80\)/);
+  assert.doesNotMatch(source, /jobs: rankedvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0, 80valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
 });
 
 test("bulk application review queues eligible jobs and prepares the first ranked job", () => {
-  assert.match(html, /function queueAllClearedJobs\(\)/);
+  assert.match(html, /function queueAllClearedJobsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
   assert.match(html, /Batch ready:/);
-  assert.match(html, /prepareLiveApplication\(autoApplyQueue\[next\]\.id,true\)/);
+  assert.match(html, /prepareLiveApplicationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(autoApplyQueuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education[nextvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education]valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.id,truevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
   assert.match(html, /after you confirm a submission, the next eligible job will be prepared/);
   assert.match(html, /Submission marked Applied based on your confirmation/);
-  assert.match(html, /risk\?\.permissionRequired&&!j\.userPermissionGranted/);
+  assert.match(html, /riskvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.permissionRequired&&!jvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.userPermissionGranted/);
 });
 
 test("Auto-Apply can discover the best live vacancy from the saved resume profile", () => {
@@ -314,24 +314,24 @@ test("Auto-Apply can discover the best live vacancy from the saved resume profil
   assert.match(html, /id="autoSelectedJobSummary"/);
   assert.match(html, /id="autoJobTitle" type="hidden"/);
   assert.doesNotMatch(html, /label for="autoJobDescription"/);
-  assert.match(html, /async function findBestJobForAutoApply\(\)/);
-  assert.match(html, /\/api\/jobs\/discover\?/);
-  assert.match(html, /selectAutoQueueJob\(0\)/);
-  assert.match(html, /if\(!autoApplyQueue\.length\).*findBestJobForAutoApply\(\)/);
+  assert.match(html, /async function findBestJobForAutoApplyvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/apivalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/jobsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/discovervalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?/);
+  assert.match(html, /selectAutoQueueJobvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /ifvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(!autoApplyQueuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.lengthvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education).*findBestJobForAutoApplyvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
 });
 
 test("live job cards prepare application details and protect tracker from duplicate submissions", () => {
   assert.ok(html.includes("function prepareLiveApplication(id,navigate=true)"));
   assert.match(html, /onclick="prepareLiveApplication/);
-  assert.match(html, /window\.applyzemPreparedLiveJobId/);
+  assert.match(html, /windowvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.applyzemPreparedLiveJobId/);
   assert.match(html, /User confirmed submission on employer website/);
-  assert.match(html, /x\.link===preparedApplication\.url/);
+  assert.match(html, /xvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.link===preparedApplicationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.url/);
 });
 
 test("Vercel frontend calls native API routes directly", () => {
   const cloud = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.match(cloud, /fetch\("\/api\/app-config"/);
+  assert.match(cloud, /fetchvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education("valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/apivalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/app-config"/);
   assert.equal(html.includes("/api/ai-resume-analysis"), false);
 });
 
@@ -340,21 +340,21 @@ test("Vercel Supabase Auth diagnostic checks connectivity server-side without ex
   const source = fs.readFileSync(path.join(__dirname, "..", "api", "supabase-auth-health.mjs"), "utf8");
   assert.ok(source.includes("process.env.SUPABASE_ANON_KEY"));
   assert.ok(source.includes("/auth/v1/health"));
-  assert.ok(source.includes("Authorization: \"Bearer \" + key"));
+  assert.ok(source.includes("Authorization: valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education"Bearer valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education" + key"));
   assert.ok(!source.includes("supabaseAnonKey:"));
 });
 
 
 test("Auto-Apply prefills editable contact, education, experience and skills from local resume extraction", () => {
-  assert.match(html, /function extractResumeDetails\(text,skills,targetRole\)/);
+  assert.match(html, /function extractResumeDetailsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(text,skills,targetRolevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
   assert.match(html, /applyzemResumeDetails/);
   assert.match(html, /id="refreshResumeDetails"/);
   assert.match(html, /id="autoEducation"/);
   assert.match(html, /id="autoExperience"/);
-  assert.match(html, /r\.email/);
-  assert.match(html, /r\.phone/);
-  assert.match(html, /r\.skills\?\.join/);
-  assert.match(html, /education:\$\('#autoEducation'\)\.value/);
+  assert.match(html, /rvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.email/);
+  assert.match(html, /rvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.phone/);
+  assert.match(html, /rvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.skillsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.join/);
+  assert.match(html, /education:valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education$valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education('#autoEducation'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.value/);
 });
 
 test("cloud sync preserves local workspace data and merges it with cloud data", () => {
@@ -382,15 +382,15 @@ test("Auto-Apply builds a threshold-based queue and guided batch workflow with p
   assert.match(html, /ApplyzeM did not submit the form/);
 });
 test('live job preparation accepts short but non-empty employer descriptions', () => {
-  assert.match(html, /if\(!desc\)\{out\.innerHTML=/);
-  assert.doesNotMatch(html, /desc\.length\s*<\s*80/);
+  assert.match(html, /ifvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(!descvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education{outvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.innerHTML=/);
+  assert.doesNotMatch(html, /descvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.lengthvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educations*<valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educations*80/);
 });
 
 
 test('Auto-Apply uses the verified skills currently visible in its form and explains empty results', () => {
-  assert.match(html, /const visibleSkills=String\(\$\('#autoResumeSkills'\)\?\.value\|\|''\)/);
-  assert.match(html, /const raw=visibleSkills\.length\?visibleSkills:savedSkills/);
-  assert.match(html, /best score '\+best\+'%/);
+  assert.match(html, /const visibleSkills=Stringvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education$valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education('#autoResumeSkills'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|''valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /const raw=visibleSkillsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.lengthvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?visibleSkills:savedSkills/);
+  assert.match(html, /best score 'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+bestvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+'%/);
   assert.match(html, /The connected feeds returned no listings/);
 });
 
@@ -401,94 +401,94 @@ test('job matching groups equivalent Excel skills and recognizes adjacent data-o
   assert.match(source, /"vlookup": "excel"/);
   assert.match(source, /const ROLE_FAMILIES =/);
   assert.match(source, /data operations/);
-  assert.match(source, /const titleRoleMatch = alternatives\.some/);
+  assert.match(source, /const titleRoleMatch = alternativesvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.some/);
 });
 
 
 test('job discovery does not hard-cap an unconfirmed title when required-skill evidence supports an adjacent role', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'netlify', 'functions', 'jobs-discover.mjs'), 'utf8');
-  assert.doesNotMatch(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.doesNotMatch(source, /if valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(knownFamilyMismatchvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education) matchScore = Mathvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.minvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(matchScore, 64valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
   assert.match(source, /strong, directly evidenced transferable skills can still make an adjacent role relevant/);
 });
 
 test('empty Auto-Apply queue disables its batch queue button', () => {
-  assert.match(html, /start\.disabled=total===0/);
+  assert.match(html, /startvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.disabled=total===0/);
   assert.match(html, /No eligible jobs found/);
 });
 
 test('resume score is independent of target-role wording across devices', () => {
-  const match = html.match(/function analyseText\(text,role\)\{[\s\S]*?\n\}/);
+  const match = html.match(/function analyseTextvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(text,rolevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education{[valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationS]*?valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationnvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education}/);
   assert.ok(match);
   assert.match(match[0], /targetRole:6/);
   assert.doesNotMatch(match[0], /targetRole:roleWords/);
-  assert.match(html, /RESUME_ANALYSIS_VERSION='2\.2\.0'/);
+  assert.match(html, /RESUME_ANALYSIS_VERSION='2valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.2valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.0'/);
 });
 
 test('Auto-Apply keeps manually saved applicant name and improves flattened PDF name extraction', () => {
-  assert.match(html, /const name=p\.name\|\|r\.name\|\|\$\('#autoName'\)\.value\.trim\(\)/);
-  assert.match(html, /split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)/);
-  assert.match(html, /\$\('#letterName'\)\.value=name/);
+  assert.match(html, /const name=pvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.namevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|rvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.namevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education$valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education('#autoName'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.trimvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /splitvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0,3valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.joinvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(' 'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education$valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education('#letterName'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.value=name/);
 });
 
 
 test('Himalayas India remote feed is integrated with its required application link and attribution', () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   assert.ok(source.includes("https://himalayas.app/jobs/api/search?sort=recent&page=1"));
-  assert.match(source, /safeUrl\(item\.applicationLink\)/);
-  assert.match(source, /source: "Himalayas \(himalayas\.app\)"/);
-  assert.match(source, /d\.jobs\) \? d\.jobs\.map\(normalizeHimalayas\)/);
+  assert.match(source, /safeUrlvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(itemvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.applicationLinkvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /source: "Himalayas valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(himalayasvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.appvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)"/);
+  assert.match(source, /dvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.jobsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education) valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education? dvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.jobsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.mapvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(normalizeHimalayasvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
 });
 
 
 test('job discovery infers multiple relevant role families when the saved target role is blank', () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
-  assert.match(source, /const inferredRoles = !rolePhrase \? ROLE_FAMILIES\.filter/);
-  assert.match(source, /group\.key === "data entry"/);
-  assert.match(source, /group\.key === "mis reporting"/);
-  assert.match(source, /group\.key === "inventory"/);
-  assert.match(source, /titleRoleMatch \? 0\.88/);
+  assert.match(source, /const inferredRoles = !rolePhrase valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education? ROLE_FAMILIESvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.filter/);
+  assert.match(source, /groupvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.key === "data entry"/);
+  assert.match(source, /groupvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.key === "mis reporting"/);
+  assert.match(source, /groupvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.key === "inventory"/);
+  assert.match(source, /titleRoleMatch valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education? 0valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.88/);
 });
 
 
 test('resume name extraction handles PDF text flattened onto one line with contact details', () => {
-  assert.match(html, /const firstBlock=String\(text\|\|''\)\.slice\(0,260\)/);
-  assert.match(html, /const nameLead=firstBlock\.split\(\/\\b/);
-  assert.match(html, /nameLead\.split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)/);
-  assert.match(html, /const nameCandidate=nameLead\.split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)\|\|lines\.slice\(0,8\)/);
-  assert.match(html, /const name=\/\^\[A-Za-z\]/);
+  assert.match(html, /const firstBlock=Stringvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(textvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|''valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0,260valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /const nameLead=firstBlockvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.splitvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationb/);
+  assert.match(html, /nameLeadvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.splitvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0,3valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.joinvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(' 'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /const nameCandidate=nameLeadvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.splitvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0,3valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.joinvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(' 'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|linesvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0,8valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /const name=valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education^valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education[A-Za-zvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education]/);
 });
 
 test('Jobicy APAC public remote jobs feed is normalized and attributed', () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   assert.ok(source.includes("https://jobicy.com/api/jobs?count=100&geo=anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control"));
-  assert.match(source, /function normalizeJobicy\(item\)/);
-  assert.match(source, /\["Jobicy relevant remote roles"/);
-  assert.match(source, /d\.jobs\.map\(normalizeJobicy\)/);
+  assert.match(source, /function normalizeJobicyvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(itemvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education["Jobicy relevant remote roles"/);
+  assert.match(source, /dvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.jobsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.mapvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(normalizeJobicyvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
 });
 
 
 test('job matching scores candidate skills against job requirements, not every resume skill', () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   assert.match(source, /const evidenceText = normalizePhrase/);
-  assert.match(source, /const relevantJobSkills = jobRequiredSkills\.filter\(skill => allowedSkills\.includes\(skill\)\)/);
-  assert.match(source, /const matchedRelevantSkills = matchedSkills\.filter\(skill => allowedSkills\.includes\(skill\)\)/);
-  assert.match(source, /const denominator = relevantJobSkills\.length/);
-  assert.match(source, /matchedSkills: matchedRelevantSkills\.slice\(0, 15\)/);
+  assert.match(source, /const relevantJobSkills = jobRequiredSkillsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.filtervalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(skill => allowedSkillsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.includesvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(skillvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /const matchedRelevantSkills = matchedSkillsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.filtervalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(skill => allowedSkillsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.includesvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(skillvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /const denominator = relevantJobSkillsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.length/);
+  assert.match(source, /matchedSkills: matchedRelevantSkillsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0, 15valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
   assert.match(source, /relevantSkills: relevantJobSkills/);
   assert.doesNotMatch(source, /const scoreSkills = relevantSkills/);
 });
 
 
 test('resume name extraction stops before skill and section headings', () => {
-  assert.match(html, /const nameLead=firstBlock\.split\(\/\\b\(\?:MIS\|Excel\|SQL\|Power BI\|Data Entry/);
-  assert.match(html, /nameLead\.split\(\/\\s\+\/\)\.slice\(0,3\)/);
+  assert.match(html, /const nameLead=firstBlockvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.splitvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationbvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?:MISvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|Excelvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|SQLvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|Power BIvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|Data Entry/);
+  assert.match(html, /nameLeadvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.splitvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0,3valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
 });
 
 
 test('resume name candidate prioritizes the clean lead before skill and section headings', () => {
-  assert.match(html, /const nameCandidate=nameLead\.split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)\|\|lines\.slice\(0,8\)/);
-  assert.match(html, /Projects\|Certifications\|Contact/);
-  assert.match(html, /replace\(\/\^\(\?:resume\|curriculum vitae\|profile\|name\)/);
+  assert.match(html, /const nameCandidate=nameLeadvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.splitvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.educationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education+valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0,3valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.joinvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(' 'valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|linesvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.slicevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(0,8valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /Projectsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|Certificationsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|Contact/);
+  assert.match(html, /replacevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education^valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?:resumevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|curriculum vitaevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|profilevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education|namevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
 });
 
 
@@ -514,12 +514,12 @@ test("automatic discovery caps unrelated known role families below the 70 percen
   const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
   assert.match(source, /const knownFamilyMismatch =/);
   assert.match(source, /const knownFamilyMissingFromTitle =/);
-  assert.doesNotMatch(source, /if \(knownFamilyMismatch\) matchScore = Math\.min\(matchScore, 64\)/);
+  assert.doesNotMatch(source, /if valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(knownFamilyMismatchvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education) matchScore = Mathvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.minvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(matchScore, 64valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
   assert.match(source, /roleEligibility:/);
 });
 
 test("Auto-Apply batch action queues every cleared match without forced scrolling", () => {
-  assert.match(html, /function queueAllClearedJobs\(\)/);
+  assert.match(html, /function queueAllClearedJobsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
   assert.match(html, /Batch ready:/);
   assert.match(html, /Start bulk application review/);
   assert.ok(html.includes("$('#startAutoQueue').addEventListener('click',()=>{"));
@@ -527,10 +527,10 @@ test("Auto-Apply batch action queues every cleared match without forced scrollin
 });
 
 test("manual scoring stays conservative while live listings reuse their discovery score", () => {
-  assert.match(html, /const heuristicMatch=!found\.length\?0:\(required\.length\?Math\.round/);
-  assert.match(html, /Math\.min\(69,Math\.round\(preferredScore\*69\)\)/);
-  assert.match(html, /const isCurrentLiveJob=!!window\.applyzemPreparedLiveJobId&&safeJobUrl\(rawUrl\)===window\.applyzemPreparedLiveUrl/);
-  assert.match(html, /const eligible=match>=75&&missingRequired\.length===0/);
+  assert.match(html, /const heuristicMatch=!foundvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.lengthvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?0:valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(requiredvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.lengthvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education?Mathvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.round/);
+  assert.match(html, /Mathvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.minvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(69,Mathvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.roundvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(preferredScorevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education*69valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(html, /const isCurrentLiveJob=!!windowvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.applyzemPreparedLiveJobId&&safeJobUrlvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(rawUrlvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)===windowvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.applyzemPreparedLiveUrl/);
+  assert.match(html, /const eligible=match>=75&&missingRequiredvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.length===0/);
 });
 
 
@@ -589,9 +589,9 @@ test("LinkedIn, Indeed and Naukri adapters are selected by exact host and expose
   assert.equal(api.forHost("https://www.naukri.com/job-listings/1").id, "naukri");
   assert.equal(api.forHost("https://evilnaukri.com/job").id, "direct");
   assert.ok(api.forHost("https://naukri.com").terms.phone.includes("mobile number"));
-  assert.match(popupSource, /window\.ApplyzeMAdapters\.forHost\(tab\.url\)/);
-  assert.match(popupSource, /args:\[profile,adapter\]/);
-  assert.match(popupHtml, /platform-adapters\.js/);
+  assert.match(popupSource, /windowvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.ApplyzeMAdaptersvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.forHostvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(tabvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.urlvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(popupSource, /args:valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education[profile,adaptervalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education]/);
+  assert.match(popupHtml, /platform-adaptersvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.js/);
   assert.match(popupSource, /Review every field and submit manually/i);
   assert.match(popupSource, /CAPTCHA or security check/);
   assert.match(popupSource, /requiredMissing/);
@@ -617,7 +617,7 @@ test('multi-role profiles recognise data-entry and inventory families without a 
 
 
 test("navigation exposes direct desktop links, five mobile destinations and secondary More menu", () => {
-  assert.match(html, /class="desktop-primary-nav"/);
+  assert.match(html, /class="[^"]*desktop-primary-nav"/);
   assert.match(html, /id="mobileBottomNav"/);
   for (const label of ["Home","Jobs","Saved","Auto-Apply","More"]) assert.match(html, new RegExp(">"+label+"<"));
   for (const label of ["My Profile","Plans &amp; Payments","Job Alerts","Application Assistant","Account &amp; Cloud Sync","Settings &amp; Help"]) assert.ok(html.includes(label), "missing More menu item: " + label);
@@ -626,12 +626,12 @@ test("navigation exposes direct desktop links, five mobile destinations and seco
 test("signed-in account panel hides credentials and shows sync/sign-out actions", () => {
   assert.match(html, /id="cloudCredentials"/);
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
-  assert.match(source, /credentials\.classList\.toggle\("hidden", !!value\)/);
-  assert.match(source, /passwordHelp\.classList\.toggle\("hidden", !!value\)/);
-  assert.match(source, /heading\.textContent = value \? "Your account"/);
+  assert.match(source, /credentialsvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.classListvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.togglevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education("hidden", !!valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /passwordHelpvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.classListvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.togglevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education("hidden", !!valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)/);
+  assert.match(source, /headingvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.textContent = value valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education? "Your account"/);
 });
 test("resume extraction prefills editable profile fields without overwriting user-entered values", () => {
-  assert.match(html, /profileEducation:value\(p\.education,r\.education/);
-  assert.match(html, /profileExperience:value\(p\.experience,r\.experience/);
-  assert.match(html, /if\(el&&!el\.value\.trim\(\)&&val\)el\.value=val/);
+  assert.match(html, /profileEducation:valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(pvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.education,valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education/);
+  assert.match(html, /profileExperience:valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(pvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.experience,rvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.experience/);
+  assert.match(html, /ifvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(el&&!elvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.valuevalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.trimvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education(valueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)&&valvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education)elvalueconst name=value\(p\.name,r\.name(pconst name=value\(p\.name,r\.name.education,rconst name=value\(p\.name,r\.name.education.value=val/);
 });
