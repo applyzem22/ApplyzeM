@@ -276,7 +276,7 @@ test("Auto-Apply builds a threshold-based queue and guided batch workflow with p
   assert.ok(html.includes("autoApplyQueue=liveJobResults.filter(j=>safeJobUrl(j.url)&&Number(j.matchScore)>=threshold)"));
   assert.ok(html.includes("function renderAutoApplyQueue()"));
   assert.ok(html.includes("function selectAutoQueueJob(index)"));
-  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,false)"));
+  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,true)"));
   assert.ok(html.includes("risk-review-required") || html.includes("permissionRequired"));
   assert.ok(html.includes("grantRiskPermission"));
   assert.ok(html.includes("rejectRiskJob"));
@@ -383,7 +383,7 @@ test('resume name candidate prioritizes the clean lead before skill and section 
 });
 
 
-test('selecting or advancing an Auto-Apply queue item does not navigate or scroll the workspace', () => {
+test('selecting an Auto-Apply queue item opens and focuses the application review panel', () => {
   assert.ok(html.includes("function prepareLiveApplication(id,navigate=true)"));
   assert.ok(html.includes("function selectAutoQueueJob(index)"));
   assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[index].id,false)"));
@@ -409,10 +409,10 @@ test("automatic discovery caps unrelated known role families below the 70 percen
   assert.match(source, /roleEligibility:/);
 });
 
-test("Auto-Apply queue selection does not force-scroll the mobile page", () => {
-  assert.match(html, /page position has been kept steady/);
+test("Auto-Apply queue selection opens the review tab and scrolls to its review panel", () => {
   const selection = html.match(/function selectAutoQueueJob\(index\)\{[\s\S]*?\n/);
   assert.ok(selection);
-  assert.doesNotMatch(selection[0], /scrollIntoView/);
+  assert.match(selection[0], /prepareLiveApplication\(autoApplyQueue\[index\]\.id,true\)/);
+  assert.match(selection[0], /review\.scrollIntoView/);
   assert.match(html, /Prepare first eligible job/);
 });
