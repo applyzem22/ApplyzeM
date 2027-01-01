@@ -7,3 +7,29 @@ test("flags explicit fee requests and gives transparent reasons",()=>{const risk
 test("suspicious job remains blocked until explicit per-job permission",()=>{const item={status:"risk-review-required",risk:{permissionRequired:true},submissionEnabled:false};assert.equal(resolveRiskPermission(item,false).status,"risk-review-required");assert.equal(resolveRiskPermission(item,false).userPermissionGranted,false);const approved=resolveRiskPermission(item,true);assert.equal(approved.userPermissionGranted,true);assert.equal(approved.submissionEnabled,false);});
 test("clean job does not require suspicious-job permission",()=>{const risk=evaluateJobRisk({company:"Acme Ltd",description:"Apply through our official careers page.",url:"https://careers.acme.example/jobs/1"});assert.equal(risk.permissionRequired,false);});
 test("builds deduplicated threshold plan and pauses risky jobs",()=>{const jobs=[{id:"a",url:"https://www.linkedin.com/jobs/view/1",matchScore:82,company:"Acme",description:"Pay a registration fee"},{id:"a-duplicate",url:"https://www.linkedin.com/jobs/view/1#apply",matchScore:90},{id:"b",url:"https://careers.example.com/job/2",matchScore:74},{id:"c",url:"https://in.indeed.com/viewjob?jk=3",matchScore:78,company:"Good Co",description:"Apply on official site"}];const plan=buildApplicationPlan(jobs,{fullName:"Aryan",email:"aryan@example.com"},{threshold:75});assert.equal(plan.eligibleCount,2);assert.equal(plan.riskReviewCount,1);assert.equal(plan.items[0].status,"risk-review-required");assert.equal(plan.items[0].submissionEnabled,false);assert.ok(plan.items.every(x=>x.submissionEnabled===false));});
+
+test("recognises multiple independent job-risk signals",()=>{
+ const cases=[
+  [{company:"Acme",description:"Guaranteed job, 100% placement",url:"https://acme.example/jobs"},true],
+  [{company:"Acme",description:"Contact only on WhatsApp",url:"https://acme.example/jobs"},true],
+  [{company:"Acme",contactEmail:"recruiter@gmail.com",url:"https://acme.example/jobs"},true],
+  [{company:"Confidential employer",description:"Role details",url:"https://acme.example/jobs"},true],
+  [{company:"Acme",description:"Role details",url:"https://bit.ly/apply-now"},true]
+ ];
+ for(const [job,expected] of cases)assert.equal(evaluateJobRisk(job).permissionRequired,expected);
+});
+test("does not flag an explicit no-fee statement as a fee request",()=>{
+ const risk=evaluateJobRisk({company:"Acme Ltd",description:"No application fee. Apply through our official careers page.",url:"https://careers.acme.example/jobs/1"});
+ assert.equal(risk.reasons.some(reason=>reason.includes("money or a fee")),false);
+ assert.equal(risk.permissionRequired,false);
+});
+test("risk permission is isolated to the individual job and never enables submission",()=>{
+ const risky={id:"risky",risk:{permissionRequired:true},submissionEnabled:false};
+ const clean={id:"clean",risk:{permissionRequired:false},submissionEnabled:false};
+ const approved=resolveRiskPermission(risky,true);
+ const untouched=resolveRiskPermission(clean,false);
+ assert.equal(approved.userPermissionGranted,true);
+ assert.equal(untouched.userPermissionGranted,false);
+ assert.equal(approved.submissionEnabled,false);
+ assert.equal(untouched.submissionEnabled,false);
+});
