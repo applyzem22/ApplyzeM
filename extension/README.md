@@ -5,16 +5,17 @@
 2. Open `chrome://extensions` (Edge: `edge://extensions`).
 3. Enable Developer mode.
 4. Choose **Load unpacked** and select this repository's `extension` folder.
-5. Open a public job listing and click the ApplyzeM extension icon, then **Save current job**.
+5. Open a public job listing, click the ApplyzeM extension icon, then **Save current job**.
 
 ## Current scope
-- User-initiated capture of the active HTTP(S) job page.
-- Basic platform identification for LinkedIn, Indeed, Naukri and Foundit; other sites are labelled direct.
-- Duplicate URL protection and a local saved-job list in extension storage.
-- No page-wide access permission, remote data transfer, credential access, form filling or submission.
+- User-initiated page capture with basic platform-specific selectors for LinkedIn, Indeed, Naukri and Foundit; generic selectors for direct employer sites.
+- Captures title, company, location, visible description and a detected application link when available.
+- Duplicate URL protection and local saved-job storage.
+- Export the queue as JSON and import it into ApplyzeM's Auto-Apply workspace.
+- No broad host permissions, remote transfer, credential access, form filling or application submission.
 
-## Not yet implemented
-This is a safe capture foundation, not bulk auto-apply. Platform-specific form adapters, verified field mappings, user profile handoff, match scoring integration and end-to-end tests are still required. It does not log in, bypass CAPTCHAs, answer employer questions, or submit applications. Never treat a saved listing as an application.
+## Limitations
+Selectors vary by page version, region, login state and employer. A detected Apply link is only a link candidate; the user must inspect the destination. Direct company sites use generic selectors and may need manual correction. This is not bulk auto-apply. The extension does not log in, bypass CAPTCHAs, answer employer questions or submit applications.
 
 ## Privacy
-Saved job metadata stays in the browser extension's local storage. The extension reads the active page only after the user clicks **Save current job** and uses the temporary `activeTab` permission.
+Saved listing metadata stays in browser extension local storage. The active page is read only after the user clicks **Save current job**, using temporary `activeTab` permission.
