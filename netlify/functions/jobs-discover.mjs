@@ -124,10 +124,12 @@ function scoreJob(job, role, skills, location) {
     "tableau", "access", "pivot tables", "vba", "email management",
     "documentation", "warehouse management", "stock control"
   ])];
-  // Public feeds often put real skill evidence in responsibilities and summaries,
-  // not only in a formal "requirements" paragraph. Count explicit skill mentions
-  // anywhere in the listing, while keeping the catalog restricted to known skills.
-  const evidenceText = normalizePhrase([job.title, ...(job.tags || []), job.description || ""].join(" "));
+  // Count tagged skills and explicit requirement sentences only. Generic mentions
+  // in project summaries or company descriptions are not proof that an applicant
+  // needs the skill for this role.
+  const requirementSentences = (job.description || "").split(/[.!?]+/)
+    .filter(sentence => /\b(required|requirements|must have|must be|proficien|experience with|knowledge of|familiar with|skills include|you will need|qualification|ability to use|working knowledge)\b/i.test(sentence));
+  const evidenceText = normalizePhrase([job.title, ...(job.tags || []), ...requirementSentences].join(" "));
   const jobRequiredSkills = skillCatalog.filter(skill => phraseMatches(evidenceText, skill));
   const matchedSkills = skillPhrases.filter(skill => jobRequiredSkills.includes(skill));
   const family = ROLE_FAMILIES.find(group => group.terms.some(term => {
