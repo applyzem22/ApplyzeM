@@ -22,7 +22,8 @@ async function prepareForm(){
  await chrome.storage.local.set({[PROFILE_KEY]:profile});
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(!tab?.id||!/^https?:/.test(tab.url||"")){$("fillStatus").textContent="Open an employer application form first.";return;}
  try{
-  const adapter=window.ApplyzeMAdapters.forHost(tab.url);\n  const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:(data,adapter)=>{
+  const adapter=window.ApplyzeMAdapters.forHost(tab.url);
+  const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:(data,adapter)=>{
    const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
    const values=[{key:"name",value:data.name,terms:adapter.terms.name,autocomplete:["name"]},{key:"email",value:data.email,terms:adapter.terms.email,autocomplete:["email"]},{key:"phone",value:data.phone,terms:adapter.terms.phone,autocomplete:["tel","tel-national"]},{key:"location",value:data.location,terms:adapter.terms.location,autocomplete:["address-level2"]}];
    const labels=el=>{const parts=[];if(el.id){const l=document.querySelector('label[for="'+CSS.escape(el.id)+'"]');if(l)parts.push(l.innerText);}if(el.labels)for(const l of el.labels)parts.push(l.innerText);for(const a of ["aria-label","placeholder","name"])if(el.getAttribute(a))parts.push(el.getAttribute(a));return normalize(parts.join(" "));};
