@@ -40,7 +40,16 @@ async function prepareForm(){
     if(!match)continue;
     const setter=Object.getOwnPropertyDescriptor(el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,"value")?.set;if(!setter){skipped.push(label||"unlabelled field");continue;}setter.call(el,match.value);el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));filled.push(match.key);
    }
-   return{filled,unmatched:candidates.length-filled.length,host:location.hostname};
+   const visible=el=>el.getClientRects().length&&!el.disabled;
+   const requiredMissing=Array.from(document.querySelectorAll("input[required],select[required],textarea[required],[aria-required='true']")).filter(el=>visible(el)&&!el.checked&&!String(el.value||"").trim()).length;
+   const pageText=(document.body?.innerText||"").slice(0,12000).toLowerCase();
+   const blockers=[];
+   if(document.querySelector("input[type='password']")||/sign in to apply|log in to apply|login required/.test(pageText))blockers.push("login or password field");
+   if(document.querySelector("iframe[src*='captcha'],iframe[title*='captcha' i],[class*='captcha' i],[id*='captcha' i]")||/verify you are human|security check|captcha/.test(pageText))blockers.push("CAPTCHA or security check");
+   if(/work authorization|visa sponsorship|legally authorized|sponsorship required/.test(pageText))blockers.push("work authorization question");
+   if(/equal opportunity|disability|veteran status|race\/ethnicity|gender identity/.test(pageText))blockers.push("optional demographic questionnaire");
+   const submitAvailable=!!document.querySelector("button[type='submit'],input[type='submit']");
+   return{filled,unmatched:candidates.length-filled.length,host:location.hostname,requiredMissing,blockers,submitAvailable};
   },args:[profile,adapter]});
   const report=results?.[0]?.result;if(!report)throw Error("Could not inspect this form.");const unique=[...new Set(report.filled)];const blockers=report.blockers||[];const required=report.requiredMissing||0;const submit=report.submitAvailable?"A submit control exists, but ApplyzeM will not activate it.":"No standard submit control was detected."; $("fillStatus").textContent=adapter.name+" adapter: prepared "+unique.length+" field type(s): "+(unique.join(", ")||"none")+". "+report.unmatched+" other blank field(s) left untouched. "+required+" required field(s) still need review. "+(blockers.length?"Potential blockers: "+blockers.join(", ")+". ":"")+submit+" Review every field and submit manually.";
  }catch(error){$("fillStatus").textContent="Could not prepare this form: "+(error.message||"unknown error");}
