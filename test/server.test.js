@@ -372,3 +372,10 @@ test('resume name extraction stops before skill and section headings', () => {
   assert.match(html, /const nameLead=firstBlock\.split\(\/\\b\(\?:MIS\|Excel\|SQL\|Power BI\|Data Entry/);
   assert.match(html, /nameLead\.split\(\/\\s\+\/\)\.slice\(0,3\)/);
 });
+
+
+test('resume name candidate prioritizes the clean lead before skill and section headings', () => {
+  assert.match(html, /const nameCandidate=nameLead\.split\(\/\\s\+\/\)\.slice\(0,3\)\.join\(' '\)\|\|lines\.slice\(0,8\)/);
+  assert.match(html, /Projects\|Certifications\|Contact/);
+  assert.match(html, /replace\(\/\^\(\?:resume\|curriculum vitae\|profile\|name\)/);
+});
