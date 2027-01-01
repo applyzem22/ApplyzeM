@@ -57,3 +57,17 @@ test("extension does not claim to submit applications",()=>{
  const readme=fs.readFileSync(path.join(root,"extension/README.md"),"utf8");
  assert.match(readme,/does not .*submit applications/i);
 });
+test("ATS capability registry distinguishes public job feeds from candidate submission APIs",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/platform-adapters.js"),"utf8");
+ for(const host of ["boards.greenhouse.io","job-boards.greenhouse.io","jobs.lever.co","jobs.eu.lever.co","jobs.ashbyhq.com","myworkdayjobs.com"])assert.ok(source.includes(host));
+ assert.match(source,/candidateSubmissionApi:false/);
+ assert.match(source,/public-documented/);
+ assert.match(source,/site-endpoint-not-public-api/);
+});
+test("ATS form preparation does not claim public API submission or submit forms",()=>{
+ const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
+ assert.match(source,/no public candidate submission API/i);
+ assert.match(source,/manual review and submission required/i);
+ assert.doesNotMatch(source,/requestSubmit\(/);
+ assert.doesNotMatch(source,/\.submit\(/);
+});
