@@ -1,23 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 452 452" role="img" aria-label="ApplyzeM abstract mark">
-  <defs>
-    <linearGradient id="pink" x1="72" y1="335" x2="312" y2="102" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#8C19F4"/><stop offset=".52" stop-color="#C02BFF"/><stop offset="1" stop-color="#F06BFF"/>
-    </linearGradient>
-    <linearGradient id="blue" x1="238" y1="244" x2="405" y2="337" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2925F5"/><stop offset=".48" stop-color="#087EFF"/><stop offset="1" stop-color="#08E1F2"/>
-    </linearGradient>
-    <radialGradient id="floorGlow">
-      <stop stop-color="#E65BFF" stop-opacity=".95"/><stop offset=".28" stop-color="#A52CFF" stop-opacity=".42"/><stop offset="1" stop-color="#8B20FF" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="softGlow" x="-45%" y="-45%" width="190%" height="190%">
-      <feGaussianBlur stdDeviation="11"/>
-    </filter>
-  </defs>
-  <rect width="452" height="452" rx="52" fill="#030106"/>
-  <ellipse cx="226" cy="382" rx="150" ry="16" fill="url(#floorGlow)" filter="url(#softGlow)"/>
-  <path d="M44 332 216 117c13-13 25-16 45-16h88L176 318c-13 13-26 19-47 19H54c-12 0-17-2-10-5Z" fill="#C02BFF" opacity=".38" filter="url(#softGlow)"/>
-  <path d="M249 241h61c16 0 28 8 38 23l54 62c8 10 2 11-7 11h-71c-17 0-30-8-42-23l-45-55c-8-9-2-18 12-18Z" fill="#08CFFF" opacity=".35" filter="url(#softGlow)"/>
-  <path d="M44 332 216 117c13-13 25-16 45-16h88L176 318c-13 13-26 19-47 19H54c-12 0-17-2-10-5Z" fill="url(#pink)"/>
-  <path d="M249 241h61c16 0 28 8 38 23l54 62c8 10 2 11-7 11h-71c-17 0-30-8-42-23l-45-55c-8-9-2-18 12-18Z" fill="url(#blue)"/>
-  <ellipse cx="226" cy="382" rx="103" ry="5" fill="url(#floorGlow)"/>
+ <defs>
+  <linearGradient id="violet" x1="68" y1="350" x2="318" y2="95" gradientUnits="userSpaceOnUse"><stop stop-color="#8618F2"/><stop offset=".46" stop-color="#B51CFF"/><stop offset="1" stop-color="#F06BFF"/></linearGradient>
+  <linearGradient id="cyan" x1="238" y1="244" x2="409" y2="345" gradientUnits="userSpaceOnUse"><stop stop-color="#2821F4"/><stop offset=".48" stop-color="#087BFF"/><stop offset="1" stop-color="#05E7F5"/></linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop stop-color="#D94AFF" stop-opacity=".95"/><stop offset=".32" stop-color="#A21FFF" stop-opacity=".48"/><stop offset="1" stop-color="#7B20FF" stop-opacity="0"/></radialGradient>
+  <filter id="blur" x="-60%" y="-250%" width="220%" height="600%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="edgeGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+ </defs>
+ <rect width="452" height="452" rx="46" fill="#030106"/>
+ <path d="M44 332 216 117c13-13 25-16 45-16h88c5 0 7 4 3 8L176 318c-14 14-28 19-51 19H54c-11 0-16-2-10-5Z" fill="#C22BFF" opacity=".52" filter="url(#edgeGlow)"/>
+ <path d="M249 241h61c17 0 29 8 39 23l54 62c8 10 2 11-7 11h-71c-18 0-30-8-42-23l-45-55c-8-10-3-18 11-18Z" fill="#08CFFF" opacity=".4" filter="url(#edgeGlow)"/>
+ <path d="M44 332 216 117c13-13 25-16 45-16h88c5 0 7 4 3 8L176 318c-14 14-28 19-51 19H54c-11 0-16-2-10-5Z" fill="url(#violet)"/>
+ <path d="M249 241h61c17 0 29 8 39 23l54 62c8 10 2 11-7 11h-71c-18 0-30-8-42-23l-45-55c-8-10-3-18 11-18Z" fill="url(#cyan)"/>
+ <ellipse cx="226" cy="382" rx="142" ry="12" fill="url(#glow)" filter="url(#blur)"/>
+ <ellipse cx="226" cy="382" rx="106" ry="4" fill="url(#glow)"/>
 </svg>
