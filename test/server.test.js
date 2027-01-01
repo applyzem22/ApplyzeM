@@ -533,7 +533,9 @@ test("LinkedIn, Indeed and Naukri adapters are selected by exact host and expose
   assert.match(popupSource, /window\.ApplyzeMAdapters\.forHost\(tab\.url\)/);
   assert.match(popupSource, /args:\[profile,adapter\]/);
   assert.match(popupHtml, /platform-adapters\.js/);
-  assert.match(popupSource, /Review every field and submit manually/i);\n  assert.match(popupSource, /CAPTCHA or security check/);\n  assert.match(popupSource, /requiredMissing/);
+  assert.match(popupSource, /Review every field and submit manually/i);
+  assert.match(popupSource, /CAPTCHA or security check/);
+  assert.match(popupSource, /requiredMissing/);
 });
 
 test('multi-role profiles recognise data-entry and inventory families without a false mismatch cap', async () => {
