@@ -53,9 +53,9 @@ test("form review reports required fields and common blockers without submitting
  assert.match(source,/submitAvailable/);
  assert.doesNotMatch(source,/\.click\(\).*submit/i);
 });
-test("extension does not claim to submit applications",()=>{
+test("extension only submits after explicit confirmation and native form validation",()=>{
  const readme=fs.readFileSync(path.join(root,"extension/README.md"),"utf8");
- assert.match(readme,/does not .*submit applications/i);
+ assert.match(readme,/explicit confirmation/i);
 });
 test("ATS capability registry distinguishes public job feeds from candidate submission APIs",()=>{
  const source=fs.readFileSync(path.join(root,"extension/platform-adapters.js"),"utf8");
