@@ -223,7 +223,7 @@ test("Auto-Apply can discover the best live vacancy from the saved resume profil
 });
 
 test("live job cards prepare application details and protect tracker from duplicate submissions", () => {
-  assert.match(html, /function prepareLiveApplication\(id\)/);
+  assert.match(html, /function prepareLiveApplication\(id(?:,navigate=true)?\)/);
   assert.match(html, /onclick="prepareLiveApplication/);
   assert.match(html, /window\.applyzemPreparedLiveJobId/);
   assert.match(html, /User confirmed submission on employer website/);
