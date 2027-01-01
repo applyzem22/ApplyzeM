@@ -76,13 +76,20 @@ function scoreJob(job, role, skills, location) {
   const body = normalizePhrase([job.description, ...(job.tags || [])].join(" "));
   const allText = normalizePhrase([title, body].join(" "));
   const rolePhrase = normalizePhrase(role);
-  const roleWords = rolePhrase.split(" ").filter(word => word.length > 2 && !["and", "the", "for", "with"].includes(word));
-  const alternatives = rolePhrase ? roleTerms(role) : [];
+  const inferredRoles = !rolePhrase ? ROLE_FAMILIES.filter(group => {
+    const skillText = (skills || []).map(canonicalPhrase).join(" ");
+    return (group.key === "data entry" && /data entry|data operations/.test(skillText)) ||
+      (group.key === "mis reporting" && /mis reporting|excel|power bi|google sheets/.test(skillText)) ||
+      (group.key === "inventory" && /inventory management/.test(skillText)) ||
+      (group.key === "excel operations" && /excel|google sheets/.test(skillText));
+  }) : [];
+  const alternatives = rolePhrase ? roleTerms(role) : inferredRoles.flatMap(group => group.terms);
   const titleRoleMatch = alternatives.some(term => (" " + title + " ").includes(" " + normalizePhrase(term) + " "));
   const bodyRoleMatch = alternatives.some(term => (" " + body + " ").includes(" " + normalizePhrase(term) + " "));
   const directTitleMatch = !!rolePhrase && title.includes(rolePhrase);
+  const roleWords = rolePhrase.split(" ").filter(word => word.length > 2 && !["and", "the", "for", "with"].includes(word));
   const tokenOverlap = roleWords.length ? roleWords.filter(word => title.includes(word)).length / roleWords.length : 0;
-  const roleScore = !rolePhrase ? 0.5 : directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.62 : tokenOverlap * 0.65;
+  const roleScore = rolePhrase ? (directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.62 : tokenOverlap * 0.65) : (titleRoleMatch ? 0.88 : bodyRoleMatch ? 0.65 : 0.45);
   const skillPhrases = [...new Set((skills || []).map(canonicalPhrase).filter(Boolean))];
   const matchedSkills = skillPhrases.filter(skill => phraseMatches(allText, skill));
   const missingSkills = skillPhrases.filter(skill => !matchedSkills.includes(skill));
