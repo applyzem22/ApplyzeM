@@ -73,14 +73,19 @@ function phraseMatches(text, phrase) {
   return variants.some(candidate => candidate && (" " + text + " ").includes(" " + candidate + " "));
 }
 function matchingRoleFamilies(role) {
-  const phrase = normalizePhrase(role);
-  if (!phrase) return [];
-  const words = phrase.split(" ").filter(word => word.length > 2);
-  return ROLE_FAMILIES.filter(group => group.terms.some(term => {
+  // Saved profiles can contain more than one target role (for example,
+  // "Data Entry Operator / Stock Manager"). Match each role independently
+  // so one phrase does not dilute the family detection for the others.
+  const phrases = String(role || "").split(/[\/|,&;+]+|\\band\\b/i)
+    .map(value => normalizePhrase(value)).filter(Boolean);
+  if (!phrases.length) return [];
+  const matches = ROLE_FAMILIES.filter(group => group.terms.some(term => phrases.some(phrase => {
     const candidate = normalizePhrase(term);
+    const words = phrase.split(" ").filter(word => word.length > 2);
     return phrase.includes(candidate) || candidate.includes(phrase) ||
       (words.length > 1 && words.filter(word => candidate.includes(word)).length >= Math.ceil(words.length * 0.6));
-  }));
+  })));
+  return matches;
 }
 function roleTerms(role) {
   const phrase = normalizePhrase(role);
@@ -108,7 +113,7 @@ function scoreJob(job, role, skills, location) {
   const roleScore = rolePhrase ? (directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.72 : tokenOverlap * 0.65) : (titleRoleMatch ? 0.88 : bodyRoleMatch ? 0.65 : 0.35);
   const requestedFamilies = rolePhrase ? matchingRoleFamilies(role) : [];
   const jobFamily = ROLE_FAMILIES.find(group => group.terms.some(term => (" " + title + " ").includes(" " + normalizePhrase(term) + " ")));
-  const relatedFamilyKeys = new Set(["data entry", "mis reporting", "excel operations"]);
+  const relatedFamilyKeys = new Set(["data entry", "mis reporting", "inventory", "excel operations"]);
   const familyCompatible = !requestedFamilies.length || !jobFamily ||
     requestedFamilies.some(group => group.key === jobFamily.key ||
       (relatedFamilyKeys.has(group.key) && relatedFamilyKeys.has(jobFamily.key)));
