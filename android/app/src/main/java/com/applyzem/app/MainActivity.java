@@ -105,13 +105,28 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
+            private boolean handleNavigation(Uri uri) {
+                if (uri == null) return true;
+                String scheme = uri.getScheme();
                 String host = uri.getHost();
-                if (host != null && (host.equals("applyze-m.vercel.app") || host.endsWith(".supabase.co"))) return false;
+                boolean webUrl = "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
+                boolean internalHost = host != null && (host.equalsIgnoreCase("applyze-m.vercel.app")
+                    || host.toLowerCase().endsWith(".supabase.co"));
+                if (webUrl && internalHost) return false;
+                if (!webUrl && !"mailto".equalsIgnoreCase(scheme) && !"tel".equalsIgnoreCase(scheme)) return true;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) { }
                 return true;
             }
+
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleNavigation(request.getUrl());
+            }
+
+            // Keep external-link handling working on Android versions that use the legacy callback.
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleNavigation(Uri.parse(url));
+            }
+
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 pageReady = true;
