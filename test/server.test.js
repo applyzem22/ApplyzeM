@@ -671,7 +671,8 @@ test("job discovery work-mode filter supports all, remote, hybrid and onsite ind
   const { __matchesWorkModeForTest } = await import("../netlify/functions/jobs-discover.mjs");
   const remote = { mode: "Remote" };
   const hybrid = { mode: "Hybrid" };
-  const onsite = { mode: "Onsite / check listing" };
+  const onsite = { mode: "On-site" };
+  const unknown = { mode: "Unspecified / check listing" };
   assert.equal(__matchesWorkModeForTest(remote, "all"), true);
   assert.equal(__matchesWorkModeForTest(hybrid, "all"), true);
   assert.equal(__matchesWorkModeForTest(onsite, "all"), true);
@@ -679,6 +680,7 @@ test("job discovery work-mode filter supports all, remote, hybrid and onsite ind
   assert.equal(__matchesWorkModeForTest(hybrid, "remote"), false);
   assert.equal(__matchesWorkModeForTest(hybrid, "hybrid"), true);
   assert.equal(__matchesWorkModeForTest(onsite, "onsite"), true);
+  assert.equal(__matchesWorkModeForTest(unknown, "onsite"), false);
   assert.equal(__matchesWorkModeForTest(remote, "onsite"), false);
 });
 
@@ -691,4 +693,21 @@ test("strict job location filter excludes unrelated countries and supports city-
   assert.equal(__isLocationEligibleForTest({ location: "London, United Kingdom" }, "Jaipur"), false);
   assert.equal(__isLocationEligibleForTest({ location: "Remote" }, "India"), false);
   assert.equal(__isLocationEligibleForTest({ location: "London, United Kingdom" }, "London"), true);
+});
+
+test("job discovery classifies work mode only from explicit source evidence", async () => {
+  const { __normalizeWorkModeForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  assert.equal(__normalizeWorkModeForTest("Remote - US only"), "Remote");
+  assert.equal(__normalizeWorkModeForTest("Hybrid, 2 days in office"), "Hybrid");
+  assert.equal(__normalizeWorkModeForTest("On-site in Jaipur"), "On-site");
+  assert.equal(__normalizeWorkModeForTest("Not specified"), "Unspecified / check listing");
+});
+
+test("job discovery excludes dated listings older than 90 days but keeps unknown dates", async () => {
+  const { __isStaleJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const now = Date.parse("2027-01-02T00:00:00Z");
+  assert.equal(__isStaleJobForTest({ postedAt: "2026-12-20T00:00:00Z" }, now), false);
+  assert.equal(__isStaleJobForTest({ postedAt: "2026-08-01T00:00:00Z" }, now), true);
+  assert.equal(__isStaleJobForTest({ postedAt: null }, now), false);
+  assert.equal(__isStaleJobForTest({ postedAt: "2027-02-01T00:00:00Z" }, now), true);
 });
