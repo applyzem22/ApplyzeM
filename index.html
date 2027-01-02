@@ -326,29 +326,50 @@ $('#openEmployer').addEventListener('click',()=>{const needsWarningConsent=!!(pr
 $('#confirmSubmitted').addEventListener('click',()=>{if(!preparedApplication)return;const id=window.applyzemPreparedLiveJobId||('manual-'+preparedApplication.host+'-'+preparedApplication.title.toLowerCase());const list=saved();const existing=list.find(x=>x.id===id||(x.link===preparedApplication.url&&x.company===preparedApplication.company));if(existing){existing.status='Applied';existing.date=localDateInput();existing.link=preparedApplication.url;existing.notes='User confirmed submission on employer website.';}else list.push({id,title:preparedApplication.title,company:preparedApplication.company,date:localDateInput(),status:'Applied',link:preparedApplication.url,notes:'User confirmed submission on employer website.',source:'prepared'});store(list);renderTracker();renderDashboard();$('#confirmSubmitted').disabled=true;$('#autoDecision').textContent='Submission marked Applied based on your confirmation. ApplyzeM did not submit the form.';const next=nextReviewableAutoQueueIndex(autoQueueIndex);if(next>=0){autoQueueIndex=next;$('#autoFindBestJobStatus').textContent='Confirmed. Next cleared job '+(next+1)+' of '+autoApplyQueue.length+' is ready; tap Open employer application when ready.';prepareLiveApplication(autoApplyQueue[next].id,false);}else{const held=autoApplyQueue.filter(j=>j.risk?.permissionRequired&&!j.userPermissionGranted).length;$('#autoFindBestJobStatus').textContent=held?'Queue paused safely. '+held+' suspicious job(s) remain held for individual review and permission.':'Queue completed. All jobs you confirmed are marked Applied.';}});
 
 
+function canonicalImportedJobUrl(value){
+ try{const u=new URL(value);if(!["https:","http:"].includes(u.protocol)||u.username||u.password)return"";u.hash="";for(const key of [...u.searchParams.keys()])if(key.toLowerCase().startsWith("utm_")||["fbclid","gclid","dclid","msclkid","ref","referrer","source","sourceid","trackingid"].includes(key.toLowerCase()))u.searchParams.delete(key);u.searchParams.sort();u.hostname=u.hostname.toLowerCase().replace(/^www\./,"");u.pathname=u.pathname.replace(/\/+$/,"")||"/";return u.href}catch{return""}
+}
+function readImportedExtensionJobs(){try{const value=JSON.parse(localStorage.getItem("applyzemExtensionImported")||"[]");return Array.isArray(value)?value:[]}catch{return[]}}
+function renderExtensionQueue(){
+ const list=document.getElementById("extensionQueueList");if(!list)return;
+ const items=readImportedExtensionJobs();
+ list.innerHTML=items.length?items.slice(-30).reverse().map(x=>'<article class="job"><div><h4>'+esc(x.title)+'</h4><div class="meta">'+esc(x.company)+' · '+esc(x.platform)+' · '+esc(x.status||"Saved for review")+'</div></div><div class="tracker-actions"><a class="btn secondary small" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Review listing ↗</a><button class="btn small" type="button" data-imported-id="'+esc(x.id)+'" '+(x.trackerId?'disabled':'')+'>'+(x.trackerId?'Added to Saved':'Add to Saved Jobs')+'</button></div></article>').join(""):'<p class="muted">No imported listings yet.</p>';
+ list.querySelectorAll("[data-imported-id]").forEach(button=>button.addEventListener("click",()=>saveImportedExtensionJob(button.getAttribute("data-imported-id"))));
+}
+function saveImportedExtensionJob(id){
+ const items=readImportedExtensionJobs(),item=items.find(x=>x.id===id);if(!item)return;
+ const url=canonicalImportedJobUrl(item.url);if(!url){alert("This imported listing has an invalid URL.");return;}
+ const applications=saved(),existing=applications.find(x=>canonicalImportedJobUrl(x.link||x.url)===url);
+ if(existing){item.trackerId=existing.id;item.status="Already in Saved Jobs";localStorage.setItem("applyzemExtensionImported",JSON.stringify(items));renderExtensionQueue();return;}
+ const trackerId=makeId();
+ applications.push({id:trackerId,title:String(item.title||"Untitled role").slice(0,180),company:String(item.company||"Company not identified").slice(0,180),date:new Date().toLocaleDateString("en-IN"),status:"Saved",link:item.url,notes:"Imported from ApplyzeM browser assistant · "+String(item.platform||"direct").slice(0,40)});
+ store(applications);item.trackerId=trackerId;item.status="Added to Saved Jobs";localStorage.setItem("applyzemExtensionImported",JSON.stringify(items));renderExtensionQueue();renderTracker();renderDashboard();
+ const status=document.getElementById("extensionQueueStatus");if(status)status.textContent="Added "+item.title+" to Saved Jobs. It has not been scored or submitted.";
+}
 const extensionQueueFile=document.getElementById("extensionQueueFile");
 if(extensionQueueFile)extensionQueueFile.addEventListener("change",async event=>{
  const file=event.target.files&&event.target.files[0];if(!file)return;
- const status=document.getElementById("extensionQueueStatus"),list=document.getElementById("extensionQueueList");
+ const status=document.getElementById("extensionQueueStatus");
  try{
   if(file.size>2*1024*1024)throw Error("Queue file must be under 2 MB.");
   const data=JSON.parse(await file.text());
   if(!data||data.app!=="ApplyzeM"||data.schemaVersion!==1||!Array.isArray(data.jobs)||data.jobs.length>500)throw Error("This is not a valid ApplyzeM extension queue export.");
-  const current=(()=>{try{return JSON.parse(localStorage.getItem("applyzemExtensionImported")||"[]")}catch{return[]}})();
-  const seen=new Set(current.map(x=>String(x.url||"").toLowerCase()));
-  let added=0;
+  const current=readImportedExtensionJobs(),seen=new Set(current.map(x=>canonicalImportedJobUrl(x.url)).filter(Boolean));let added=0;
   for(const item of data.jobs){
-   const url=safeJobUrl(item.url);if(!url||seen.has(url.toLowerCase()))continue;
-   current.push({id:String(item.id||makeId()).slice(0,100),title:String(item.title||"Untitled role").slice(0,180),company:String(item.company||"Company not identified").slice(0,180),url,applyUrl:safeJobUrl(item.applyUrl),location:String(item.location||"").slice(0,180),description:String(item.description||"").slice(0,5000),platform:String(item.platform||"direct"),savedAt:String(item.savedAt||""),status:"Saved for review"});
-   seen.add(url.toLowerCase());added++;
+   if(!item||typeof item!=="object")continue;
+   const url=canonicalImportedJobUrl(item.url);if(!url||seen.has(url))continue;
+   const applyUrl=item.applyUrl?canonicalImportedJobUrl(item.applyUrl):"";
+   const id=String(item.id||makeId()).replace(/[^A-Za-z0-9_-]/g,"").slice(0,100)||makeId();
+   current.push({id,title:String(item.title||"Untitled role").slice(0,180),company:String(item.company||"Company not identified").slice(0,180),url,applyUrl,location:String(item.location||"").slice(0,180),description:String(item.description||"").slice(0,5000),platform:String(item.platform||"direct").slice(0,40),savedAt:String(item.savedAt||"").slice(0,80),status:"Saved for review",trackerId:""});
+   seen.add(url);added++;
   }
   localStorage.setItem("applyzemExtensionImported",JSON.stringify(current.slice(-500)));
-  list.innerHTML=current.length?current.slice(-30).reverse().map(x=>'<article class="job"><div><h4>'+esc(x.title)+'</h4><div class="meta">'+esc(x.company)+' · '+esc(x.platform)+' · Saved for review</div></div><a class="btn secondary small" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Review listing ↗</a></article>').join(""):'<p class="muted">No imported listings yet.</p>';
-  status.textContent=added+" new listing(s) imported. "+(current.length-added)+" already saved or previously imported. Nothing was submitted.";
- }catch(error){status.textContent="Import failed: "+error.message;}
+  renderExtensionQueue();
+  status.textContent=added+" new listing(s) imported. "+(current.length-added)+" already imported. Add individual listings to Saved Jobs after review. Nothing was submitted.";
+ }catch(error){status.textContent="Import failed: "+(error.message||"invalid file");}
  finally{event.target.value="";}
 });
-(()=>{try{const items=JSON.parse(localStorage.getItem("applyzemExtensionImported")||"[]");const list=document.getElementById("extensionQueueList");if(list&&items.length)list.innerHTML=items.slice(-30).reverse().map(x=>'<article class="job"><div><h4>'+esc(x.title)+'</h4><div class="meta">'+esc(x.company)+' · '+esc(x.platform)+' · Saved for review</div></div><a class="btn secondary small" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Review listing ↗</a></article>').join("");}catch{}})();
+renderExtensionQueue();
 </script>
 <script>
 (()=>{const splash=document.getElementById('startupSplash');if(!splash)return;const finish=()=>splash.classList.add('done');window.addEventListener('load',()=>setTimeout(finish,1700),{once:true});setTimeout(finish,4200);})();
