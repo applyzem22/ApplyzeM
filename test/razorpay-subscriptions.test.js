@@ -164,3 +164,23 @@ test("stale activation webhook is acknowledged when authoritative subscription i
     assert.equal(result.reason,"subscription_not_active");
   } finally { global.fetch=prior; restore(); }
 });
+
+
+test("transient non-active subscription state remains retryable", async () => {
+  const restore=setupEnv(), prior=global.fetch; const raw=JSON.stringify({
+    event:"subscription.activated",payload:{subscription:{entity:{id:"sub-1"}}}
+  });
+  global.fetch=async url => {
+    assert.ok(String(url).endsWith("/v1/subscriptions/sub-1"));
+    return new Response(JSON.stringify({
+      id:"sub-1",plan_id:"plan-premium",status:"created"
+    }));
+  };
+  try {
+    const {default:handler}=await import("../netlify/functions/razorpay-webhook.mjs");
+    const response=await handler(new Request("https://example.test/api/razorpay-webhook",{
+      method:"POST",headers:{"x-razorpay-signature":hmac("webhook-secret",raw),"x-razorpay-event-id":"evt-transient"},body:raw
+    }));
+    assert.equal(response.status,503);
+  } finally { global.fetch=prior; restore(); }
+});
