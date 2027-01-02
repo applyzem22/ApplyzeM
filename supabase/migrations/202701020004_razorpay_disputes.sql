@@ -24,6 +24,48 @@ alter table public.subscription_payment_disputes enable row level security;
 revoke all on table public.subscription_payment_disputes from anon, authenticated;
 grant select, insert, update, delete on table public.subscription_payment_disputes to service_role;
 
+-- Prevent a later/out-of-order subscription event from restoring capacity while
+-- a chargeback is unresolved or has been lost.
+create or replace function public.enforce_razorpay_dispute_entitlement_hold()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if new.provider = 'razorpay'
+     and new.provider_subscription_id is not null
+     and new.status = 'active' then
+    if exists (
+      select 1 from public.subscription_payment_disputes d
+      where d.provider = 'razorpay'
+        and d.provider_subscription_id = new.provider_subscription_id
+        and d.status = 'lost'
+    ) then
+      new.status := 'cancelled';
+      new.dispute_hold := false;
+    elsif exists (
+      select 1 from public.subscription_payment_disputes d
+      where d.provider = 'razorpay'
+        and d.provider_subscription_id = new.provider_subscription_id
+        and d.status in ('open','under_review','action_required','closed')
+    ) then
+      new.status := 'pending';
+      new.dispute_hold := true;
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function public.enforce_razorpay_dispute_entitlement_hold() from public, anon, authenticated;
+grant execute on function public.enforce_razorpay_dispute_entitlement_hold() to service_role;
+drop trigger if exists enforce_razorpay_dispute_entitlement_hold on public.user_subscriptions;
+create trigger enforce_razorpay_dispute_entitlement_hold
+  before insert or update of status, provider_subscription_id
+  on public.user_subscriptions
+  for each row execute function public.enforce_razorpay_dispute_entitlement_hold();
+
 create or replace function public.process_razorpay_dispute_event(
   p_event_id text,
   p_dispute_id text,
