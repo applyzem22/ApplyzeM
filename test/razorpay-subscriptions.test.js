@@ -1,7 +1,7 @@
 "use strict";
-import test from "node:test";
-import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
 
 const envKeys = [
   "SUPABASE_URL","SUPABASE_ANON_KEY","SUPABASE_SERVICE_ROLE_KEY",
