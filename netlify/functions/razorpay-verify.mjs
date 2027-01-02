@@ -25,6 +25,9 @@ export default async function handler(request) {
     if (!lookup.ok) return json(503, { error: "Could not verify the subscription account link." });
     const rows = await lookup.json();
     if (!Array.isArray(rows) || !rows.length) return json(403, { error: "This subscription does not belong to the signed-in account." });
+    if (!["created", "checkout_verified"].includes(rows[0].status)) {
+      return json(409, { error: "This checkout is no longer awaiting payment verification. Refresh your subscription status." });
+    }
 
     const expected = hmacHex(cfg.razorpayKeySecret, paymentId + "|" + subscriptionId);
     if (!safeEqualHex(expected, signature)) return json(401, { error: "Razorpay payment signature is invalid." });
