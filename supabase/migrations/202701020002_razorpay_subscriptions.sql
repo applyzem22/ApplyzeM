@@ -78,7 +78,7 @@ begin
       provider_payment_id = coalesce(excluded.provider_payment_id, public.user_subscriptions.provider_payment_id),
       current_period_start = excluded.current_period_start,
       current_period_end = excluded.current_period_end,
-      cancel_at_period_end = false, updated_at = now();
+      cancel_at_period_end = public.user_subscriptions.cancel_at_period_end, updated_at = now();
     update public.subscription_checkout_sessions
       set status = 'active', updated_at = now()
       where id = v_session.id;
