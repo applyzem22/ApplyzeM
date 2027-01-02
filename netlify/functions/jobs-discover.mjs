@@ -230,8 +230,26 @@ export default async function handler(request) {
     const { jobs, sources } = await getJobs();
     if (!jobs.length && !sources.length) return new Response(JSON.stringify({ live: false, jobs: [], sources: [], error: "Public job sources are temporarily unavailable." }), { status: 502, headers: { "Content-Type": "application/json" } });
     if (!jobs.length) return new Response(JSON.stringify({ live: true, jobs: [], sources, count: 0, message: "The connected public feeds returned no current listings." }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-    const ranked = jobs.filter(job => matchesWorkMode(job, workMode)).map(job => scoreJob(job, role, skills, location)).sort((a, b) => b.matchScore - a.matchScore);
-    return new Response(JSON.stringify({ live: true, jobs: ranked, sources, count: ranked.length, profileUsed: { role, skillsCount: skills.length, location, workMode } }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+    const modeFiltered = jobs.filter(job => matchesWorkMode(job, workMode));
+    const scored = modeFiltered.map(job => scoreJob(job, role, skills, location));
+    // When a location is selected, only return listings that explicitly state
+    // that location or worldwide eligibility. Remote roles with no country
+    // restriction remain unknown and must not be presented as location matches.
+    const locationFiltered = location
+      ? scored.filter(job => /requested location stated|worldwide eligibility stated/i.test(job.locationEligibility || ""))
+      : scored;
+    const ranked = locationFiltered.sort((a, b) => b.matchScore - a.matchScore);
+    return new Response(JSON.stringify({
+      live: true, jobs: ranked, sources, count: ranked.length,
+      totalBeforeFilters: jobs.length,
+      modeMatched: modeFiltered.length,
+      locationMatched: ranked.length,
+      filters: { location, workMode },
+      message: location && !ranked.length
+        ? "No listings explicitly confirm eligibility for this location in the connected feeds. Try a nearby region, another work mode, or worldwide search."
+        : "",
+      profileUsed: { role, skillsCount: skills.length, location, workMode }
+    }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   } catch {
     return new Response(JSON.stringify({ live: false, error: "Automatic discovery could not reach public job sources. Please retry later." }), { status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" } });
   }
