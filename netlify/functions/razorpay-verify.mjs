@@ -29,9 +29,10 @@ export default async function handler(request) {
     const expected = hmacHex(cfg.razorpayKeySecret, paymentId + "|" + subscriptionId);
     if (!safeEqualHex(expected, signature)) return json(401, { error: "Razorpay payment signature is invalid." });
 
-    await supabaseRequest(cfg,
+    const updated = await supabaseRequest(cfg,
       "/rest/v1/subscription_checkout_sessions?id=eq." + encodeURIComponent(rows[0].id) + "&status=eq.created",
       { method: "PATCH", body: JSON.stringify({ status: "checkout_verified", checkout_verified_at: new Date().toISOString(), updated_at: new Date().toISOString() }) });
+    if (!updated.ok) return json(503, { error: "Payment response was verified, but its checkout record could not be updated. Paid access remains locked." });
     return json(200, {
       verified: true,
       activationPending: true,
