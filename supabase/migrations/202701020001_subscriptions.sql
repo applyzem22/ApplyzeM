@@ -18,7 +18,11 @@ create table if not exists public.user_subscriptions (
   cancel_at_period_end boolean not null default false,
   updated_at timestamptz not null default now(),
   constraint paid_plan_requires_provider check (
-    plan = 'free' or provider is not null
+    plan = 'free' or (
+      provider is not null
+      and current_period_start is not null
+      and current_period_end is not null
+    )
   ),
   constraint period_is_ordered check (
     current_period_start is null or current_period_end is null
