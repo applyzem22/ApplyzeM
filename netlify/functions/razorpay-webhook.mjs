@@ -67,7 +67,7 @@ export default async function handler(request) {
     const result = await rpc.json();
     const row = Array.isArray(result) ? result[0] : result;
     if (!row?.processed) {
-      if (row?.reason === "unknown_subscription") return json(200, { received: true, ignored: true });
+      if (row?.reason === "unknown_subscription") return json(503, { error: "Subscription account link is not available yet. Razorpay should retry this event." });
       return json(503, { error: "Subscription event was not processed." });
     }
     return json(200, { received: true, duplicate: Boolean(row.duplicate), status: row.reason });
