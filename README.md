@@ -36,6 +36,14 @@ Run `supabase/migrations/202612310001_initial.sql` in the Supabase SQL Editor. I
 
 The app-config response only confirms whether environment variables are present; it does not prove that Supabase Auth, database access or cloud sync is reachable. Test sign-up, email confirmation (if enabled), sign-in, sync, sign-out and sign-in again after configuration.
 
+## Subscriptions and payments
+
+The pricing page currently describes Free (1 eligible Auto-Apply opportunity/day), Premium (₹149/month; 3/day) and Gold Premium (₹299/month; eligible jobs subject to fair use). Paid checkout is not active. A plan button must never unlock paid capacity based only on a browser/local-storage value or a client-supplied payment screenshot/reference.
+
+The subscription schema foundation is in `supabase/migrations/202701020001_subscriptions.sql`. It stores one current entitlement per authenticated user, keeps payment-event IDs for idempotent webhook processing, and allows authenticated clients to read only their own subscription. Client-side insert/update/delete is revoked; trusted server-side payment verification must use a server-only Supabase service-role credential.
+
+A payment provider has not yet been configured. Before enabling checkout, select and configure a provider, add server-only credentials, implement signed webhook verification and idempotent activation/cancellation/refund handling, enforce quotas on the server using authenticated user identity, and test successful, failed, duplicate, delayed and refunded payments. Until those steps are complete, paid plans must remain locked and the UI must say checkout is unavailable.
+
 ## Job alerts
 
 Browser notifications and checks while the site is open are distinct from background delivery. Email and WhatsApp delivery are **not live** until Vercel-compatible server endpoints, durable subscription storage, scheduled execution, provider credentials and consent/verification flows are implemented and tested. A legacy hosting-specific branch must not be merged or deployed as-is.
