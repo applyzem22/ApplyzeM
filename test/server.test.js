@@ -409,11 +409,12 @@ test("Auto-Apply prefills editable contact, education, experience and skills fro
   assert.match(html, /education:\$\('#autoEducation'\)\.value/);
 });
 
-test("cloud sync preserves local workspace data and merges it with cloud data", () => {
+test("cloud sync preserves each account's workspace data and merges it with cloud data", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
-  for (const phrase of ["function mergeApplications(cloudRows, localRows)", "const mergedProfile =", "const mergedApplications =", "if (syncInFlight) return syncInFlight", "Device and cloud data were safely combined"]) {
+  for (const phrase of ["function mergeApplications(cloudRows, localRows)", "const mergedProfile =", "const mergedApplications =", "syncInFlight.has(userId)", "mergeApplications(data.applications, localApplications)"]) {
     assert.ok(source.includes(phrase), "missing cloud safety behavior: " + phrase);
   }
+  assert.match(source, /This account's device and cloud data were combined/);
 });
 
 test("automatic discovery exposes score breakdown and distinguishes empty feeds from outages", () => { const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8"); const page = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"); assert.ok(source.includes("matchBreakdown: { role:")); assert.ok(source.includes("missingSkills")); assert.ok(source.includes("if (!jobs.length && !sources.length)")); assert.ok(page.includes("j.matchBreakdown.role")); });
