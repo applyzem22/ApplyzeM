@@ -91,6 +91,8 @@
       panel.textContent = result.disputeHold
         ? "Payment dispute under review. Paid Auto-Apply capacity is paused until the case is resolved."
         : "Current plan: " + (names[result.plan] || "Free") + " · " + usage + period + cancellation;
+      const cancelButton = byId("cancelSubscription");
+      if (cancelButton) cancelButton.hidden = result.plan === "free" || result.cancelAtPeriodEnd || result.disputeHold;
     } catch (error) {
       panel.textContent = "Could not load plan status: " + (error?.message || "Please try again.");
     }
@@ -212,6 +214,31 @@
       syncUp().catch(e => status("Sync failed: " + e.message));
     });
     byId("refreshSubscriptionStatus")?.addEventListener("click", () => refreshSubscriptionStatus());
+    byId("cancelSubscription")?.addEventListener("click", async () => {
+      if (!user || !client) return status("Sign in to manage your subscription.");
+      if (!window.confirm("Schedule cancellation at the end of your current billing period? Your paid access remains active until that date.")) return;
+      const button = byId("cancelSubscription");
+      if (button) button.disabled = true;
+      const panel = byId("subscriptionStatus");
+      if (panel) panel.textContent = "Scheduling cancellation securely with Razorpay…";
+      try {
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        const token = data.session?.access_token;
+        if (!token) throw new Error("Your session has expired. Sign in again.");
+        const response = await fetch("/api/razorpay-cancel-subscription", {
+          method: "POST", headers: { Authorization: "Bearer " + token }, cache: "no-store"
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.cancelled) throw new Error(result.error || "Cancellation could not be scheduled.");
+        if (panel) panel.textContent = "Cancellation scheduled. Your paid plan remains active until the current billing period ends.";
+        await refreshSubscriptionStatus();
+      } catch (error) {
+        if (panel) panel.textContent = "Could not schedule cancellation: " + (error?.message || "Please try again.");
+      } finally {
+        if (button) button.disabled = false;
+      }
+    });
     document.addEventListener("applyzem:local-change", queueSync);
     init();
   });
