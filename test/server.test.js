@@ -202,12 +202,55 @@ test("mobile navigation keeps core tasks visible and secondary tools in More", (
   assert.match(html, /aria-expanded/);
 });
 
-test("signed-in account panel hides login credentials and sign-in controls", () => {
+test("signed-in workspace storage is namespaced by Supabase user ID", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  const match = source.match(/function workspaceStorageKey\(key\) \{[\s\S]*?\n  \}/);
+  assert.ok(match, "workspace storage namespace helper must exist");
+  const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
+  const accountA = vm.runInNewContext(match[0] + "; workspaceStorageKey('applyzemApplications');", { activeStorageUserId: "user-a", keys });
+  const accountB = vm.runInNewContext(match[0] + "; workspaceStorageKey('applyzemApplications');", { activeStorageUserId: "user-b", keys });
+  const anonymous = vm.runInNewContext(match[0] + "; workspaceStorageKey('applyzemApplications');", { activeStorageUserId: null, keys });
+  assert.equal(accountA, "applyzem:user:user-a:applyzemApplications");
+  assert.equal(accountB, "applyzem:user:user-b:applyzemApplications");
+  assert.notEqual(accountA, accountB, "two accounts must never share the same browser storage key");
+  assert.equal(anonymous, "applyzemApplications", "signed-out local workspace remains separate");
+});
+
+test("account switching never clears or overwrites another account's saved jobs", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /function scopeLocalWorkspace\(nextUserId\)/);
+  assert.match(source, /activeStorageUserId = String\(nextUserId \|\| ""\)\.trim\(\) \|\| null/);
+  assert.match(source, /const mergedApplications = mergeApplications\(data\.applications, localApplications\)/);
+  assert.doesNotMatch(source, /clearApplications/);
+  assert.doesNotMatch(source, /applyzemWorkspaceOwner/);
+  assert.match(source, /applyzem:user:/);
+});
+
+test("late cloud responses from a previous account cannot write into the active account", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /if \(user\?\.id !== userId\) return/);
+  assert.match(source, /syncInFlight\.has\(userId\)/);
+  assert.match(source, /syncInFlight\.delete\(userId\)/);
+});
+
+test("signed-in account panel hides login credentials and exposes recovery only when signed out", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   assert.match(html, /id="cloudEmailField"/);
   assert.match(html, /id="cloudPasswordField"/);
-  assert.match(source, /cloudEmailField", "cloudPasswordField", "cloudPasswordHelp/);
-  assert.match(source, /classList\.toggle\("hidden", !!value\)/);
+  assert.match(html, /id="cloudRecover"/);
+  assert.match(html, /id="cloudUpdatePassword"/);
+  assert.match(source, /cloudSignIn", "cloudSignUp", "cloudRecover"/);
+  assert.match(source, /cloudUpdatePassword/);
+  assert.match(source, /recovering = signedIn && passwordRecoveryMode/);
+});
+
+test("Supabase password recovery supports email reset and authenticated password update", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /resetPasswordForEmail\(email/);
+  assert.match(source, /event === "PASSWORD_RECOVERY"/);
+  assert.match(source, /updateUser\(\{ password \}\)/);
+  assert.match(source, /password\.length < 8/);
+  assert.match(source, /type=recovery/);
 });
 
 test("public resume review is local-first and cloud account controls remain available", () => {
@@ -218,6 +261,8 @@ test("public resume review is local-first and cloud account controls remain avai
   assert.equal(html.includes("/api/ai-resume-analysis"), false);
   assert.match(html, /id="cloudSignUp"/);
   assert.match(html, /id="cloudSignIn"/);
+  assert.match(html, /id="cloudRecover"/);
+  assert.match(html, /id="cloudUpdatePassword"/);
   assert.match(html, /id="cloudSyncNow"/);
   assert.match(html, /cloud-auth\.js/);
 });
@@ -378,11 +423,12 @@ test("Auto-Apply prefills editable contact, education, experience and skills fro
   assert.match(html, /education:\$\('#autoEducation'\)\.value/);
 });
 
-test("cloud sync preserves local workspace data and merges it with cloud data", () => {
+test("cloud sync preserves each account's workspace data and merges it with cloud data", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
-  for (const phrase of ["function mergeApplications(cloudRows, localRows)", "const mergedProfile =", "const mergedApplications =", "if (syncInFlight) return syncInFlight", "Device and cloud data were safely combined"]) {
+  for (const phrase of ["function mergeApplications(cloudRows, localRows)", "const mergedProfile =", "const mergedApplications =", "syncInFlight.has(userId)", "mergeApplications(data.applications, localApplications)"]) {
     assert.ok(source.includes(phrase), "missing cloud safety behavior: " + phrase);
   }
+  assert.match(source, /This account's device and cloud data were combined/);
 });
 
 test("automatic discovery exposes score breakdown and distinguishes empty feeds from outages", () => { const source = fs.readFileSync(path.join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8"); const page = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8"); assert.ok(source.includes("matchBreakdown: { role:")); assert.ok(source.includes("missingSkills")); assert.ok(source.includes("if (!jobs.length && !sources.length)")); assert.ok(page.includes("j.matchBreakdown.role")); });
