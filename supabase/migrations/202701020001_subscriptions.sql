@@ -54,3 +54,75 @@ revoke all on table public.subscription_payment_events from anon, authenticated;
 -- Explicitly grant trusted backend role access; never expose its key in the browser.
 grant select, insert, update, delete on table public.user_subscriptions to service_role;
 grant select, insert, update, delete on table public.subscription_payment_events to service_role;
+
+
+-- Daily Auto-Apply usage is counted per authenticated account, never per browser.
+create table if not exists public.subscription_daily_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  usage_date date not null default (now() at time zone 'UTC')::date,
+  jobs_used integer not null default 0 check (jobs_used >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, usage_date)
+);
+alter table public.subscription_daily_usage enable row level security;
+revoke all on table public.subscription_daily_usage from anon, authenticated;
+grant select, insert, update, delete on table public.subscription_daily_usage to service_role;
+
+-- Atomically reserve one application slot. Call only from trusted server code
+-- after validating the user's Supabase access token. Repeated calls each reserve
+-- one job; clients must call once per job they are actually preparing.
+create or replace function public.consume_auto_apply_quota(p_user_id uuid)
+returns table (allowed boolean, plan text, jobs_used integer, daily_limit integer, reason text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_plan text := 'free';
+  v_status text := 'active';
+  v_limit integer := 1;
+  v_used integer := 0;
+  v_today date := (now() at time zone 'UTC')::date;
+begin
+  if p_user_id is null then
+    return query select false, 'free'::text, 0, 1, 'unauthenticated'::text;
+    return;
+  end if;
+
+  select s.plan, s.status into v_plan, v_status
+    from public.user_subscriptions s
+    where s.user_id = p_user_id
+      and (s.current_period_end is null or s.current_period_end > now())
+    limit 1;
+
+  if not found or v_status <> 'active' then
+    v_plan := 'free';
+  end if;
+
+  v_limit := case v_plan when 'premium' then 3 when 'full' then 2147483647 else 1 end;
+
+  insert into public.subscription_daily_usage(user_id, usage_date, jobs_used)
+    values (p_user_id, v_today, 0)
+    on conflict (user_id, usage_date) do nothing;
+
+  select u.jobs_used into v_used
+    from public.subscription_daily_usage u
+    where u.user_id = p_user_id and u.usage_date = v_today
+    for update;
+
+  if v_used >= v_limit then
+    return query select false, v_plan, v_used, v_limit, 'daily_limit_reached'::text;
+    return;
+  end if;
+
+  update public.subscription_daily_usage
+    set jobs_used = jobs_used + 1, updated_at = now()
+    where user_id = p_user_id and usage_date = v_today
+    returning subscription_daily_usage.jobs_used into v_used;
+
+  return query select true, v_plan, v_used, v_limit, 'reserved'::text;
+end;
+$$;
+
+revoke all on function public.consume_auto_apply_quota(uuid) from public, anon, authenticated;
+grant execute on function public.consume_auto_apply_quota(uuid) to service_role;
