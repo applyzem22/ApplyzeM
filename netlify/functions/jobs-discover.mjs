@@ -239,7 +239,7 @@ function scoreJob(job, role, skills, location) {
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
-export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest, normalizeArbeitnow as __normalizeArbeitnowForTest, normalizeWorkMode as __normalizeWorkModeForTest, isStaleJob as __isStaleJobForTest };
+export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest, normalizeArbeitnow as __normalizeArbeitnowForTest, normalizeJobicy as __normalizeJobicyForTest, normalizeWorkMode as __normalizeWorkModeForTest, isStaleJob as __isStaleJobForTest };
 
 function matchesWorkMode(job, requestedMode) {
   const wanted = String(requestedMode || "all").toLowerCase();
