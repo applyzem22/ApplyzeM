@@ -8,6 +8,7 @@ const root = path.join(__dirname, "..", "supabase", "migrations");
 const entitlement = fs.readFileSync(path.join(root, "202701020001_subscriptions.sql"), "utf8");
 const webhook = fs.readFileSync(path.join(root, "202701020002_razorpay_subscriptions.sql"), "utf8");
 const refunds = fs.readFileSync(path.join(root, "202701020003_razorpay_refunds.sql"), "utf8");
+const disputes = fs.readFileSync(path.join(root, "202701020004_razorpay_disputes.sql"), "utf8");
 
 test("subscription tables deny client writes and expose only own entitlement reads", () => {
   assert.match(entitlement, /alter table public\.user_subscriptions enable row level security/i);
@@ -43,4 +44,16 @@ test("full refund revokes only the matching Razorpay subscription entitlement", 
   assert.match(refunds, /partial_refund_recorded/i);
   assert.match(refunds, /on conflict \(provider, provider_event_id\) do nothing/i);
   assert.match(refunds, /grant execute on function public\.process_razorpay_refund_event[^;]+to service_role/i);
+});
+
+ 
+test("disputes are recorded idempotently and hold paid capacity until resolved", () => {
+  assert.match(disputes, /subscription_payment_disputes enable row level security/i);
+  assert.match(disputes, /revoke all on table public\.subscription_payment_disputes from anon, authenticated/i);
+  assert.match(disputes, /grant execute on function public\.process_razorpay_dispute_event[^;]+to service_role/i);
+  assert.match(disputes, /on conflict \(provider, provider_event_id\) do nothing/i);
+  assert.match(disputes, /dispute_hold = case when status = 'active' then true/i);
+  assert.match(disputes, /p_subscription_status = 'active'/i);
+  assert.match(disputes, /status = 'pending'/i);
+  assert.match(disputes, /p_status = 'lost'/i);
 });
