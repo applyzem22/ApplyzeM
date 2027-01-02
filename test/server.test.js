@@ -483,12 +483,11 @@ test('empty Auto-Apply queue disables its batch queue button', () => {
   assert.match(html, /No eligible jobs found/);
 });
 
-test('resume score is independent of target-role wording across devices', () => {
+test('resume score uses the same deterministic role-aware calculation across devices', () => {
   const match = html.match(/function analyseText\(text,role\)\{[\s\S]*?\n\}/);
   assert.ok(match);
-  assert.match(match[0], /targetRole:6/);
-  assert.doesNotMatch(match[0], /targetRole:roleWords/);
-  assert.match(html, /RESUME_ANALYSIS_VERSION='2\.2\.0'/);
+  assert.match(match[0], /targetRole:roleFit===null\?3:Math\.round\(roleFit\*6\/100\)/);
+  assert.match(html, /RESUME_ANALYSIS_VERSION='2\.3\.0'/);
 });
 
 test('Auto-Apply keeps manually saved applicant name and improves flattened PDF name extraction', () => {
