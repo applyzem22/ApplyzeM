@@ -4,7 +4,7 @@ body{width:360px;margin:0;padding:16px;background:#0b0d18;color:#eeeaf8;font:14p
 </style></head><body>
 <h2>Applyze<span style="color:#a78bfa">M</span> Assistant</h2><p>Save listings and prepare supported application fields. Everything stays local in this extension.</p>
 <button id="save">Save current job</button>
-<button class="secondary" id="exportQueue">Export queue for ApplyzeM</button><button class="secondary" id="openQueue">Open ApplyzeM</button>
+<button class="secondary" id="openNext">Open next queued job for review</button><button class="secondary" id="exportQueue">Export queue for ApplyzeM</button><button class="secondary" id="openQueue">Open ApplyzeM</button>
 <div id="status" class="status" role="status"></div>
 <div class="panel"><h3>Verified applicant profile</h3><p>Enter and check these details yourself. They are stored locally and used only when you click Prepare form.</p>
 <label class="field"><span>Full name</span><input id="profileName" autocomplete="name" maxlength="120"></label>
@@ -18,4 +18,4 @@ body{width:360px;margin:0;padding:16px;background:#0b0d18;color:#eeeaf8;font:14p
 </div>
 <h3>Saved jobs</h3><div id="queue"></div>
 <p class="warning">Never enter passwords, OTPs or sensitive identity numbers here. ApplyzeM only submits after your separate confirmation; it never bypasses login, CAPTCHA or security checks.</p>
-<script src="platform-adapters.js"></script><script src="popup.js"></script></body></html>
+<script src="platform-adapters.js"></script><script src="bridge-client.js"></script><script src="popup.js"></script></body></html>
