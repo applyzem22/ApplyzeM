@@ -49,6 +49,7 @@ test("full refund revokes only the matching Razorpay subscription entitlement", 
  
 test("disputes are recorded idempotently and hold paid capacity until resolved", () => {
   assert.match(disputes, /subscription_payment_disputes enable row level security/i);
+  assert.match(disputes, /subscription_checkout_one_open_per_user/i);
   assert.match(disputes, /revoke all on table public\.subscription_payment_disputes from anon, authenticated/i);
   assert.match(disputes, /grant execute on function public\.process_razorpay_dispute_event[^;]+to service_role/i);
   assert.match(disputes, /on conflict \(provider, provider_event_id\) do nothing/i);
