@@ -2,31 +2,29 @@
   "use strict";
   const byId = id => document.getElementById(id);
   const status = message => { const el = byId("cloudStatus"); if (el) el.textContent = message; };
-  let client = null, user = null, applyingCloud = false, syncInFlight = null;
+  let client = null, user = null, applyingCloud = false, syncInFlight = new Map();
+  let activeStorageUserId = null;
   const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
-  // Keep browser-local workspace data isolated when a different account signs in.
-  // The first account may claim existing anonymous local data; later account switches
-  // clear the previous account's local workspace before any cloud merge or upload.
+  // Namespace workspace data by authenticated user. Never merge anonymous or
+  // another account's browser data into the currently signed-in account.
+  function workspaceStorageKey(key) {
+    return activeStorageUserId && Object.values(keys).includes(String(key))
+      ? "applyzem:user:" + activeStorageUserId + ":" + key
+      : key;
+  }
   function scopeLocalWorkspace(nextUserId) {
-    const ownerKey = "applyzemWorkspaceOwner";
-    const nextOwner = String(nextUserId || "").trim();
-    if (!nextOwner) return false;
-    const previousOwner = localStorage.getItem(ownerKey);
-    const switched = Boolean(previousOwner && previousOwner !== nextOwner);
-    if (switched) {
-      for (const key of Object.values(keys)) localStorage.removeItem(key);
-    }
-    localStorage.setItem(ownerKey, nextOwner);
-    return switched;
+    activeStorageUserId = String(nextUserId || "").trim() || null;
+    return false;
   }
   function read(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; } }
-  function workspace() { return { user_id: user.id, profile: read(keys.profile, {}), applications: read(keys.applications, []), job_alert: read(keys.alert, null), updated_at: new Date().toISOString() }; }
+  function workspace(owner = user) { return { user_id: owner.id, profile: read(keys.profile, {}), applications: read(keys.applications, []), job_alert: read(keys.alert, null), updated_at: new Date().toISOString() }; }
   async function syncUp() {
-    if (!client || !user) throw new Error("Sign in to enable cloud sync.");
-    const row = workspace();
+    const syncUser = user;
+    if (!client || !syncUser) throw new Error("Sign in to enable cloud sync.");
+    const row = workspace(syncUser);
     const { error } = await client.from("user_workspace").upsert(row, { onConflict: "user_id" });
     if (error) throw error;
-    status("Cloud backup updated just now. Resume files and resume text are not uploaded.");
+    if (user?.id === syncUser.id) status("Cloud backup updated just now. Resume files and resume text are not uploaded.");
   }
   function mergeApplications(cloudRows, localRows) {
     const merged = new Map();
@@ -38,24 +36,23 @@
     }
     return [...merged.values()].slice(-5000);
   }
-  async function syncDown(options = {}) {
-    if (!client || !user) return;
-    if (syncInFlight) return syncInFlight;
-    syncInFlight = (async () => {
-      const { data, error } = await client.from("user_workspace").select("profile,applications,job_alert").eq("user_id", user.id).maybeSingle();
+  async function syncDown() {
+    const syncUser = user;
+    if (!client || !syncUser) return;
+    const userId = syncUser.id;
+    if (syncInFlight.has(userId)) return syncInFlight.get(userId);
+    const task = (async () => {
+      const { data, error } = await client.from("user_workspace").select("profile,applications,job_alert").eq("user_id", userId).maybeSingle();
       if (error) throw error;
+      // Ignore a late response from a session that has already changed.
+      if (user?.id !== userId) return;
       if (!data) { await syncUp(); return; }
       const localProfile = read(keys.profile, {});
       const localApplications = read(keys.applications, []);
       const localAlert = read(keys.alert, null);
       const nonEmptyLocalProfile = Object.fromEntries(Object.entries(localProfile || {}).filter(([, value]) => typeof value !== "string" || value.trim() !== ""));
       const mergedProfile = { ...(data.profile || {}), ...nonEmptyLocalProfile };
-      // A switched account may have a contaminated cloud application list from
-      // an earlier account-switch bug. The user confirmed this account has no
-      // original saved jobs, so replace its list rather than merging old records.
-      const mergedApplications = options.clearApplications
-        ? []
-        : mergeApplications(data.applications, localApplications);
+      const mergedApplications = mergeApplications(data.applications, localApplications);
       const mergedAlert = localAlert || data.job_alert || null;
       applyingCloud = true;
       try {
@@ -68,14 +65,15 @@
         if (typeof window.renderDashboard === "function") window.renderDashboard();
         if (typeof window.renderSavedAlert === "function") window.renderSavedAlert();
       } finally { applyingCloud = false; }
+      if (user?.id !== userId) return;
       await syncUp();
-      status(options.clearApplications
-        ? "Account switched safely. Previous account's saved jobs were cleared from this account and its cloud workspace."
-        : "Cloud sync complete. Device and cloud data were safely combined; resume files and text stay on this device.");
+      if (user?.id === userId) status("Cloud sync complete. This account's device and cloud data were combined; resume files and text stay on this device.");
     })();
-    try { await syncInFlight; } finally { syncInFlight = null; }
+    syncInFlight.set(userId, task);
+    try { await task; } finally { if (syncInFlight.get(userId) === task) syncInFlight.delete(userId); }
   }
   function setSignedIn(value) {
+    activeStorageUserId = user?.id || null;
     const signed = byId("cloudSignedIn"), out = byId("cloudSignOut");
     if (signed) { signed.textContent = value ? "Signed in as " + value : "Not signed in"; signed.classList.toggle("signed-in", !!value); }
     const badge = byId("workspaceAccountBadge");
@@ -125,22 +123,24 @@
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
       user = data.session?.user || null;
-      const accountSwitched = user ? scopeLocalWorkspace(user.id) : false;
+      if (user) scopeLocalWorkspace(user.id);
       setSignedIn(user?.email || "");
-      if (user) await syncDown({ clearApplications: accountSwitched });
+      if (user) await syncDown();
       client.auth.onAuthStateChange((_event, session) => {
         user = session?.user || null;
-        const switched = user ? scopeLocalWorkspace(user.id) : false;
+        if (user) scopeLocalWorkspace(user.id);
         setSignedIn(user?.email || "");
-        if (user) syncDown({ clearApplications: switched }).catch(e => status("Cloud sync failed: " + e.message));
-        else status("Signed out. Local browser data remains on this device.");
+        if (user) syncDown().catch(e => status("Cloud sync failed: " + e.message));
+        else status("Signed out. Each account's cloud workspace remains separate; anonymous local data remains on this device.");
       });
     } catch (error) {
       const message = error?.message || "Unknown initialization error.";
       status("Cloud setup failed during " + initStage + ": " + message + " Your local profile and tracker remain available on this device.");
     }
   }
+  const originalGetItem = Storage.prototype.getItem;
   const originalSetItem = Storage.prototype.setItem;
+  const originalRemoveItem = Storage.prototype.removeItem;
   let syncTimer = null, syncQueue = Promise.resolve();
   function queueSync() {
     if (!user || applyingCloud) return;
@@ -149,9 +149,16 @@
       syncQueue = syncQueue.then(() => user ? syncUp() : undefined).catch(e => status("Auto-sync failed: " + e.message));
     }, 700);
   }
+  Storage.prototype.getItem = function (key) {
+    return originalGetItem.call(this, this === window.localStorage ? workspaceStorageKey(key) : key);
+  };
   Storage.prototype.setItem = function (key, value) {
-    originalSetItem.call(this, key, value);
-    if (!applyingCloud && Object.values(keys).includes(key)) document.dispatchEvent(new Event("applyzem:local-change"));
+    const workspaceKey = this === window.localStorage && Object.values(keys).includes(String(key));
+    originalSetItem.call(this, this === window.localStorage ? workspaceStorageKey(key) : key, value);
+    if (!applyingCloud && workspaceKey) document.dispatchEvent(new Event("applyzem:local-change"));
+  };
+  Storage.prototype.removeItem = function (key) {
+    originalRemoveItem.call(this, this === window.localStorage ? workspaceStorageKey(key) : key);
   };
   document.addEventListener("DOMContentLoaded", () => {
     const requireClient = () => {
