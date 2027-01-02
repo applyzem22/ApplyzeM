@@ -655,3 +655,87 @@ test("job discovery searches multiple pages and role-specific remote feeds", () 
   assert.match(source, /Himalayas page " \+ page/);
   assert.match(source, /data-entry.*excel.*operations.*inventory.*administration/);
 });
+
+
+test("job discovery canonicalizes tracking URLs before cross-feed deduplication", async () => {
+  const { __canonicalJobUrlForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const a = __canonicalJobUrlForTest("https://WWW.Example.com/jobs/123/?utm_source=feed&ref=home#apply");
+  const b = __canonicalJobUrlForTest("https://example.com/jobs/123");
+  assert.equal(a, b);
+  assert.equal(__canonicalJobUrlForTest("javascript:alert(1)"), "");
+  assert.equal(__canonicalJobUrlForTest("https://user:pass@example.com/job"), "");
+});
+
+
+test("job discovery work-mode filter supports all, remote, hybrid and onsite independently", async () => {
+  const { __matchesWorkModeForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const remote = { mode: "Remote" };
+  const hybrid = { mode: "Hybrid" };
+  const onsite = { mode: "On-site" };
+  const unknown = { mode: "Unspecified / check listing" };
+  assert.equal(__matchesWorkModeForTest(remote, "all"), true);
+  assert.equal(__matchesWorkModeForTest(hybrid, "all"), true);
+  assert.equal(__matchesWorkModeForTest(onsite, "all"), true);
+  assert.equal(__matchesWorkModeForTest(remote, "remote"), true);
+  assert.equal(__matchesWorkModeForTest(hybrid, "remote"), false);
+  assert.equal(__matchesWorkModeForTest(hybrid, "hybrid"), true);
+  assert.equal(__matchesWorkModeForTest(onsite, "onsite"), true);
+  assert.equal(__matchesWorkModeForTest(unknown, "onsite"), false);
+  assert.equal(__matchesWorkModeForTest(remote, "onsite"), false);
+});
+
+
+test("strict job location filter excludes unrelated countries and supports city-to-country matches", async () => {
+  const { __isLocationEligibleForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  assert.equal(__isLocationEligibleForTest({ location: "India" }, "Jaipur"), true);
+  assert.equal(__isLocationEligibleForTest({ location: "Worldwide" }, "Jaipur"), true);
+  assert.equal(__isLocationEligibleForTest({ location: "Germany" }, "Jaipur"), false);
+  assert.equal(__isLocationEligibleForTest({ location: "London, United Kingdom" }, "Jaipur"), false);
+  assert.equal(__isLocationEligibleForTest({ location: "Remote" }, "India"), false);
+  assert.equal(__isLocationEligibleForTest({ location: "London, United Kingdom" }, "London"), true);
+});
+
+test("job discovery classifies work mode only from explicit source evidence", async () => {
+  const { __normalizeWorkModeForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  assert.equal(__normalizeWorkModeForTest("Remote - US only"), "Remote");
+  assert.equal(__normalizeWorkModeForTest("Hybrid, 2 days in office"), "Hybrid");
+  assert.equal(__normalizeWorkModeForTest("On-site in Jaipur"), "On-site");
+  assert.equal(__normalizeWorkModeForTest("Not specified"), "Unspecified / check listing");
+});
+
+test("job discovery excludes dated listings older than 90 days but keeps unknown dates", async () => {
+  const { __isStaleJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const now = Date.parse("2027-01-02T00:00:00Z");
+  assert.equal(__isStaleJobForTest({ postedAt: "2026-12-20T00:00:00Z" }, now), false);
+  assert.equal(__isStaleJobForTest({ postedAt: "2026-08-01T00:00:00Z" }, now), true);
+  assert.equal(__isStaleJobForTest({ postedAt: null }, now), false);
+  assert.equal(__isStaleJobForTest({ postedAt: String(Date.parse("2026-12-20T00:00:00Z") / 1000) }, now), false);
+  assert.equal(__isStaleJobForTest({ postedAt: "2027-02-01T00:00:00Z" }, now), true);
+});
+
+test("job discovery exposes unknown location eligibility counts without mixing them into confirmed results", () => {
+  const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /unknownLocationCount/);
+  assert.match(source, /locationMismatchCount/);
+  assert.match(source, /unknownLocationCount,/);
+});
+
+test("live job cards display posting-date provenance and location eligibility", () => {
+  assert.match(html, /Posting date not supplied/);
+  assert.match(html, /j\.locationEligibility/);
+  assert.match(html, /Number\(data\.unknownLocationCount\)/);
+});
+
+
+test("job explorer, saved alerts and Auto-Apply share all work-mode filters", () => {
+  assert.match(html, /option value="hybrid">Hybrid/);
+  assert.match(html, /option value="onsite">On-site/);
+  assert.match(html, /workMode:a\.workMode/);
+  assert.match(html, /fetch\('\/api\/jobs\/discover\?/);
+  assert.match(html, /const workMode=\$\('#liveRemoteOnly'\)\.value\|\|'all'/);
+});
+
+test("job discovery unknown-location status renders its numeric count safely", () => {
+  assert.match(html, /unknown\+' with unknown eligibility'/);
+  assert.doesNotMatch(html, /unknown\.length\+' with unknown eligibility'/);
+});

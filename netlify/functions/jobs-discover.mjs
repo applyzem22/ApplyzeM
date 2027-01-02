@@ -2,13 +2,29 @@ const CACHE_TTL = 10 * 60 * 1000;
 let cache = { at: 0, jobs: [], sources: [] };
 const clean = (v, max = 500) => String(v || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 function safeUrl(value) { try { const u = new URL(value); return ["http:", "https:"].includes(u.protocol) && !u.username && !u.password ? u.href : ""; } catch { return ""; } }
+function canonicalJobUrl(value) {
+  const safe = safeUrl(value);
+  if (!safe) return "";
+  try {
+    const url = new URL(safe);
+    url.hash = "";
+    url.hostname = url.hostname.toLowerCase();
+    if (url.hostname.startsWith("www.")) url.hostname = url.hostname.slice(4);
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid|ref|source)$/i.test(key)) url.searchParams.delete(key);
+    }
+    url.searchParams.sort();
+    while (url.pathname.length > 1 && url.pathname.endsWith("/")) url.pathname = url.pathname.slice(0, -1);
+    return url.toString();
+  } catch { return ""; }
+}
 function normalizeRemote(item) {
   const url = safeUrl(item.url); if (!url || !item.position || !item.company) return null;
   return { id: "remoteok-" + String(item.id || url), title: clean(item.position, 140), company: clean(item.company, 100), location: clean(item.location || "Remote", 100), mode: "Remote", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Remote OK", postedAt: item.date || null };
 }
 function normalizeArbeitnow(item) {
   const url = safeUrl(item.url); if (!url || !item.title || !item.company_name) return null;
-  return { id: "arbeitnow-" + String(item.slug || url), title: clean(item.title, 140), company: clean(item.company_name, 100), location: clean(item.location || "Not specified", 100), mode: item.remote ? "Remote" : "Onsite / check listing", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Arbeitnow", postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null };
+  return { id: "arbeitnow-" + String(item.slug || url), title: clean(item.title, 140), company: clean(item.company_name, 100), location: clean(item.location || "Not specified", 100), mode: item.remote ? "Remote" : normalizeWorkMode(item.job_type || item.workplace_type || item.location_type), tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Arbeitnow", postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null };
 }
 function normalizeHimalayas(item) {
   const url = safeUrl(item.applicationLink); if (!url || !item.title || !item.companyName) return null;
@@ -17,10 +33,31 @@ function normalizeHimalayas(item) {
   const tags = [...(Array.isArray(item.categories) ? item.categories : []), ...(Array.isArray(item.parentCategories) ? item.parentCategories : []), ...(Array.isArray(item.seniority) ? item.seniority : [])].map(x => clean(x, 50)).filter(Boolean);
   return { id: "himalayas-" + String(item.guid || url), title: clean(item.title, 140), company: clean(item.companyName, 100), location: clean(location, 120), mode: "Remote", tags, description: clean(item.description || item.excerpt || "", 1400), url, source: "Himalayas (himalayas.app)", postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : null };
 }
+function normalizeWorkMode(value, fallback = "Unspecified / check listing") {
+  const mode = normalizePhrase(value || "");
+  if (/\b(remote|work from home|wfh|fully remote)\b/.test(mode)) return "Remote";
+  if (/\b(hybrid|partly remote|partially remote)\b/.test(mode)) return "Hybrid";
+  if (/\b(on ?site|office based|in person|onsite)\b/.test(mode)) return "On-site";
+  return fallback;
+}
+function parsePostedAt(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const numeric = typeof value === "number" ? value : (/^\d{10,13}$/.test(String(value).trim()) ? Number(value) : NaN);
+  const date = Number.isFinite(numeric)
+    ? new Date(numeric < 1e12 ? numeric * 1000 : numeric)
+    : new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+function isStaleJob(job, now = Date.now(), maxAgeDays = 90) {
+  const posted = parsePostedAt(job.postedAt);
+  if (!posted) return false; // Unknown dates are retained but never presented as verified fresh.
+  const age = now - new Date(posted).getTime();
+  return age > maxAgeDays * 24 * 60 * 60 * 1000 || age < -24 * 60 * 60 * 1000;
+}
 function normalizeJobicy(item) {
   const url = safeUrl(item.url); if (!url || !item.jobTitle || !item.companyName) return null;
   const tags = [...(Array.isArray(item.jobIndustry) ? item.jobIndustry : [item.jobIndustry]), ...(Array.isArray(item.jobType) ? item.jobType : [item.jobType]), ...(Array.isArray(item.jobLevel) ? item.jobLevel : [item.jobLevel])].map(x => clean(x, 50)).filter(Boolean);
-  return { id: "jobicy-" + String(item.id || url), title: clean(item.jobTitle, 140), company: clean(item.companyName, 100), location: clean(item.jobGeo || "Remote / location not specified", 120), mode: "Remote", tags, description: clean(item.jobDescription || item.jobExcerpt || "", 1400), url, source: "Jobicy", postedAt: item.pubDate || null };
+  return { id: "jobicy-" + String(item.id || url), title: clean(item.jobTitle, 140), company: clean(item.companyName, 100), location: clean(item.jobGeo || "Remote / location not specified", 120), mode: normalizeWorkMode(item.workplaceType || item.workplace_type || item.workMode || item.jobWorkplaceType || (/\bremote\b/i.test(String(item.jobGeo || "")) ? "Remote" : ""), "Unspecified / check listing"), tags, description: clean(item.jobDescription || item.jobExcerpt || "", 1400), url, source: "Jobicy", postedAt: item.pubDate || null };
 }
 async function getJobs() {
   if (cache.at && Date.now() - cache.at < CACHE_TTL) return cache;
@@ -39,8 +76,13 @@ async function getJobs() {
   }));
   const successful = results.filter(result => result.status === "fulfilled").map(result => result.value);
   const unique = new Map();
-  for (const source of successful) for (const job of source.jobs) if (!unique.has(job.url)) unique.set(job.url, job);
-  const jobs = [...unique.values()];
+  for (const source of successful) for (const job of source.jobs) {
+    const key = canonicalJobUrl(job.url);
+    if (!key) continue;
+    const existing = unique.get(key);
+    if (!existing || (job.description.length + job.tags.length * 40) > (existing.description.length + existing.tags.length * 40)) unique.set(key, job);
+  }
+  const jobs = [...unique.values()].filter(job => !isStaleJob(job));
   if (successful.length) cache = { at: Date.now(), jobs, sources: successful.map(source => source.name) };
   return { jobs, sources: successful.map(source => source.name) };
 }
@@ -93,6 +135,18 @@ function roleTerms(role) {
   const phrase = normalizePhrase(role);
   const families = matchingRoleFamilies(role);
   return families.length ? [...new Set(families.flatMap(group => group.terms))] : [phrase];
+}
+function isLocationEligible(job, requestedLocation) {
+  if (!requestedLocation) return true;
+  const actual = normalizePhrase(job.location || "");
+  const wanted = normalizePhrase(requestedLocation);
+  if ((" " + actual + " ").includes(" " + wanted + " ")) return true;
+  if (["worldwide", "anywhere", "global", "all countries"].some(term => actual.includes(term))) return true;
+  const indiaCities = ["jaipur", "delhi", "new delhi", "mumbai", "pune", "bengaluru", "bangalore", "hyderabad", "chennai", "kolkata", "ahmedabad", "gurugram", "gurgaon", "noida", "lucknow", "chandigarh", "indore", "anupgarh"];
+  if (indiaCities.includes(wanted) && /\bindia\b/.test(actual)) return true;
+  const ukCities = ["london", "manchester", "birmingham", "leeds", "glasgow", "edinburgh", "bristol", "liverpool", "cambridge", "oxford"];
+  if (ukCities.includes(wanted) && /\b(united kingdom|uk|great britain|england|scotland|wales)\b/.test(actual)) return true;
+  return false;
 }
 function scoreJob(job, role, skills, location) {
   const title = normalizePhrase(job.title);
@@ -160,10 +214,10 @@ function scoreJob(job, role, skills, location) {
   const missingSkills = relevantJobSkills.filter(skill => !matchedRelevantSkills.includes(skill));
   const locationText = normalizePhrase(job.location || "");
   const wantedLocation = normalizePhrase(location);
-  const explicitWorldwide = ["worldwide", "anywhere", "global", "all countries"].some(term => locationText.includes(term));
-  const explicitLocationMatch = !!wantedLocation && locationText.includes(wantedLocation);
+  const explicitWorldwide = ["worldwide", "anywhere", "global", "all countries"].some(term => (" " + locationText + " ").includes(" " + term + " "));
+  const explicitLocationMatch = !!wantedLocation && (" " + locationText + " ").includes(" " + wantedLocation + " ");
   const locationUnknown = !explicitWorldwide && !explicitLocationMatch &&
-    (!locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific"].some(term => locationText.includes(term)));
+    (!locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific", "asia", "europe", "north america", "latin america"].some(term => locationText.includes(term)));
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
   const locationScore = !wantedLocation || explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
   let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
@@ -185,7 +239,17 @@ function scoreJob(job, role, skills, location) {
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
-export { scoreJob as __scoreJobForTest };
+export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest, normalizeArbeitnow as __normalizeArbeitnowForTest, normalizeJobicy as __normalizeJobicyForTest, normalizeWorkMode as __normalizeWorkModeForTest, isStaleJob as __isStaleJobForTest };
+
+function matchesWorkMode(job, requestedMode) {
+  const wanted = String(requestedMode || "all").toLowerCase();
+  if (!wanted || wanted === "all") return true;
+  const mode = normalizePhrase(job.mode || "");
+  if (wanted === "remote") return /remote|work from home|wfh/.test(mode);
+  if (wanted === "hybrid") return /hybrid/.test(mode);
+  if (wanted === "onsite") return /onsite|on site|office based|in person/.test(mode);
+  return true;
+}
 
 export default async function handler(request) {
   if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { "Content-Type": "application/json", Allow: "GET" } });
@@ -194,12 +258,39 @@ export default async function handler(request) {
     const role = clean(url.searchParams.get("role"), 120);
     const skills = clean(url.searchParams.get("skills"), 1200).split(",").map(x => clean(x, 60)).filter(Boolean).slice(0, 40);
     const location = clean(url.searchParams.get("location"), 100);
+    const workMode = clean(url.searchParams.get("workMode") || "all", 20).toLowerCase();
     if (!role && !skills.length) return new Response(JSON.stringify({ error: "Upload and analyse your resume or save your role and skills first." }), { status: 400, headers: { "Content-Type": "application/json" } });
     const { jobs, sources } = await getJobs();
     if (!jobs.length && !sources.length) return new Response(JSON.stringify({ live: false, jobs: [], sources: [], error: "Public job sources are temporarily unavailable." }), { status: 502, headers: { "Content-Type": "application/json" } });
     if (!jobs.length) return new Response(JSON.stringify({ live: true, jobs: [], sources, count: 0, message: "The connected public feeds returned no current listings." }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-    const ranked = jobs.map(job => scoreJob(job, role, skills, location)).sort((a, b) => b.matchScore - a.matchScore);
-    return new Response(JSON.stringify({ live: true, jobs: ranked, sources, count: ranked.length, profileUsed: { role, skillsCount: skills.length, location } }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+    const modeFiltered = jobs.filter(job => matchesWorkMode(job, workMode));
+    const scored = modeFiltered.map(job => scoreJob(job, role, skills, location));
+    // When a location is selected, only return listings that explicitly state
+    // that location or worldwide eligibility. Remote roles with no country
+    // restriction remain unknown and must not be presented as location matches.
+    const unknownLocationCount = location
+      ? scored.filter(job => /eligibility unknown/i.test(job.locationEligibility || "")).length
+      : 0;
+    const locationMismatchCount = location
+      ? scored.filter(job => /location mismatch/i.test(job.locationEligibility || "")).length
+      : 0;
+    const locationFiltered = location
+      ? scored.filter(job => isLocationEligible(job, location))
+      : scored;
+    const ranked = locationFiltered.sort((a, b) => b.matchScore - a.matchScore);
+    return new Response(JSON.stringify({
+      live: true, jobs: ranked, sources, count: ranked.length,
+      totalBeforeFilters: jobs.length,
+      modeMatched: modeFiltered.length,
+      locationMatched: ranked.length,
+      unknownLocationCount,
+      locationMismatchCount,
+      filters: { location, workMode },
+      message: location && !ranked.length
+        ? "No listings explicitly confirm eligibility for this location in the connected feeds. Try a nearby region, another work mode, or worldwide search."
+        : "",
+      profileUsed: { role, skillsCount: skills.length, location, workMode }
+    }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   } catch {
     return new Response(JSON.stringify({ live: false, error: "Automatic discovery could not reach public job sources. Please retry later." }), { status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" } });
   }
