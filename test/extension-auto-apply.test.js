@@ -151,7 +151,7 @@ test("website validates and canonicalizes extension-imported listing URLs", () =
 });
 
 test("extension imports are staged for review and never silently added or submitted", () => {
-  const start = websiteSource.indexOf('const extensionQueueFile=document.getElementById("extensionQueueFile");');
+  const start = websiteSource.indexOf("function canonicalImportedJobUrl(value)");
   const end = websiteSource.indexOf("</script>", start);
   assert.ok(start >= 0 && end > start, "extension import integration should exist");
   const block = websiteSource.slice(start, end);
