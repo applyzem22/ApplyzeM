@@ -110,3 +110,11 @@ test("extension queue rejects unsafe application URLs and deduplicates tracking 
   assert.equal(stored.applyzemExtensionQueue.length, 1);
   assert.equal(stored.applyzemExtensionQueue[0].applyUrl, "https://careers.example.com/apply/1");
 });
+test("extension refuses ambiguous pages with multiple visible submit forms", () => {
+  const start = popupSource.indexOf("async function submitReviewedApplication()");
+  const end = popupSource.indexOf('$(\"save\")', start);
+  const submit = popupSource.slice(start, end);
+  assert.match(submit, /candidateForms\.length!==1/);
+  assert.match(submit, /will not guess which form is the application/);
+  assert.match(submit, /item\.name\|\|item\.id/);
+});
