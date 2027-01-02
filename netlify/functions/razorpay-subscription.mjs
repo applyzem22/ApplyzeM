@@ -4,8 +4,7 @@ export default async function handler(request) {
   if (request.method !== "POST") return json(405, { error: "Method not allowed." });
   const cfg = config();
   if (!cfg.supabaseUrl || !cfg.anonKey || !cfg.serviceKey ||
-      !cfg.razorpayKeyId || !cfg.razorpayKeySecret ||
-      !cfg.premiumPlanId || !cfg.fullPlanId) {
+      !cfg.razorpayKeyId || !cfg.razorpayKeySecret) {
     return json(503, { error: "Razorpay checkout is not configured. Paid plans remain locked." });
   }
   let body;
@@ -19,6 +18,7 @@ export default async function handler(request) {
 
     const planId = plan === "premium" ? cfg.premiumPlanId : cfg.fullPlanId;
     const expectedAmount = plan === "premium" ? 14900 : 29900;
+    if (!planId) return json(503, { error: "The selected Razorpay plan is not configured. Paid checkout remains locked." });
     const planResponse = await razorpayRequest(cfg, "/plans/" + encodeURIComponent(planId));
     if (!planResponse.ok) return json(503, { error: "Razorpay plan could not be verified. Paid checkout is unavailable." });
     const razorPlan = await planResponse.json();
