@@ -308,7 +308,7 @@ test("Phase 11 quota endpoint fails closed when secure server credentials are ab
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   try {
     const { default: handler } = await import("../netlify/functions/auto-apply-quota.mjs");
-    const response = await handler(new Request("https://example.test/api/auto-apply-quota", { method: "POST" }));
+    const response = await handler(new Request("https://example.test/api/auto-apply-quota", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobId: "job-1" }) }));
     assert.equal(response.status, 503);
     assert.equal((await response.json()).error.includes("not configured"), true);
   } finally {
@@ -337,7 +337,7 @@ test("Phase 11 quota endpoint verifies Supabase identity and reserves quota serv
     }
     assert.equal(String(url).endsWith("/rest/v1/rpc/consume_auto_apply_quota"), true);
     assert.equal(options.headers.apikey, "server-only-test-key");
-    assert.deepEqual(JSON.parse(options.body), { p_user_id: "user-123" });
+    assert.deepEqual(JSON.parse(options.body), { p_user_id: "user-123", p_job_id: "job-1" });
     return new Response(JSON.stringify([{ allowed: true, plan: "premium", jobs_used: 2, daily_limit: 3, reason: "reserved" }]), { status: 200 });
   };
   try {
@@ -388,4 +388,26 @@ test("Phase 11 quota endpoint rejects invalid sessions and never trusts client u
     if (previous.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = previous.service;
     global.fetch = previous.fetch;
   }
+});
+
+
+test("Phase 11 website reserves a server-side quota slot before preparing an Auto-Apply job", () => {
+  assert.match(websiteSource, /async function selectAutoQueueJob\(index\)/);
+  assert.match(websiteSource, /fetch\('\/api\/auto-apply-quota'/);
+  assert.match(websiteSource, /getAccessToken\(\)/);
+  assert.match(websiteSource, /selected\.quotaReserved=true/);
+  assert.match(websiteSource, /prepareLiveApplication\(selected\.id,true\)/);
+  assert.match(websiteSource, /if\(selected\.quotaReserved\)/);
+  assert.match(websiteSource, /selectAutoQueueJob\(next\)/);
+  assert.doesNotMatch(websiteSource, /prepareLiveApplication\(autoApplyQueue\[next\]\.id,true\)/);
+});
+
+test("Phase 11 quota reservations are idempotent per user, UTC day and job ID", () => {
+  const migration = fs.readFileSync(path.join(root, "supabase/migrations/202701020001_subscriptions.sql"), "utf8");
+  assert.match(migration, /primary key \(user_id, usage_date, job_id\)/);
+  assert.match(migration, /on conflict \(user_id, usage_date, job_id\) do nothing/);
+  assert.match(migration, /'already_reserved'/);
+  const endpoint = fs.readFileSync(path.join(root, "netlify/functions/auto-apply-quota.mjs"), "utf8");
+  assert.match(endpoint, /requestBody\.jobId/);
+  assert.match(endpoint, /p_job_id: jobId/);
 });
