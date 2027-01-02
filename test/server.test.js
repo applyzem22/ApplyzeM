@@ -655,3 +655,13 @@ test("job discovery searches multiple pages and role-specific remote feeds", () 
   assert.match(source, /Himalayas page " \+ page/);
   assert.match(source, /data-entry.*excel.*operations.*inventory.*administration/);
 });
+
+
+test("job discovery canonicalizes tracking URLs before cross-feed deduplication", async () => {
+  const { __canonicalJobUrlForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const a = __canonicalJobUrlForTest("https://WWW.Example.com/jobs/123/?utm_source=feed&ref=home#apply");
+  const b = __canonicalJobUrlForTest("https://example.com/jobs/123");
+  assert.equal(a, b);
+  assert.equal(__canonicalJobUrlForTest("javascript:alert(1)"), "");
+  assert.equal(__canonicalJobUrlForTest("https://user:pass@example.com/job"), "");
+});
