@@ -147,7 +147,7 @@ test("stale activation webhook is acknowledged when authoritative subscription i
     event:"subscription.activated",payload:{subscription:{entity:{id:"sub-1"}}}
   });
   global.fetch=async url => {
-    assert.match(String(url),/\\/v1\\/subscriptions\\/sub-1$/);
+    assert.ok(String(url).endsWith("/v1/subscriptions/sub-1"));
     return new Response(JSON.stringify({
       id:"sub-1",plan_id:"plan-premium",status:"cancelled",
       current_start:1893456000,current_end:1896134400
