@@ -12,9 +12,9 @@ test("extension rejects credential-bearing job URLs before queueing",()=>{
 test("browser assistant manifest uses minimal user-triggered permissions",()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(root,"extension/manifest.json"),"utf8"));
  assert.equal(manifest.manifest_version,3);
- assert.deepEqual(manifest.permissions,["activeTab","scripting","storage"]);
- assert.equal(manifest.host_permissions,undefined);
- assert.equal(manifest.content_scripts,undefined);
+ assert.deepEqual(manifest.permissions,["activeTab","scripting","storage","tabs"]);
+ assert.ok(manifest.host_permissions.includes("https://applyze-m.vercel.app/*"));
+ assert.ok(manifest.content_scripts.some(item=>item.js.includes("web-bridge.js")));
 });
 test("browser assistant scripts parse without syntax errors",()=>{
  for(const file of ["extension/background.js","extension/popup.js","extension/web-bridge.js","extension/bridge-client.js","extension/platform-adapters.js"]){const source=fs.readFileSync(path.join(root,file),"utf8");assert.doesNotThrow(()=>new vm.Script(source,{filename:file}));}
@@ -80,7 +80,6 @@ test("ATS form preparation does not claim public API submission or submit forms"
  assert.doesNotMatch(preparation,/requestSubmit\(/);
  assert.doesNotMatch(source,/\.submit\(/);
 });
-
 test("form readiness inspects resume upload and screening fields without changing them",()=>{
  const source=fs.readFileSync(path.join(root,"extension/popup.js"),"utf8");
  assert.match(source,/input\[type='file'\]/);
@@ -92,12 +91,11 @@ test("form readiness inspects resume upload and screening fields without changin
  assert.doesNotMatch(preparation,/requestSubmit\(/);
  assert.doesNotMatch(source,/\.submit\(/);
 });
-
 test("web queue bridge only accepts the trusted ApplyzeM origin and user-opened tabs",()=>{
  const bg=fs.readFileSync(path.join(root,"extension/background.js"),"utf8");
  const bridge=fs.readFileSync(path.join(root,"extension/web-bridge.js"),"utf8");
  assert.match(bg,/APPLYZEM_WEB_SYNC/);
- assert.match(bg,/https:\\/\\/applyze-m\.vercel\.app/);
+ assert.ok(bg.includes("https://applyze-m.vercel.app"));
  assert.match(bg,/APPLYZEM_OPEN_NEXT/);
  assert.match(bg,/status:"Opened for review"/);
  assert.match(bridge,/event\.origin!==ORIGIN/);
