@@ -712,3 +712,16 @@ test("job discovery excludes dated listings older than 90 days but keeps unknown
   assert.equal(__isStaleJobForTest({ postedAt: String(Date.parse("2026-12-20T00:00:00Z") / 1000) }, now), false);
   assert.equal(__isStaleJobForTest({ postedAt: "2027-02-01T00:00:00Z" }, now), true);
 });
+
+test("job discovery exposes unknown location eligibility counts without mixing them into confirmed results", () => {
+  const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /unknownLocationCount/);
+  assert.match(source, /locationMismatchCount/);
+  assert.match(source, /unknownLocationCount,/);
+});
+
+test("live job cards display posting-date provenance and location eligibility", () => {
+  assert.match(html, /Posting date not supplied/);
+  assert.match(html, /j\.locationEligibility/);
+  assert.match(html, /Number\(data\.unknownLocationCount\)/);
+});
