@@ -344,7 +344,8 @@ test("Phase 11 quota endpoint verifies Supabase identity and reserves quota serv
     const { default: handler } = await import("../netlify/functions/auto-apply-quota.mjs");
     const response = await handler(new Request("https://example.test/api/auto-apply-quota", {
       method: "POST",
-      headers: { authorization: "Bearer valid-user-token" }
+      headers: { authorization: "Bearer valid-user-token", "content-type": "application/json" },
+      body: JSON.stringify({ jobId: "job-1" })
     }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { allowed: true, plan: "premium", jobsUsed: 2, dailyLimit: 3, reason: "reserved" });
@@ -378,7 +379,7 @@ test("Phase 11 quota endpoint rejects invalid sessions and never trusts client u
     const response = await handler(new Request("https://example.test/api/auto-apply-quota", {
       method: "POST",
       headers: { authorization: "Bearer expired-token", "content-type": "application/json" },
-      body: JSON.stringify({ user_id: "victim-user" })
+      body: JSON.stringify({ jobId: "job-1", user_id: "victim-user" })
     }));
     assert.equal(response.status, 401);
     assert.equal(rpcCalled, false);
