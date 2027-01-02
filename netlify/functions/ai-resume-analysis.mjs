@@ -8,10 +8,10 @@ function validAnalysis(value) {
   const arrays = ["strengths", "gaps", "keywordSuggestions", "improvements"];
   return strings.every(key => isText(value[key]) && value[key].length <= 4000) &&
     arrays.every(key => Array.isArray(value[key]) && value[key].length <= 20 && value[key].every(x => isText(x) && x.length <= 500)) &&
-    Number.isInteger(value.score) && value.score >= 0 && value.score <= 100;
+  const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 }
 export default async (request) => {
-  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
   const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\\/+$/, "");
   const supabaseKey = process.env.SUPABASE_ANON_KEY || "";
   if (!supabaseUrl || !supabaseKey) return json({ error: "Account verification is not configured on this deployment." }, 503);
