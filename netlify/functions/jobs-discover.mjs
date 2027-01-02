@@ -217,7 +217,7 @@ function scoreJob(job, role, skills, location) {
   const explicitWorldwide = ["worldwide", "anywhere", "global", "all countries"].some(term => locationText.includes(term));
   const explicitLocationMatch = !!wantedLocation && locationText.includes(wantedLocation);
   const locationUnknown = !explicitWorldwide && !explicitLocationMatch &&
-    (!locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific"].some(term => locationText.includes(term)));
+    (!locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific", "asia", "europe", "north america", "latin america"].some(term => locationText.includes(term)));
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
   const locationScore = !wantedLocation || explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
   let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
@@ -268,6 +268,12 @@ export default async function handler(request) {
     // When a location is selected, only return listings that explicitly state
     // that location or worldwide eligibility. Remote roles with no country
     // restriction remain unknown and must not be presented as location matches.
+    const unknownLocationCount = location
+      ? scored.filter(job => /eligibility unknown/i.test(job.locationEligibility || "")).length
+      : 0;
+    const locationMismatchCount = location
+      ? scored.filter(job => /location mismatch/i.test(job.locationEligibility || "")).length
+      : 0;
     const locationFiltered = location
       ? scored.filter(job => isLocationEligible(job, location))
       : scored;
@@ -277,6 +283,8 @@ export default async function handler(request) {
       totalBeforeFilters: jobs.length,
       modeMatched: modeFiltered.length,
       locationMatched: ranked.length,
+      unknownLocationCount,
+      locationMismatchCount,
       filters: { location, workMode },
       message: location && !ranked.length
         ? "No listings explicitly confirm eligibility for this location in the connected feeds. Try a nearby region, another work mode, or worldwide search."
