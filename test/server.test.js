@@ -652,6 +652,6 @@ test("job discovery caps unrelated roles below the Auto-Apply threshold", async 
 
 test("job discovery searches multiple pages and role-specific remote feeds", () => {
   const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
-  assert.match(source, /\[1, 2, 3\]\.map\(page/);
+  assert.match(source, /Himalayas page " \+ page/);
   assert.match(source, /data-entry.*excel.*operations.*inventory.*administration/);
 });
