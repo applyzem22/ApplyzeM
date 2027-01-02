@@ -233,12 +233,24 @@ test("late cloud responses from a previous account cannot write into the active 
   assert.match(source, /syncInFlight\.delete\(userId\)/);
 });
 
-test("signed-in account panel hides login credentials and sign-in controls", () => {
+test("signed-in account panel hides login credentials and exposes recovery only when signed out", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   assert.match(html, /id="cloudEmailField"/);
   assert.match(html, /id="cloudPasswordField"/);
-  assert.match(source, /cloudEmailField", "cloudPasswordField", "cloudPasswordHelp/);
-  assert.match(source, /classList\.toggle\("hidden", !!value\)/);
+  assert.match(html, /id="cloudRecover"/);
+  assert.match(html, /id="cloudUpdatePassword"/);
+  assert.match(source, /cloudSignIn", "cloudSignUp", "cloudRecover"/);
+  assert.match(source, /cloudUpdatePassword/);
+  assert.match(source, /recovering = signedIn && passwordRecoveryMode/);
+});
+
+test("Supabase password recovery supports email reset and authenticated password update", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /resetPasswordForEmail\(email/);
+  assert.match(source, /event === "PASSWORD_RECOVERY"/);
+  assert.match(source, /updateUser\(\{ password \}\)/);
+  assert.match(source, /password\.length < 8/);
+  assert.match(source, /type=recovery/);
 });
 
 test("public resume review is local-first and cloud account controls remain available", () => {
@@ -249,6 +261,8 @@ test("public resume review is local-first and cloud account controls remain avai
   assert.equal(html.includes("/api/ai-resume-analysis"), false);
   assert.match(html, /id="cloudSignUp"/);
   assert.match(html, /id="cloudSignIn"/);
+  assert.match(html, /id="cloudRecover"/);
+  assert.match(html, /id="cloudUpdatePassword"/);
   assert.match(html, /id="cloudSyncNow"/);
   assert.match(html, /cloud-auth\.js/);
 });
