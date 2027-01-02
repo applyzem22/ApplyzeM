@@ -709,5 +709,6 @@ test("job discovery excludes dated listings older than 90 days but keeps unknown
   assert.equal(__isStaleJobForTest({ postedAt: "2026-12-20T00:00:00Z" }, now), false);
   assert.equal(__isStaleJobForTest({ postedAt: "2026-08-01T00:00:00Z" }, now), true);
   assert.equal(__isStaleJobForTest({ postedAt: null }, now), false);
+  assert.equal(__isStaleJobForTest({ postedAt: String(Date.parse("2026-12-20T00:00:00Z") / 1000) }, now), false);
   assert.equal(__isStaleJobForTest({ postedAt: "2027-02-01T00:00:00Z" }, now), true);
 });
