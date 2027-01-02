@@ -636,3 +636,22 @@ test('multi-role profiles recognise data-entry and inventory families without a 
   assert.equal(scored.matchBreakdown.location, 100);
 });
 
+
+test("job discovery caps unrelated roles below the Auto-Apply threshold", async () => {
+  const { __scoreJobForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const profile = ["Excel", "Data Entry", "VLOOKUP", "Inventory Management"];
+  const unrelated = __scoreJobForTest({
+    title: "Senior Java and Angular Engineer",
+    company: "Example Technology",
+    location: "Worldwide",
+    tags: ["Java", "Angular", "Kubernetes"],
+    description: "Build distributed software services and maintain frontend applications."
+  }, "Data Entry Operator / Stock Manager", profile, "");
+  assert.ok(unrelated.matchScore < 70, "unrelated roles must not pass the 70% minimum threshold");
+});
+
+test("job discovery searches multiple pages and role-specific remote feeds", () => {
+  const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "netlify", "functions", "jobs-discover.mjs"), "utf8");
+  assert.match(source, /\[1, 2, 3\]\.map\(page/);
+  assert.match(source, /data-entry.*excel.*operations.*inventory.*administration/);
+});
