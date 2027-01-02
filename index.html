@@ -325,7 +325,59 @@ function queueAllClearedJobs(){
 }
 $('#startAutoQueue').addEventListener('click',()=>{if(!autoApplyQueue.length){if(liveJobResults.length){$('#autoFindBestJobStatus').textContent='No jobs currently meet the selected threshold. Choose a lower threshold or refresh live listings.';$('#autoMinMatch').focus();return;}findBestJobForAutoApply();return;}queueAllClearedJobs();});
 $('#autoFindBestJob').addEventListener('click',findBestJobForAutoApply);
-document.querySelectorAll('.plan-choose').forEach(button=>button.addEventListener('click',()=>{const plan=button.dataset.plan;const notice=$('#planNotice');if(plan==='free'){notice.textContent='You can start using the Free plan now. Paid plan checkout is not active yet.';go('workspace');return;}notice.textContent=(plan==='premium'?'Premium at ₹149/month':'Gold Premium at ₹299/month')+' is coming soon. Secure checkout and server-verified subscription activation must be connected before paid features can unlock.';}));
+let razorpayScriptPromise=null;
+function loadRazorpayCheckout(){
+ if(window.Razorpay)return Promise.resolve();
+ if(razorpayScriptPromise)return razorpayScriptPromise;
+ razorpayScriptPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.async=true;
+  script.onload=()=>window.Razorpay?resolve():reject(new Error('Razorpay Checkout did not initialise.'));
+  script.onerror=()=>reject(new Error('Razorpay Checkout could not load. Check your connection and try again.'));
+  document.head.appendChild(script);
+ });
+ return razorpayScriptPromise;
+}
+async function startRazorpaySubscription(button,plan){
+ const notice=$('#planNotice'),original=button.textContent;
+ button.disabled=true;notice.textContent='Checking your account and preparing secure Razorpay checkout…';
+ try{
+  const cloud=window.ApplyzeMCloud;
+  if(!cloud?.getAccessToken)throw new Error('Account service is not ready. Refresh and sign in first.');
+  const token=await cloud.getAccessToken();
+  if(!token)throw new Error('Please sign in to ApplyzeM before purchasing a subscription.');
+  const response=await fetch('/api/razorpay-subscription',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({plan})});
+  const checkout=await response.json().catch(()=>({}));
+  if(!response.ok||!checkout.subscriptionId)throw new Error(checkout.error||'Secure checkout could not be created.');
+  await loadRazorpayCheckout();
+  const user=cloud.getUser?.();
+  const options={
+   key:checkout.keyId,subscription_id:checkout.subscriptionId,name:checkout.name||'ApplyzeM',
+   description:checkout.description||'ApplyzeM monthly subscription',
+   prefill:{email:user?.email||''},
+   theme:{color:'#14b8a6'},
+   handler:async payment=>{
+    notice.textContent='Payment response received. Verifying it securely with ApplyzeM…';
+    try{
+     const verified=await fetch('/api/razorpay-verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(payment)});
+     const result=await verified.json().catch(()=>({}));
+     if(!verified.ok||!result.verified)throw new Error(result.error||'Payment verification failed.');
+     notice.textContent='Payment response verified. Your subscription will activate after Razorpay confirms it through the secure webhook. Refresh your account in a moment.';
+    }catch(error){notice.textContent='Payment was received by checkout, but account verification is pending: '+error.message+'. Do not pay again; contact support if this does not update.';}
+   },
+   modal:{ondismiss:()=>{notice.textContent='Checkout closed. No paid access was granted unless Razorpay later confirms an active subscription.';}}
+  };
+  const widget=new window.Razorpay(options);
+  widget.on('payment.failed',event=>{notice.textContent='Payment did not complete: '+(event?.error?.description||'Razorpay reported a failure')+'. Your plan has not been upgraded.';});
+  widget.open();
+  notice.textContent='Razorpay secure checkout is open. Paid access is granted only after webhook verification.';
+ }catch(error){notice.textContent=error.message||'Could not start secure checkout.';}
+ finally{button.disabled=false;button.textContent=original;}
+}
+document.querySelectorAll('.plan-choose').forEach(button=>button.addEventListener('click',()=>{
+ const plan=button.dataset.plan,notice=$('#planNotice');
+ if(plan==='free'){notice.textContent='You are using the Free plan. Paid upgrades are available through verified Razorpay checkout.';go('workspace');return;}
+ startRazorpaySubscription(button,plan);
+}));
 
 function renderJobs(){const q=$('#jobQuery').value.toLowerCase(),loc=$('#jobLocation').value,mode=$('#jobMode').value;const list=jobs.filter(j=>(!q||(j.title+' '+j.company+' '+j.skills.join(' ')).toLowerCase().includes(q))&&(loc==='all'||j.location===loc)&&(mode==='all'||j.mode===mode));$('#jobList').innerHTML=list.length?list.map(j=>{const m=match(j);return `<article class="job"><div><h3>${esc(j.title)}</h3><div class="meta">${esc(j.company)} · ${esc(j.location)} · ${esc(j.mode)} · ${esc(j.level)}</div><p class="muted">${esc(j.description)}</p><div class="tags">${j.skills.map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div><div class="help">SAMPLE ROLE — NOT A VERIFIED VACANCY</div></div><div><b class="grad">${m===null?'—':m+'%'}</b><div class="help">${m===null?'UPLOAD RESUME':'DEMO SKILL OVERLAP'}</div><button class="btn small" onclick="saveJob('${j.id}')">Save sample</button></div></article>`}).join(''):'<div class="empty">No sample roles match those filters.</div>';}
 function saveJob(id){const j=jobs.find(x=>x.id===id);const a=saved();if(a.some(x=>x.id===id))return alert('Already saved.');a.push({id,title:j.title,company:j.company,status:'Saved',date:new Date().toLocaleDateString('en-IN')});store(a);alert('Sample role saved to your tracker.');}
