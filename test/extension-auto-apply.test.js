@@ -1,0 +1,58 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "..");
+const adapterSource = fs.readFileSync(path.join(root, "extension", "platform-adapters.js"), "utf8");
+const popupSource = fs.readFileSync(path.join(root, "extension", "popup.js"), "utf8");
+
+function loadAdapters() {
+  const context = vm.createContext({ URL });
+  vm.runInContext(adapterSource, context, { filename: "platform-adapters.js" });
+  return context.ApplyzeMAdapters;
+}
+
+test("extension detects supported ATS and job-board hosts including subdomains", () => {
+  const adapters = loadAdapters();
+  assert.equal(adapters.forHost("https://boards.greenhouse.io/acme/jobs/1").id, "greenhouse");
+  assert.equal(adapters.forHost("https://jobs.eu.lever.co/acme/123").id, "lever");
+  assert.equal(adapters.forHost("https://jobs.ashbyhq.com/acme/123").id, "ashby");
+  assert.equal(adapters.forHost("https://acme.wd5.myworkdayjobs.com/jobs").id, "workday");
+  assert.equal(adapters.forHost("https://www.naukri.com/job-listings/1").id, "naukri");
+  assert.equal(adapters.forHost("https://example.org/careers").id, "direct");
+});
+
+test("ATS adapters do not claim public candidate submission APIs", () => {
+  const adapters = loadAdapters();
+  for (const item of adapters.capabilities) {
+    assert.equal(item.candidateSubmissionApi, false, item.id);
+    assert.ok(["manual-review", "user-confirmed-browser"].includes(item.submissionMode));
+  }
+});
+
+test("form preparation fills only blank visible editable fields and never submits", () => {
+  const start = popupSource.indexOf("async function prepareForm()");
+  const end = popupSource.indexOf("async function submitReviewedApplication()", start);
+  assert.ok(start >= 0 && end > start, "prepareForm function should exist");
+  const prepare = popupSource.slice(start, end);
+  assert.match(prepare, /!el\.disabled&&!el\.readOnly&&el\.getClientRects\(\)\.length&&el\.type!==\"password\"&&!el\.value\.trim\(\)/);
+  assert.doesNotMatch(prepare, /requestSubmit\s*\(|\.submit\s*\(|submitReviewedApplication\s*\(/);
+  assert.match(prepare, /el\.dispatchEvent\(new Event\(\"input\"/);
+  assert.match(prepare, /requiredMissing/);
+  assert.match(prepare, /fileFields/);
+});
+
+test("employer submission requires a separate confirmation and native form validation", () => {
+  const start = popupSource.indexOf("async function submitReviewedApplication()");
+  const end = popupSource.indexOf('$(\"save\")', start);
+  assert.ok(start >= 0 && end > start, "submitReviewedApplication function should exist");
+  const submit = popupSource.slice(start, end);
+  assert.match(submit, /confirm\(/);
+  assert.match(submit, /form\.requestSubmit\(submit\)/);
+  assert.match(submit, /checkValidity\(\)/);
+  assert.match(submit, /CAPTCHA or security check/);
+  assert.match(submit, /required field\(s\) are incomplete/);
+});
