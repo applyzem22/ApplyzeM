@@ -38,7 +38,7 @@ The app-config response only confirms whether environment variables are present;
 
 ## Subscriptions and payments
 
-The pricing page describes Free (1 eligible Auto-Apply opportunity/day), Premium (₹149/month; 3/day) and Gold Premium (₹299/month; eligible jobs subject to fair use). Paid checkout is implemented behind server-side configuration and remains locked until the required Supabase migrations and Razorpay Test Mode configuration are completed. A browser/local-storage value or client-supplied payment screenshot/reference can never unlock paid capacity.
+The pricing page describes Free (1 eligible Auto-Apply opportunity/day), Premium (₹149/month; 3/day) and Gold Premium (₹299/month; eligible jobs subject to fair use). Paid checkout is implemented behind server-side configuration and remains locked until the required Supabase migrations and Razorpay Test Mode configuration are completed. A plan button must never unlock paid capacity based only on a browser/local-storage value or a client-supplied payment screenshot/reference.
 
 Apply these migrations in order after the initial workspace migration:
 1. `supabase/migrations/202701020001_subscriptions.sql`
