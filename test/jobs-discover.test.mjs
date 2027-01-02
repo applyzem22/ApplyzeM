@@ -62,9 +62,9 @@ test("location matching uses whole phrases rather than unsafe substrings", () =>
 
 
 test("matching scores are deterministic and expose a conservative no-evidence baseline", () => {
-  const job = { title: "Data Entry Operator", company: "Example Co", location: "Worldwide", tags: [], description: "Join our team and support daily office operations." };
-  const first = __scoreJobForTest(job, "Data Entry Operator", ["Excel", "VLOOKUP"], "");
-  const second = __scoreJobForTest(job, "Data Entry Operator", ["Excel", "VLOOKUP"], "");
+  const job = { title: "Office Assistant", company: "Example Co", location: "Worldwide", tags: [], description: "Join our team and support daily office operations." };
+  const first = __scoreJobForTest(job, "Office Assistant", ["Excel", "VLOOKUP"], "");
+  const second = __scoreJobForTest(job, "Office Assistant", ["Excel", "VLOOKUP"], "");
   assert.deepEqual(first, second);
   assert.equal(first.matchBreakdown.skills, 25);
   assert.match(first.skillEvidence, /No explicit required-skill evidence/);
@@ -72,7 +72,7 @@ test("matching scores are deterministic and expose a conservative no-evidence ba
 });
 
 test("unrelated role families are not treated as universally compatible", () => {
-  const job = { title: "Accountant", company: "Example Co", location: "Worldwide", tags: ["Excel"], description: "Requirements: bookkeeping and accounting experience." };
+  const job = { title: "Data Analyst", company: "Example Co", location: "Worldwide", tags: ["Excel"], description: "Requirements: data analysis and reporting experience." };
   const result = __scoreJobForTest(job, "Data Entry Operator", ["Excel"], "");
   assert.equal(result.roleEligibility, "Role family mismatch");
   assert.ok(result.matchScore < 75);
