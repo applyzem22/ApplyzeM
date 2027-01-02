@@ -56,4 +56,6 @@ test("disputes are recorded idempotently and hold paid capacity until resolved",
   assert.match(disputes, /p_subscription_status = 'active'/i);
   assert.match(disputes, /status = 'pending'/i);
   assert.match(disputes, /p_status = 'lost'/i);
+  assert.match(disputes, /create trigger enforce_razorpay_dispute_entitlement_hold/i);
+  assert.match(disputes, /d\.status in \('open','under_review','action_required','closed'\)/i);
 });
