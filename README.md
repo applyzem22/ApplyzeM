@@ -36,6 +36,25 @@ Run `supabase/migrations/202612310001_initial.sql` in the Supabase SQL Editor. I
 
 The app-config response only confirms whether environment variables are present; it does not prove that Supabase Auth, database access or cloud sync is reachable. Test sign-up, email confirmation (if enabled), sign-in, sync, sign-out and sign-in again after configuration.
 
+## Subscriptions and payments
+
+The pricing page describes Free (1 eligible Auto-Apply opportunity/day), Premium (₹149/month; 3/day) and Full Premium (₹299/month; eligible jobs subject to fair use). Paid checkout is implemented behind server-side configuration and remains locked until the required Supabase migrations and Razorpay Test Mode configuration are completed. A plan button must never unlock paid capacity based only on a browser/local-storage value or a client-supplied payment screenshot/reference.
+
+Apply these migrations in order after the initial workspace migration:
+1. `supabase/migrations/202701020001_subscriptions.sql`
+2. `supabase/migrations/202701020002_razorpay_subscriptions.sql`
+3. `supabase/migrations/202701020003_razorpay_refunds.sql`
+4. `supabase/migrations/202701020004_razorpay_disputes.sql`
+5. `supabase/migrations/202701020005_guard_stale_subscription_webhooks.sql`
+
+Authenticated users can read only their own entitlement; client-side entitlement writes are revoked. The UTC quota ledger and atomic `consume_auto_apply_quota` function enforce Free 1/day, Premium 3/day and Full Premium without a fixed daily cap.
+
+Razorpay recurring checkout uses `POST /api/razorpay-subscription`, `POST /api/razorpay-verify`, `POST /api/razorpay-cancel-subscription`, `GET /api/subscription-status` and `POST /api/razorpay-webhook`. Active subscriptions can be cancelled at the end of the current billing period; the backend prevents duplicate active subscriptions and reuses an unfinished created checkout rather than creating another charge. Checkout requires a verified Supabase session. The server checks that configured Razorpay plan IDs are exactly ₹149/month and ₹299/month in INR before creating a subscription. The Razorpay Key Secret and webhook secret remain server-only. The webhook validates HMAC against the unmodified raw request body, fetches authoritative subscription/payment state from Razorpay, and commits events through idempotent database RPCs. Paid entitlements are activated only by verified active subscription events; browser checkout callbacks alone never grant paid access.
+
+Full refunds revoke the matching paid entitlement. Partial refunds are recorded without automatically cancelling the subscription. Refund events are idempotent, and provider/API/database failures return retryable errors rather than silently acknowledging the event. Dispute webhooks are fetched from Razorpay before processing and stored idempotently. Open, under-review and action-required disputes pause paid Auto-Apply capacity; a won dispute restores it only when the authoritative subscription is still active; a lost dispute revokes it. A closed dispute remains paused for manual review. Apply the fourth and fifth migrations to enable dispute handling and prevent delayed events from older checkouts overwriting a newer account subscription. Dispute evidence, contest and accept actions remain manual in the Razorpay Dashboard; ApplyzeM does not submit evidence or accept chargebacks automatically. Razorpay's Test Mode does not emit every dispute event: use the provider's documented Test Mode scenarios for `payment.dispute.under_review` and `payment.dispute.lost`, and do not expect live-only dispute events to fire in Test Mode.
+
+Configure these server-side environment variables in the hosting project: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_PREMIUM_ID` and `RAZORPAY_PLAN_FULL_ID`. Create Razorpay monthly INR plans with amounts 14900 and 29900 paise, respectively, and set their IDs. Configure the Razorpay webhook URL as `/api/razorpay-webhook` and subscribe to `subscription.activated`, `subscription.charged`, `subscription.resumed`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.cancelled`, `subscription.completed`, `payment.refunded`, `payment.dispute.created`, `payment.dispute.under_review`, `payment.dispute.action_required`, `payment.dispute.won`, `payment.dispute.lost` and `payment.dispute.closed`. Use Razorpay Test Mode first; do not use live keys until checkout, webhook retries, duplicate events, payment failures, cancellation and refund flows are validated.
+
 ## Job alerts
 
 Browser notifications and checks while the site is open are distinct from background delivery. Email and WhatsApp delivery are **not live** until Vercel-compatible server endpoints, durable subscription storage, scheduled execution, provider credentials and consent/verification flows are implemented and tested. A legacy hosting-specific branch must not be merged or deployed as-is.
@@ -57,7 +76,7 @@ Open http://localhost:3000.
 
 ## Checks
 
-Run `npm test`. GitHub Actions runs the same test suite on pushes and pull requests. These automated checks cover local API behavior, markup, browser-script syntax, security-related constraints and core feature wiring. They do **not** constitute a real mobile-browser test or prove that external Vercel, Supabase, OpenAI or job-feed services are reachable.
+Run `npm test`. Subscription coverage includes authenticated quota reservation, account isolation, duplicate-checkout protection, cancellation, refunds, disputes and migration invariants. GitHub Actions runs the same test suite on pushes and pull requests. These automated checks cover local API behavior, markup, browser-script syntax, security-related constraints and core feature wiring. They do **not** constitute a real mobile-browser test or prove that external Vercel, Supabase, Razorpay, OpenAI or job-feed services are reachable.
 
 ## Important limitations
 

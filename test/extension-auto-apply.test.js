@@ -270,3 +270,187 @@ test("Phase 10 switching cloud accounts clears local alert notification history"
   assert.match(cloud, /if \(previousOwner && previousOwner !== nextUserId\)/);
   assert.match(cloud, /localStorage\.removeItem\("applyzemAlertSeen"\)/);
 });
+
+
+test("Phase 11 subscription schema protects user entitlements with read-only RLS", () => {
+  const migration = fs.readFileSync(path.join(root, "supabase/migrations/202701020001_subscriptions.sql"), "utf8");
+  assert.match(migration, /user_id uuid primary key references auth\.users\(id\) on delete cascade/);
+  assert.match(migration, /plan in \('free', 'premium', 'full'\)/);
+  assert.match(migration, /current_period_start is not null[\s\S]*current_period_end is not null/);
+  assert.match(migration, /status in \('active', 'pending', 'cancelled', 'expired', 'refunded'\)/);
+  assert.match(migration, /alter table public\.user_subscriptions enable row level security/);
+  assert.match(migration, /using \(auth\.uid\(\) = user_id\)/);
+  assert.match(migration, /revoke all on table public\.user_subscriptions from anon, authenticated/);
+  assert.match(migration, /grant select on table public\.user_subscriptions to authenticated/);
+  assert.match(migration, /grant select, insert, update, delete on table public\.user_subscriptions to service_role/);
+  assert.match(migration, /subscription_payment_events/);
+  assert.match(migration, /primary key \(provider, provider_event_id\)/);
+});
+
+test("Phase 11 paid checkout stays locked until verified payment integration exists", () => {
+  const website = websiteSource;
+  assert.match(website, /startRazorpaySubscription/);
+  assert.match(website, /\/api\/razorpay-subscription/);
+  assert.match(website, /\/api\/razorpay-verify/);
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  assert.match(readme, /Razorpay/);
+  assert.match(readme, /must never unlock paid capacity/);
+});
+
+
+test("Phase 11 quota endpoint fails closed when secure server credentials are absent", async () => {
+  const previous = {
+    url: process.env.SUPABASE_URL,
+    anon: process.env.SUPABASE_ANON_KEY,
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY
+  };
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_ANON_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const { default: handler } = await import("../netlify/functions/auto-apply-quota.mjs");
+    const response = await handler(new Request("https://example.test/api/auto-apply-quota", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobId: "job-1" }) }));
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error.includes("not configured"), true);
+  } finally {
+    if (previous.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = previous.url;
+    if (previous.anon === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = previous.anon;
+    if (previous.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = previous.service;
+  }
+});
+
+test("Phase 11 quota endpoint verifies Supabase identity and reserves quota server-side", async () => {
+  const previous = {
+    url: process.env.SUPABASE_URL,
+    anon: process.env.SUPABASE_ANON_KEY,
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    fetch: global.fetch
+  };
+  process.env.SUPABASE_URL = "https://project.supabase.co";
+  process.env.SUPABASE_ANON_KEY = "public-test-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "server-only-test-key";
+  const calls = [];
+  global.fetch = async (url, options) => {
+    calls.push({ url: String(url), options });
+    if (String(url).endsWith("/auth/v1/user")) {
+      assert.equal(options.headers.Authorization, "Bearer valid-user-token");
+      return new Response(JSON.stringify({ id: "user-123" }), { status: 200 });
+    }
+    assert.equal(String(url).endsWith("/rest/v1/rpc/consume_auto_apply_quota"), true);
+    assert.equal(options.headers.apikey, "server-only-test-key");
+    assert.deepEqual(JSON.parse(options.body), { p_user_id: "user-123", p_job_id: "job-1" });
+    return new Response(JSON.stringify([{ allowed: true, plan: "premium", jobs_used: 2, daily_limit: 3, reason: "reserved" }]), { status: 200 });
+  };
+  try {
+    const { default: handler } = await import("../netlify/functions/auto-apply-quota.mjs");
+    const response = await handler(new Request("https://example.test/api/auto-apply-quota", {
+      method: "POST",
+      headers: { authorization: "Bearer valid-user-token", "content-type": "application/json" },
+      body: JSON.stringify({ jobId: "job-1" })
+    }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { allowed: true, plan: "premium", jobsUsed: 2, dailyLimit: 3, reason: "reserved" });
+    assert.equal(calls.length, 2);
+  } finally {
+    if (previous.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = previous.url;
+    if (previous.anon === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = previous.anon;
+    if (previous.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = previous.service;
+    global.fetch = previous.fetch;
+  }
+});
+
+test("Phase 11 quota endpoint rejects invalid sessions and never trusts client user IDs", async () => {
+  const previous = {
+    url: process.env.SUPABASE_URL,
+    anon: process.env.SUPABASE_ANON_KEY,
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    fetch: global.fetch
+  };
+  process.env.SUPABASE_URL = "https://project.supabase.co";
+  process.env.SUPABASE_ANON_KEY = "public-test-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "server-only-test-key";
+  let rpcCalled = false;
+  global.fetch = async url => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response("{}", { status: 401 });
+    rpcCalled = true;
+    return new Response("[]", { status: 200 });
+  };
+  try {
+    const { default: handler } = await import("../netlify/functions/auto-apply-quota.mjs");
+    const response = await handler(new Request("https://example.test/api/auto-apply-quota", {
+      method: "POST",
+      headers: { authorization: "Bearer expired-token", "content-type": "application/json" },
+      body: JSON.stringify({ jobId: "job-1", user_id: "victim-user" })
+    }));
+    assert.equal(response.status, 401);
+    assert.equal(rpcCalled, false);
+  } finally {
+    if (previous.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = previous.url;
+    if (previous.anon === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = previous.anon;
+    if (previous.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = previous.service;
+    global.fetch = previous.fetch;
+  }
+});
+
+
+test("Phase 11 website reserves a server-side quota slot before preparing an Auto-Apply job", () => {
+  assert.match(websiteSource, /async function selectAutoQueueJob\(index\)/);
+  assert.match(websiteSource, /fetch\('\/api\/auto-apply-quota'/);
+  assert.match(websiteSource, /getAccessToken\(\)/);
+  assert.match(websiteSource, /selected\.quotaReserved=true/);
+  assert.match(websiteSource, /prepareLiveApplication\(selected\.id,true\)/);
+  assert.match(websiteSource, /if\(selected\.quotaReserved\)/);
+  assert.match(websiteSource, /selectAutoQueueJob\(next\)/);
+  assert.doesNotMatch(websiteSource, /prepareLiveApplication\(autoApplyQueue\[next\]\.id,true\)/);
+});
+
+test("Phase 11 quota reservations are idempotent per user, UTC day and job ID", () => {
+  const migration = fs.readFileSync(path.join(root, "supabase/migrations/202701020001_subscriptions.sql"), "utf8");
+  assert.match(migration, /primary key \(user_id, usage_date, job_id\)/);
+  assert.match(migration, /on conflict \(user_id, usage_date, job_id\) do nothing/);
+  assert.match(migration, /'already_reserved'/);
+  const endpoint = fs.readFileSync(path.join(root, "netlify/functions/auto-apply-quota.mjs"), "utf8");
+  assert.match(endpoint, /requestBody\.jobId/);
+  assert.match(endpoint, /p_job_id: jobId/);
+});
+
+
+test("Phase 11 quota endpoint rejects malformed requests and fails closed on RPC errors", async () => {
+  const previous = {
+    url: process.env.SUPABASE_URL,
+    anon: process.env.SUPABASE_ANON_KEY,
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    fetch: global.fetch
+  };
+  process.env.SUPABASE_URL = "https://project.supabase.co";
+  process.env.SUPABASE_ANON_KEY = "public-test-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "server-only-test-key";
+  try {
+    const { default: handler } = await import("../netlify/functions/auto-apply-quota.mjs");
+    const method = await handler(new Request("https://example.test/api/auto-apply-quota", { method: "GET" }));
+    assert.equal(method.status, 405);
+    const malformed = await handler(new Request("https://example.test/api/auto-apply-quota", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobId: " " })
+    }));
+    assert.equal(malformed.status, 400);
+    let calls = 0;
+    global.fetch = async url => {
+      calls++;
+      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "user-123" }), { status: 200 });
+      return new Response(JSON.stringify({ message: "database unavailable" }), { status: 500 });
+    };
+    const unavailable = await handler(new Request("https://example.test/api/auto-apply-quota", {
+      method: "POST",
+      headers: { authorization: "Bearer valid-user-token", "content-type": "application/json" },
+      body: JSON.stringify({ jobId: "job-1" })
+    }));
+    assert.equal(unavailable.status, 503);
+    assert.equal((await unavailable.json()).error.includes("No application slot was reserved"), true);
+    assert.equal(calls, 2);
+  } finally {
+    if (previous.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = previous.url;
+    if (previous.anon === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = previous.anon;
+    if (previous.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = previous.service;
+    global.fetch = previous.fetch;
+  }
+});

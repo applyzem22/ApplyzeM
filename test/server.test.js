@@ -120,8 +120,12 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /1 job \/ day/);
   assert.match(html, /3 jobs \/ day/);
   assert.match(html, /All eligible jobs in one bulk workflow/);
-  assert.match(html, /checkout is not active yet/i);
-  assert.match(html, /server-verified subscription activation/);
+  assert.match(html, /Razorpay secure checkout is open/);
+  assert.match(html, /startRazorpaySubscription/);
+  assert.match(html, /id="subscriptionStatus"/);
+  assert.match(html, /id="cancelSubscription"/);
+  assert.match(html, /refreshSubscriptionStatus/);
+  assert.match(html, /Full Premium/);
 });
 
 test("profile stores education and uses it to prefill Auto-Apply", () => {
@@ -324,8 +328,9 @@ test("Auto-Apply shows every ranked eligible job with ten jobs per numbered page
 test("bulk application review queues eligible jobs and prepares the first ranked job", () => {
   assert.match(html, /function queueAllClearedJobs\(\)/);
   assert.match(html, /Batch ready:/);
-  assert.match(html, /prepareLiveApplication\(autoApplyQueue\[next\]\.id,true\)/);
-  assert.match(html, /after you confirm a submission, the next eligible job will be prepared/);
+  assert.match(html, /selectAutoQueueJob\(next\)/);
+  assert.match(html, /Confirmed\. Checking the daily quota for the next eligible job/);
+  assert.match(html, /each later job needs its own slot and review/);
   assert.match(html, /Submission marked Applied based on your confirmation/);
   assert.match(html, /risk\?\.permissionRequired&&!j\.userPermissionGranted/);
 });
@@ -518,7 +523,7 @@ test('selecting an Auto-Apply queue item opens and focuses the application revie
   assert.ok(html.includes("function selectAutoQueueJob(index)"));
   assert.ok(html.includes("prepareLiveApplication(selected.id,true)"));
   assert.ok(html.includes("if(navigate)go('autoApplyView')"));
-  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[next].id,false)"));
+  assert.ok(html.includes("selectAutoQueueJob(next)"));
 });
 
 test("live Auto-Apply risk screening matches the engine for fee denials and unclear employers",()=>{
