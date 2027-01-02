@@ -123,6 +123,8 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /Razorpay secure checkout is open/);
   assert.match(html, /startRazorpaySubscription/);
   assert.match(html, /id="subscriptionStatus"/);
+  assert.match(html, /id="cancelSubscription"/);
+  assert.match(html, /razorpay-cancel-subscription/);
   assert.match(html, /refreshSubscriptionStatus/);
   assert.match(html, /Full Premium/);
 });
