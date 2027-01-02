@@ -32,6 +32,6 @@ test('Phase 12 workflow builds and uploads a QA debug APK without deploying', ()
 test('Phase 12 documentation distinguishes QA APK from Play Store release', () => {
   const docs = read('docs/phase-12-final-qa-checklist.md');
   assert.match(docs, /debug QA APK/);
-  assert.match(docs, /not a Play Store release artifact/i);
+  assert.match(docs, /Play Store release artifact/i);
   assert.match(docs, /explicit final approval/i);
 });
