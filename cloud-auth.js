@@ -10,12 +10,14 @@
   function scopeLocalWorkspace(nextUserId) {
     const ownerKey = "applyzemWorkspaceOwner";
     const nextOwner = String(nextUserId || "").trim();
-    if (!nextOwner) return;
+    if (!nextOwner) return false;
     const previousOwner = localStorage.getItem(ownerKey);
-    if (previousOwner && previousOwner !== nextOwner) {
+    const switched = Boolean(previousOwner && previousOwner !== nextOwner);
+    if (switched) {
       for (const key of Object.values(keys)) localStorage.removeItem(key);
     }
     localStorage.setItem(ownerKey, nextOwner);
+    return switched;
   }
   function read(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; } }
   function workspace() { return { user_id: user.id, profile: read(keys.profile, {}), applications: read(keys.applications, []), job_alert: read(keys.alert, null), updated_at: new Date().toISOString() }; }
@@ -36,7 +38,7 @@
     }
     return [...merged.values()].slice(-5000);
   }
-  async function syncDown() {
+  async function syncDown(options = {}) {
     if (!client || !user) return;
     if (syncInFlight) return syncInFlight;
     syncInFlight = (async () => {
@@ -48,7 +50,12 @@
       const localAlert = read(keys.alert, null);
       const nonEmptyLocalProfile = Object.fromEntries(Object.entries(localProfile || {}).filter(([, value]) => typeof value !== "string" || value.trim() !== ""));
       const mergedProfile = { ...(data.profile || {}), ...nonEmptyLocalProfile };
-      const mergedApplications = mergeApplications(data.applications, localApplications);
+      // A switched account may have a contaminated cloud application list from
+      // an earlier account-switch bug. The user confirmed this account has no
+      // original saved jobs, so replace its list rather than merging old records.
+      const mergedApplications = options.clearApplications
+        ? []
+        : mergeApplications(data.applications, localApplications);
       const mergedAlert = localAlert || data.job_alert || null;
       applyingCloud = true;
       try {
@@ -62,7 +69,9 @@
         if (typeof window.renderSavedAlert === "function") window.renderSavedAlert();
       } finally { applyingCloud = false; }
       await syncUp();
-      status("Cloud sync complete. Device and cloud data were safely combined; resume files and text stay on this device.");
+      status(options.clearApplications
+        ? "Account switched safely. Previous account's saved jobs were cleared from this account and its cloud workspace."
+        : "Cloud sync complete. Device and cloud data were safely combined; resume files and text stay on this device.");
     })();
     try { await syncInFlight; } finally { syncInFlight = null; }
   }
@@ -116,14 +125,14 @@
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
       user = data.session?.user || null;
-      if (user) scopeLocalWorkspace(user.id);
+      const accountSwitched = user ? scopeLocalWorkspace(user.id) : false;
       setSignedIn(user?.email || "");
-      if (user) await syncDown();
+      if (user) await syncDown({ clearApplications: accountSwitched });
       client.auth.onAuthStateChange((_event, session) => {
         user = session?.user || null;
-        if (user) scopeLocalWorkspace(user.id);
+        const switched = user ? scopeLocalWorkspace(user.id) : false;
         setSignedIn(user?.email || "");
-        if (user) syncDown().catch(e => status("Cloud sync failed: " + e.message));
+        if (user) syncDown({ clearApplications: switched }).catch(e => status("Cloud sync failed: " + e.message));
         else status("Signed out. Local browser data remains on this device.");
       });
     } catch (error) {
