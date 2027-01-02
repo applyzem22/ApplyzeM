@@ -244,3 +244,14 @@ test("Phase 10 dashboard profile action is wired without inline event handlers",
   assert.match(block, /addEventListener\('click'/);
   assert.doesNotMatch(block, /onclick=/);
 });
+
+
+test("Phase 10 deleting a saved alert clears its seen-job history and refreshes dashboard", () => {
+  const start = websiteSource.indexOf("function renderSavedAlert()");
+  const end = websiteSource.indexOf("\nfunction showAlertMatches", start);
+  const block = websiteSource.slice(start, end);
+  assert.match(block, /localStorage\.removeItem\('applyzemJobAlert'\)/);
+  assert.match(block, /localStorage\.removeItem\('applyzemAlertSeen'\)/);
+  assert.match(block, /renderSavedAlert\(\);renderDashboard\(\)/);
+  assert.match(block, /clearInterval\(alertTimer\)/);
+});
