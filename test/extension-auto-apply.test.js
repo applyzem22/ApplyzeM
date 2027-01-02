@@ -203,3 +203,22 @@ test("Phase 9 manual tracker entries validate URLs and prevent duplicates", () =
   assert.match(websiteSource, /This role is already in your tracker/);
   assert.match(websiteSource, /canonical=link\?safeJobUrl\(link\):''/);
 });
+
+
+test("Phase 9 tracker actions use data attributes and listeners, not inline JavaScript handlers", () => {
+  const start = websiteSource.indexOf("function renderTracker()");
+  const end = websiteSource.indexOf("\nfunction applySavedJob", start);
+  const block = websiteSource.slice(start, end);
+  assert.match(block, /data-tracker-status-id/);
+  assert.match(block, /data-tracker-apply-id/);
+  assert.match(block, /data-tracker-remove-id/);
+  assert.match(block, /addEventListener\('click'/);
+  assert.doesNotMatch(block, /onchange=|onclick=/);
+});
+
+test("Phase 9 tracker sorts mixed ISO and Indian date formats chronologically", () => {
+  assert.match(websiteSource, /function trackerDateValue\(value\)/);
+  assert.match(websiteSource, /Date\.UTC\(Number\(match\[3\]\),Number\(match\[2\]\)-1,Number\(match\[1\]\)\)/);
+  assert.match(websiteSource, /trackerDateValue\(a\.date\)-trackerDateValue\(b\.date\)/);
+  assert.match(websiteSource, /trackerDateValue\(b\.date\)-trackerDateValue\(a\.date\)/);
+});
