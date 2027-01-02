@@ -35,7 +35,7 @@ test("Razorpay checkout rejects unauthenticated users before creating a subscrip
   try {
     const {default:handler}=await import("../netlify/functions/razorpay-subscription.mjs");
     const response=await handler(new Request("https://example.test/api/razorpay-subscription",{method:"POST",headers:{"content-type":"application/json"},body:'{"plan":"premium"}'}));
-    assert.equal(response.status,401); assert.equal(calls,1);
+    assert.equal(response.status,401); assert.equal(calls,0);
   } finally { global.fetch=prior; restore(); }
 });
 
