@@ -47,9 +47,9 @@ test("form preparation fills only blank visible editable fields and never submit
 
 
 test("extension validates ordinary email addresses and splits multi-part names on whitespace", () => {
-  assert.ok(popupSource.includes(String.raw`/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/`));
-  assert.ok(popupSource.includes(String.raw`fullName.split(/\\s+/)`));
-  assert.ok(popupSource.includes(String.raw`replace(/^www\\./, "")`));
+  assert.ok(popupSource.includes(String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`));
+  assert.ok(popupSource.includes(String.raw`fullName.split(/\s+/)`));
+  assert.ok(popupSource.includes(String.raw`replace(/^www\./, "")`));
 });
 
 test("employer submission requires a separate confirmation and native form validation", () => {
