@@ -209,9 +209,9 @@ test("Phase 9 tracker actions use data attributes and listeners, not inline Java
   const start = websiteSource.indexOf("function renderTracker()");
   const end = websiteSource.indexOf("\nfunction applySavedJob", start);
   const block = websiteSource.slice(start, end);
-  assert.match(block, /data-tracker-status-id/);
-  assert.match(block, /data-tracker-apply-id/);
-  assert.match(block, /data-tracker-remove-id/);
+  assert.match(block, /data-tracker-status-key/);
+  assert.match(block, /data-tracker-apply-key/);
+  assert.match(block, /data-tracker-remove-key/);
   assert.match(block, /addEventListener\('click'/);
   assert.doesNotMatch(block, /onchange=|onclick=/);
 });
