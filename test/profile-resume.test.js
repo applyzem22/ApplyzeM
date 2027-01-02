@@ -20,7 +20,7 @@ test("resume analysis snapshot is account-namespaced and does not store resume f
   assert.match(auth, /applyzem:user:/);
   assert.match(manager, /localStorage\.setItem\("applyzemResumeRecord"/);
   assert.doesNotMatch(manager, /file\.arrayBuffer\(\)|file\.text\(\)|dataUrl|base64/);
-  assert.match(manager, /original file and full resume text were not uploaded/);
+  assert.match(manager, /original file was not uploaded/);
 });
 
 test("resume details only fill empty profile fields and require user save", () => {
@@ -37,5 +37,15 @@ test("resume manager supports explicit deletion without clearing profile data", 
 
 test("profile privacy notice matches account sync and local-only resume storage", () => {
   assert.match(html, /profile fields sync to your signed-in ApplyzeM account/);
-  assert.match(html, /original resume file and full resume text stay on this device/);
+  assert.match(html, /original PDF\/DOCX file is never uploaded/);
+});
+
+test("AI review is optional, consent-gated, and clearly discloses external text processing", () => {
+  assert.match(html, /aiResumeConsent/);
+  assert.match(html, /I agree to send my extracted resume text to the AI provider/);
+  assert.match(html, /Authorization.*Bearer/);
+  assert.match(html, /getAccessToken/);
+  assert.match(html, /AI review score — not a guaranteed ATS score/);
+  assert.match(auth, /getAccessToken: async/);
+  assert.match(manager, /only sent to the AI provider if you separately consent/);
 });

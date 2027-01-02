@@ -47,7 +47,7 @@
     };
     localStorage.setItem("applyzemResumeRecord", JSON.stringify(record));
     render();
-    writeStatus("Resume analysis snapshot saved privately on this device for this account. The original file and full resume text were not uploaded.");
+    writeStatus("Resume analysis snapshot saved privately on this device for this account. The original file was not uploaded. Full resume text is only sent to the AI provider if you separately consent to an AI review.");
   }
   function useProfile() {
     const record = readJson("applyzemResumeRecord", null);
@@ -76,7 +76,7 @@
     card.id = "resumeManager";
     card.className = "card";
     card.style.marginTop = "14px";
-    card.innerHTML = '<h4>Resume profile manager</h4><p class="muted">Keep a private record of your latest resume analysis and transfer detected details into My Profile. The original PDF/DOCX and full resume text stay out of cloud backup.</p><p id="resumeManagerSummary" class="help" aria-live="polite"></p><div class="actions"><button class="btn secondary small" id="useResumeProfile" type="button">Use details in My Profile</button><button class="btn secondary small" id="removeResumeProfile" type="button">Remove saved analysis</button></div><p id="resumeManagerStatus" class="help" aria-live="polite"></p>';
+    card.innerHTML = '<h4>Resume profile manager</h4><p class="muted">Keep a private record of your latest resume analysis and transfer detected details into My Profile. The original PDF/DOCX file is never uploaded. Extracted resume text is sent to the AI provider only if you separately give consent in the AI review.</p><p id="resumeManagerSummary" class="help" aria-live="polite"></p><div class="actions"><button class="btn secondary small" id="useResumeProfile" type="button">Use details in My Profile</button><button class="btn secondary small" id="removeResumeProfile" type="button">Remove saved analysis</button></div><p id="resumeManagerStatus" class="help" aria-live="polite"></p>';
     const result = byId("resumeResult");
     result?.insertAdjacentElement("afterend", card);
     byId("useResumeProfile").addEventListener("click", useProfile);
