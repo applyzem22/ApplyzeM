@@ -12,7 +12,12 @@ export default async function handler(request) {
     return json(503, { error: "Secure quota service is not configured. Auto-Apply quota reservation is unavailable." });
   }
 
-  let requestBody = {};\n  try { requestBody = await request.json(); } catch { return json(400, { error: "A valid jobId is required." }); }\n  const jobId = typeof requestBody.jobId === "string" ? requestBody.jobId.trim() : "";\n  if (!jobId || jobId.length > 200) return json(400, { error: "A valid jobId is required." });\n\n  const authorization = request.headers.get("authorization") || "";
+  let requestBody = {};
+  try { requestBody = await request.json(); } catch { return json(400, { error: "A valid jobId is required." }); }
+  const jobId = typeof requestBody.jobId === "string" ? requestBody.jobId.trim() : "";
+  if (!jobId || jobId.length > 200) return json(400, { error: "A valid jobId is required." });
+
+  const authorization = request.headers.get("authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
   if (!tokenMatch) return json(401, { error: "Sign in to reserve an Auto-Apply slot." });
   const accessToken = tokenMatch[1].trim();
