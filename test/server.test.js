@@ -204,7 +204,7 @@ test("mobile navigation keeps core tasks visible and secondary tools in More", (
 
 test("local workspace data is isolated when a different account signs in", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
-  const match = source.match(/function scopeLocalWorkspace\\(nextUserId\\) \\{[\\s\\S]*?\\n  \\}/);
+  const match = source.match(/function scopeLocalWorkspace\(nextUserId\) \{[\s\S]*?\n  \}/);
   assert.ok(match, "account-scoping helper must exist");
   function run(owner, nextOwner, initial) {
     const values = new Map(Object.entries(initial || {}));
