@@ -169,10 +169,14 @@ function scoreJob(job, role, skills, location) {
   const roleScore = rolePhrase ? (directTitleMatch ? 1 : titleRoleMatch ? 0.9 : bodyRoleMatch ? 0.72 : tokenOverlap * 0.65) : (titleRoleMatch ? 0.88 : bodyRoleMatch ? 0.65 : 0.35);
   const requestedFamilies = rolePhrase ? matchingRoleFamilies(role) : [];
   const jobFamily = ROLE_FAMILIES.find(group => group.terms.some(term => (" " + title + " ").includes(" " + normalizePhrase(term) + " ")));
-  const relatedFamilyKeys = new Set(["data entry", "mis reporting", "inventory", "excel operations"]);
+  const compatibleFamilies = {
+    "data entry": new Set(["data entry", "inventory", "excel operations"]),
+    "mis reporting": new Set(["mis reporting", "data entry", "excel operations"]),
+    inventory: new Set(["inventory", "data entry", "excel operations"]),
+    "excel operations": new Set(["excel operations", "data entry", "mis reporting", "inventory"])
+  };
   const familyCompatible = !requestedFamilies.length || !jobFamily ||
-    requestedFamilies.some(group => group.key === jobFamily.key ||
-      (relatedFamilyKeys.has(group.key) && relatedFamilyKeys.has(jobFamily.key)));
+    requestedFamilies.some(group => compatibleFamilies[group.key]?.has(jobFamily.key));
   const knownFamilyMismatch = !!(requestedFamilies.length && jobFamily && !familyCompatible);
   const knownFamilyMissingFromTitle = !!(requestedFamilies.length && !jobFamily && !titleRoleMatch && !bodyRoleMatch);
   const skillPhrases = [...new Set((skills || []).map(canonicalPhrase).filter(Boolean))];
@@ -210,7 +214,9 @@ function scoreJob(job, role, skills, location) {
   const relevantJobSkills = jobRequiredSkills.filter(skill => allowedSkills.includes(skill));
   const matchedRelevantSkills = matchedSkills.filter(skill => allowedSkills.includes(skill));
   const denominator = relevantJobSkills.length;
-  const skillScore = denominator ? Math.min(1, matchedRelevantSkills.length / denominator) : 0.35;
+  // No explicit skill evidence is not a positive match. Keep a conservative
+  // baseline so an exact title alone cannot inflate a listing above the threshold.
+  const skillScore = denominator ? Math.min(1, matchedRelevantSkills.length / denominator) : 0.25;
   const missingSkills = relevantJobSkills.filter(skill => !matchedRelevantSkills.includes(skill));
   const locationText = normalizePhrase(job.location || "");
   const wantedLocation = normalizePhrase(location);
@@ -235,6 +241,7 @@ function scoreJob(job, role, skills, location) {
     missingSkills: missingSkills.slice(0, 15),
     relevantSkills: relevantJobSkills,
     matchBreakdown: { role: Math.round(roleScore * 100), skills: Math.round(skillScore * 100), location: Math.round(locationScore * 100) },
+    skillEvidence: denominator ? "Explicit required-skill evidence found in listing tags or requirement sentences" : "No explicit required-skill evidence found; conservative baseline applied",
     locationEligibility: explicitWorldwide ? "Worldwide eligibility stated by listing; verify employer terms" : explicitLocationMatch ? "Requested location stated by listing; verify employer terms" : !wantedLocation ? "No location filter selected — worldwide search; verify work eligibility" : locationUnknown ? "Country eligibility unknown — verify eligibility for the selected location before applying" : "Location mismatch — verify employer requirements",
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
