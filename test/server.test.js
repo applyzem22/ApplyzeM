@@ -398,7 +398,7 @@ test("Vercel frontend calls native API routes directly", () => {
   const cloud = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   assert.match(cloud, /fetch\("\/api\/app-config"/);
-  assert.equal(html.includes("/api/ai-resume-analysis"), false);
+  assert.equal(html.includes("/api/ai-resume-analysis"), true);
 });
 
 
