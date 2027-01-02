@@ -139,3 +139,44 @@ test("required radio validation includes unchecked siblings in the same form gro
   assert.match(popupSource, /item\.form===el\.form/);
   assert.match(popupSource, /group\.some\(item=>item\.checked\)/);
 });
+
+const websiteSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
+
+test("website validates and canonicalizes extension-imported listing URLs", () => {
+  assert.match(websiteSource, /function canonicalImportedJobUrl\(value\)/);
+  assert.match(websiteSource, /u\.hostname\.toLowerCase\(\)\.replace\(\/\^www\\\.\/,""\)/);
+  assert.match(websiteSource, /startsWith\("utm_"\)/);
+  assert.match(websiteSource, /!\["https:","http:"\]\.includes\(u\.protocol\)/);
+  assert.match(websiteSource, /u\.username\|\|u\.password/);
+});
+
+test("extension imports are staged for review and never silently added or submitted", () => {
+  const start = websiteSource.indexOf('const extensionQueueFile=document.getElementById("extensionQueueFile");');
+  const end = websiteSource.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start, "extension import integration should exist");
+  const block = websiteSource.slice(start, end);
+  assert.match(block, /status:"Saved for review"/);
+  assert.match(block, /Add to Saved Jobs/);
+  assert.match(block, /function saveImportedExtensionJob\(id\)/);
+  assert.match(block, /applications\.push\(\{id:trackerId/);
+  assert.doesNotMatch(block, /requestSubmit\s*\(|\.submit\s*\(/);
+  assert.match(block, /Nothing was submitted/);
+});
+
+test("extension import rejects oversized or malformed exports and limits retained listings", () => {
+  assert.match(websiteSource, /file\.size>2\*1024\*1024/);
+  assert.match(websiteSource, /data\.schemaVersion!==1/);
+  assert.match(websiteSource, /data\.jobs\.length>500/);
+  assert.match(websiteSource, /current\.slice\(-500\)/);
+});
+
+test("adding an imported listing requires an explicit per-job action and refreshes tracker views", () => {
+  const start = websiteSource.indexOf("function saveImportedExtensionJob(id)");
+  const end = websiteSource.indexOf('const extensionQueueFile=', start);
+  assert.ok(start >= 0 && end > start);
+  const block = websiteSource.slice(start, end);
+  assert.match(block, /applications\.push/);
+  assert.match(block, /store\(applications\)/);
+  assert.match(block, /renderTracker\(\)/);
+  assert.match(block, /renderDashboard\(\)/);
+});
