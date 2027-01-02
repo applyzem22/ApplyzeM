@@ -4,7 +4,7 @@
   const status = message => { const el = byId("cloudStatus"); if (el) el.textContent = message; };
   let client = null, user = null, applyingCloud = false, syncInFlight = new Map();
   let activeStorageUserId = null, passwordRecoveryMode = false;
-  const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
+  const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert", resumeRecord: "applyzemResumeRecord" };
   // Namespace workspace data by authenticated user. Never merge anonymous or
   // another account's browser data into the currently signed-in account.
   function workspaceStorageKey(key) {
