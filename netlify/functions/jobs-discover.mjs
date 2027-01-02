@@ -24,7 +24,7 @@ function normalizeRemote(item) {
 }
 function normalizeArbeitnow(item) {
   const url = safeUrl(item.url); if (!url || !item.title || !item.company_name) return null;
-  return { id: "arbeitnow-" + String(item.slug || url), title: clean(item.title, 140), company: clean(item.company_name, 100), location: clean(item.location || "Not specified", 100), mode: item.remote ? "Remote" : "Unspecified / check listing", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Arbeitnow", postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null };
+  return { id: "arbeitnow-" + String(item.slug || url), title: clean(item.title, 140), company: clean(item.company_name, 100), location: clean(item.location || "Not specified", 100), mode: item.remote ? "Remote" : normalizeWorkMode(item.job_type || item.workplace_type || item.location_type), tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Arbeitnow", postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null };
 }
 function normalizeHimalayas(item) {
   const url = safeUrl(item.applicationLink); if (!url || !item.title || !item.companyName) return null;
@@ -33,10 +33,31 @@ function normalizeHimalayas(item) {
   const tags = [...(Array.isArray(item.categories) ? item.categories : []), ...(Array.isArray(item.parentCategories) ? item.parentCategories : []), ...(Array.isArray(item.seniority) ? item.seniority : [])].map(x => clean(x, 50)).filter(Boolean);
   return { id: "himalayas-" + String(item.guid || url), title: clean(item.title, 140), company: clean(item.companyName, 100), location: clean(location, 120), mode: "Remote", tags, description: clean(item.description || item.excerpt || "", 1400), url, source: "Himalayas (himalayas.app)", postedAt: item.pubDate ? new Date(item.pubDate * 1000).toISOString() : null };
 }
+function normalizeWorkMode(value, fallback = "Unspecified / check listing") {
+  const mode = normalizePhrase(value || "");
+  if (/\b(remote|work from home|wfh|fully remote)\b/.test(mode)) return "Remote";
+  if (/\b(hybrid|partly remote|partially remote)\b/.test(mode)) return "Hybrid";
+  if (/\b(on ?site|office based|in person|onsite)\b/.test(mode)) return "On-site";
+  return fallback;
+}
+function parsePostedAt(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const numeric = typeof value === "number" ? value : (/^\\d{10,13}$/.test(String(value).trim()) ? Number(value) : NaN);
+  const date = Number.isFinite(numeric)
+    ? new Date(numeric < 1e12 ? numeric * 1000 : numeric)
+    : new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+function isStaleJob(job, now = Date.now(), maxAgeDays = 90) {
+  const posted = parsePostedAt(job.postedAt);
+  if (!posted) return false; // Unknown dates are retained but never presented as verified fresh.
+  const age = now - new Date(posted).getTime();
+  return age > maxAgeDays * 24 * 60 * 60 * 1000 || age < -24 * 60 * 60 * 1000;
+}
 function normalizeJobicy(item) {
   const url = safeUrl(item.url); if (!url || !item.jobTitle || !item.companyName) return null;
   const tags = [...(Array.isArray(item.jobIndustry) ? item.jobIndustry : [item.jobIndustry]), ...(Array.isArray(item.jobType) ? item.jobType : [item.jobType]), ...(Array.isArray(item.jobLevel) ? item.jobLevel : [item.jobLevel])].map(x => clean(x, 50)).filter(Boolean);
-  return { id: "jobicy-" + String(item.id || url), title: clean(item.jobTitle, 140), company: clean(item.companyName, 100), location: clean(item.jobGeo || "Remote / location not specified", 120), mode: "Remote", tags, description: clean(item.jobDescription || item.jobExcerpt || "", 1400), url, source: "Jobicy", postedAt: item.pubDate || null };
+  return { id: "jobicy-" + String(item.id || url), title: clean(item.jobTitle, 140), company: clean(item.companyName, 100), location: clean(item.jobGeo || "Remote / location not specified", 120), mode: normalizeWorkMode(item.jobType || item.job_type || item.workplaceType, "Remote"), tags, description: clean(item.jobDescription || item.jobExcerpt || "", 1400), url, source: "Jobicy", postedAt: item.pubDate || null };
 }
 async function getJobs() {
   if (cache.at && Date.now() - cache.at < CACHE_TTL) return cache;
@@ -61,7 +82,7 @@ async function getJobs() {
     const existing = unique.get(key);
     if (!existing || (job.description.length + job.tags.length * 40) > (existing.description.length + existing.tags.length * 40)) unique.set(key, job);
   }
-  const jobs = [...unique.values()];
+  const jobs = [...unique.values()].filter(job => !isStaleJob(job));
   if (successful.length) cache = { at: Date.now(), jobs, sources: successful.map(source => source.name) };
   return { jobs, sources: successful.map(source => source.name) };
 }
@@ -218,7 +239,7 @@ function scoreJob(job, role, skills, location) {
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
-export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest, normalizeArbeitnow as __normalizeArbeitnowForTest };
+export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest, normalizeArbeitnow as __normalizeArbeitnowForTest, normalizeWorkMode as __normalizeWorkModeForTest, isStaleJob as __isStaleJobForTest };
 
 function matchesWorkMode(job, requestedMode) {
   const wanted = String(requestedMode || "all").toLowerCase();
