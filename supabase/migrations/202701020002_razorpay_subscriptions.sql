@@ -82,7 +82,8 @@ begin
     update public.subscription_checkout_sessions
       set status = 'active', updated_at = now()
       where id = v_session.id;
-  elsif p_event_type in ('subscription.pending','subscription.halted','subscription.paused') then
+  elsif p_event_type in ('subscription.pending','subscription.halted','subscription.paused')
+     and p_subscription_status in ('pending','halted','paused') then
     update public.user_subscriptions
       set status = 'pending', updated_at = now()
       where user_id = v_session.user_id
@@ -90,7 +91,8 @@ begin
     update public.subscription_checkout_sessions
       set status = 'pending', updated_at = now()
       where id = v_session.id;
-  elsif p_event_type in ('subscription.cancelled','subscription.completed') then
+  elsif p_event_type in ('subscription.cancelled','subscription.completed')
+     and p_subscription_status in ('cancelled','completed') then
     update public.user_subscriptions
       set status = case when p_event_type = 'subscription.completed' then 'expired' else 'cancelled' end,
           updated_at = now()
