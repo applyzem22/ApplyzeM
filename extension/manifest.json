@@ -1,12 +1,27 @@
 {
   "manifest_version": 3,
   "name": "ApplyzeM Job Assistant",
-  "version": "0.2.0",
-  "description": "Save job listings and prepare supported application forms on LinkedIn, Indeed and Naukri.",
+  "version": "0.3.0",
+  "description": "Sync reviewed job queues from ApplyzeM and prepare supported application forms.",
   "permissions": [
     "activeTab",
     "scripting",
-    "storage"
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://applyze-m.vercel.app/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://applyze-m.vercel.app/*"
+      ],
+      "js": [
+        "web-bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
   ],
   "action": {
     "default_title": "ApplyzeM Job Assistant",
