@@ -202,38 +202,35 @@ test("mobile navigation keeps core tasks visible and secondary tools in More", (
   assert.match(html, /aria-expanded/);
 });
 
-test("local workspace data is isolated when a different account signs in", () => {
+test("signed-in workspace storage is namespaced by Supabase user ID", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
-  const match = source.match(/function scopeLocalWorkspace\(nextUserId\) \{[\s\S]*?\n  \}/);
-  assert.ok(match, "account-scoping helper must exist");
-  function run(owner, nextOwner, initial) {
-    const values = new Map(Object.entries(initial || {}));
-    if (owner) values.set("applyzemWorkspaceOwner", owner);
-    const localStorage = {
-      getItem: key => values.has(key) ? values.get(key) : null,
-      setItem: (key, value) => values.set(key, String(value)),
-      removeItem: key => values.delete(key)
-    };
-    vm.runInNewContext(match[0] + "; scopeLocalWorkspace(" + JSON.stringify(nextOwner) + ");", { localStorage });
-    return Object.fromEntries(values);
-  }
-  const previous = { applyzemProfile: "{\\\"name\\\":\\\"Account A\\\"}", applyzemApplications: "[]" };
-  const switched = run("user-a", "user-b", previous);
-  assert.equal(switched.applyzemProfile, undefined, "previous account profile must be cleared");
-  assert.equal(switched.applyzemApplications, undefined, "previous account applications must be cleared");
-  assert.equal(switched.applyzemWorkspaceOwner, "user-b");
-  const same = run("user-a", "user-a", previous);
-  assert.equal(same.applyzemProfile, previous.applyzemProfile, "same-account local data must be preserved");
-  const first = run(null, "user-a", previous);
-  assert.equal(first.applyzemProfile, previous.applyzemProfile, "first account may retain existing anonymous local data");
+  const match = source.match(/function workspaceStorageKey\(key\) \{[\s\S]*?\n  \}/);
+  assert.ok(match, "workspace storage namespace helper must exist");
+  const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
+  const accountA = vm.runInNewContext(match[0] + "; workspaceStorageKey('applyzemApplications');", { activeStorageUserId: "user-a", keys });
+  const accountB = vm.runInNewContext(match[0] + "; workspaceStorageKey('applyzemApplications');", { activeStorageUserId: "user-b", keys });
+  const anonymous = vm.runInNewContext(match[0] + "; workspaceStorageKey('applyzemApplications');", { activeStorageUserId: null, keys });
+  assert.equal(accountA, "applyzem:user:user-a:applyzemApplications");
+  assert.equal(accountB, "applyzem:user:user-b:applyzemApplications");
+  assert.notEqual(accountA, accountB, "two accounts must never share the same browser storage key");
+  assert.equal(anonymous, "applyzemApplications", "signed-out local workspace remains separate");
 });
 
-test("switching accounts clears contaminated saved jobs from the new cloud workspace", () => {
+test("account switching never clears or overwrites another account's saved jobs", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
-  assert.match(source, /const accountSwitched = user \? scopeLocalWorkspace\(user\.id\) : false/);
-  assert.match(source, /syncDown\(\{ clearApplications: accountSwitched \}\)/);
-  assert.match(source, /const mergedApplications = options\.clearApplications\s*\? \[\]/);
-  assert.match(source, /Previous account's saved jobs were cleared from this account and its cloud workspace/);
+  assert.match(source, /function scopeLocalWorkspace\(nextUserId\)/);
+  assert.match(source, /activeStorageUserId = String\(nextUserId \|\| ""\)\.trim\(\) \|\| null/);
+  assert.match(source, /const mergedApplications = mergeApplications\(data\.applications, localApplications\)/);
+  assert.doesNotMatch(source, /clearApplications/);
+  assert.doesNotMatch(source, /applyzemWorkspaceOwner/);
+  assert.match(source, /applyzem:user:/);
+});
+
+test("late cloud responses from a previous account cannot write into the active account", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /if \(user\?\.id !== userId\) return/);
+  assert.match(source, /syncInFlight\.has\(userId\)/);
+  assert.match(source, /syncInFlight\.delete\(userId\)/);
 });
 
 test("signed-in account panel hides login credentials and sign-in controls", () => {
