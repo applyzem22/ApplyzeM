@@ -8,8 +8,8 @@ function canonicalJobUrl(value){
   if(lower.startsWith("utm_")||["fbclid","gclid","dclid","msclkid","ref","referrer","source","sourceid","trackingid"].includes(lower))url.searchParams.delete(key);
  }
  url.searchParams.sort();
- url.pathname=url.pathname.replace(/\\/+$/,"")||"/";
- url.hostname=url.hostname.toLowerCase().replace(/^www\\./,"");
+ url.pathname=url.pathname.replace(/\/+$/,"")||"/";
+ url.hostname=url.hostname.toLowerCase().replace(/^www\./,"");
  return url.href;
 }
 function safeHttpUrl(value){
