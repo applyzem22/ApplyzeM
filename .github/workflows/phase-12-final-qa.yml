@@ -29,10 +29,20 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-      - name: Install dependencies
-        run: npm install
+      - name: Regenerate and synchronize npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Clean install from synchronized lockfile
+        run: npm ci
       - name: Run complete test suite
         run: npm test
+      - name: Export synchronized lockfile for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase12-synchronized-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
 
   android-qa-apk:
     name: Build Android QA APK
