@@ -110,6 +110,10 @@ begin
     return query select false, false, 'unknown_subscription'::text; return;
   end if;
 
+  -- Serialize events for the same dispute so two first-seen webhook deliveries
+  -- cannot race while establishing the provider-dispute-to-account link.
+  perform pg_advisory_xact_lock(hashtext('razorpay:' || p_dispute_id)::bigint);
+
   select * into v_existing
     from public.subscription_payment_disputes
     where provider = 'razorpay' and provider_dispute_id = p_dispute_id
