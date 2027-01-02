@@ -75,7 +75,7 @@ Open http://localhost:3000.
 
 ## Checks
 
-Run `npm test`. GitHub Actions runs the same test suite on pushes and pull requests. These automated checks cover local API behavior, markup, browser-script syntax, security-related constraints and core feature wiring. They do **not** constitute a real mobile-browser test or prove that external Vercel, Supabase, Razorpay, OpenAI or job-feed services are reachable.
+Run `npm test`. Subscription coverage includes authenticated quota reservation, account isolation, duplicate-checkout protection, cancellation, refunds, disputes and migration invariants. GitHub Actions runs the same test suite on pushes and pull requests. These automated checks cover local API behavior, markup, browser-script syntax, security-related constraints and core feature wiring. They do **not** constitute a real mobile-browser test or prove that external Vercel, Supabase, Razorpay, OpenAI or job-feed services are reachable.
 
 ## Important limitations
 
