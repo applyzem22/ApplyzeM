@@ -45,7 +45,14 @@ test("form preparation fills only blank visible editable fields and never submit
   assert.match(prepare, /fileFields/);
 });
 
-test("employer submission requires a separate confirmation and native form validation", () => {
+
+test("extension validates ordinary email addresses and splits multi-part names on whitespace", () => {
+  assert.match(popupSource, /\!\/[\^/]+\//); // Keep source parseable as JavaScript.
+  assert.match(popupSource, /\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$/);
+  assert.match(popupSource, /fullName\.split\(\/\\s\+\/\)/);
+  assert.match(popupSource, /replace\(\/\^www\\\.\//);
+});
+\ntest("employer submission requires a separate confirmation and native form validation", () => {
   const start = popupSource.indexOf("async function submitReviewedApplication()");
   const end = popupSource.indexOf('$(\"save\")', start);
   assert.ok(start >= 0 && end > start, "submitReviewedApplication function should exist");
