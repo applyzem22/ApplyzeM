@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const KEY="applyzemExtensionQueue",PROFILE_KEY="applyzemVerifiedProfile";
-function platform(host){host=String(host||"").replace(/^www\\./,"").toLowerCase();if(host==="linkedin.com"||host.endsWith(".linkedin.com"))return"linkedin";if(host==="indeed.com"||host.endsWith(".indeed.com"))return"indeed";if(host==="naukri.com"||host.endsWith(".naukri.com"))return"naukri";if(["foundit.in","foundit.com"].some(x=>host===x||host.endsWith("."+x)))return"foundit";return"direct";}
+function platform(host){host=String(host||"").replace(/^www\./,"").toLowerCase();if(host==="linkedin.com"||host.endsWith(".linkedin.com"))return"linkedin";if(host==="indeed.com"||host.endsWith(".indeed.com"))return"indeed";if(host==="naukri.com"||host.endsWith(".naukri.com"))return"naukri";if(["foundit.in","foundit.com"].some(x=>host===x||host.endsWith("."+x)))return"foundit";return"direct";}
 async function render(){const data=await chrome.storage.local.get([KEY,PROFILE_KEY]),items=Array.isArray(data[KEY])?data[KEY]:[],p=data[PROFILE_KEY]||{};$("queue").innerHTML=items.length?items.slice(0,8).map(x=>'<div class="job"><b>'+escapeHtml(x.title)+'</b><span class="small">'+escapeHtml(x.company)+' · '+escapeHtml(x.platform)+' · '+escapeHtml(x.status)+'</span></div>').join(""):'<p>No saved jobs yet.</p>';for(const [field,id] of [["name","profileName"],["email","profileEmail"],["phone","profilePhone"],["location","profileLocation"]])$(id).value=p[field]||"";}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function getProfile(){return{name:$("profileName").value.trim(),email:$("profileEmail").value.trim(),phone:$("profilePhone").value.trim(),location:$("profileLocation").value.trim()};}
@@ -9,7 +9,7 @@ async function saveCurrentJob(){
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  if(!tab?.id||!/^https?:/.test(tab.url||"")){$("status").textContent="Open a public job listing first.";return;}
  try{const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
-  const host=location.hostname.replace(/^www\\./,"").toLowerCase(),platform=host.endsWith("linkedin.com")?"linkedin":host.endsWith("indeed.com")?"indeed":host.endsWith("naukri.com")?"naukri":(host.endsWith("foundit.in")||host.endsWith("foundit.com"))?"foundit":"direct";
+  const host=location.hostname.replace(/^www\./,"").toLowerCase(),platform=host.endsWith("linkedin.com")?"linkedin":host.endsWith("indeed.com")?"indeed":host.endsWith("naukri.com")?"naukri":(host.endsWith("foundit.in")||host.endsWith("foundit.com"))?"foundit":"direct";
   const selectors={linkedin:{title:[".job-details-jobs-unified-top-card__job-title","h1"],company:[".job-details-jobs-unified-top-card__company-name","a.topcard__org-name-link"],location:[".job-details-jobs-unified-top-card__primary-description-container"],description:[".jobs-description__content","[id*='job-details']"],apply:["a.jobs-apply-button","a[href*='apply']"]},indeed:{title:["h1[data-testid='jobsearch-JobInfoHeader-title']","h1"],company:["[data-testid='inlineHeader-companyName']","[data-testid='company-name']"],location:["[data-testid='inlineHeader-companyLocation']"],description:["#jobDescriptionText"],apply:["a[data-testid*='apply']","a[href*='apply']"]},naukri:{title:[".styles_jd-header-title__rZwM1","h1"],company:[".styles_jd-header-comp-name__MvqAI","a[class*='comp-name']"],location:[".styles_jhc__location__W_pVs"],description:[".styles_JDC__dang-inner-html__h0K4t"],apply:["a[class*='apply']"]},foundit:{title:["h1"],company:["[class*='companyName']","[class*='company-name']"],location:["[class*='location']"],description:["[class*='jobDescription']","[class*='job-description']"],apply:["a[class*='apply']"]},direct:{title:["h1"],company:["[itemprop='hiringOrganization']","[class*='company-name']","[class*='companyName']"],location:["[itemprop='jobLocation']","[class*='location']"],description:["[itemprop='description']","main"],apply:["a[href*='apply']"]}};
   const first=arr=>{for(const sel of arr){const el=document.querySelector(sel),v=(el?.innerText||el?.textContent||"").trim();if(v)return v.slice(0,5000);}return"";},applyEl=(selectors[platform].apply||[]).map(s=>document.querySelector(s)).find(Boolean);
   return{title:first(selectors[platform].title)||document.title||"Untitled role",company:first(selectors[platform].company)||"Company not identified",location:first(selectors[platform].location),description:first(selectors[platform].description),applyUrl:applyEl?.href||"",url:location.href,platform};
@@ -18,14 +18,14 @@ async function saveCurrentJob(){
 }
 async function prepareForm(){
  const profile=getProfile();if(!profile.name||!profile.email){$("fillStatus").textContent="Add at least your verified full name and email, then save the profile.";return;}
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(profile.email)){$("fillStatus").textContent="Please check the email address.";return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email)){$("fillStatus").textContent="Please check the email address.";return;}
  await chrome.storage.local.set({[PROFILE_KEY]:profile});
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(!tab?.id||!/^https?:/.test(tab.url||"")){$("fillStatus").textContent="Open an employer application form first.";return;}
  try{
   const adapter=window.ApplyzeMAdapters.forHost(tab.url);
   const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:(data,adapter)=>{
    const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-   const fullName=String(data.name||"").trim(),nameParts=fullName.split(/\\s+/).filter(Boolean);
+   const fullName=String(data.name||"").trim(),nameParts=fullName.split(/\s+/).filter(Boolean);
    const values=[
     {key:"name",value:fullName,terms:["full name","your name","candidate name"],autocomplete:["name"]},
     {key:"first name",value:nameParts[0]||"",terms:["first name","given name"],autocomplete:["given-name"]},
