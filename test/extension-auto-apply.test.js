@@ -222,3 +222,25 @@ test("Phase 9 tracker sorts mixed ISO and Indian date formats chronologically", 
   assert.match(websiteSource, /trackerDateValue\(a\.date\)-trackerDateValue\(b\.date\)/);
   assert.match(websiteSource, /trackerDateValue\(b\.date\)-trackerDateValue\(a\.date\)/);
 });
+
+
+test("Phase 10 dashboard includes all application outcomes and uses chronological recent activity", () => {
+  const start = websiteSource.indexOf("function renderDashboard()");
+  const end = websiteSource.indexOf("\nfunction trackerDateValue", start);
+  const block = websiteSource.slice(start, end);
+  for (const status of ["Saved", "Applied", "Interview", "Offer", "Rejected"]) {
+    assert.match(block, new RegExp("counts\\." + status));
+  }
+  assert.match(block, /trackerDateValue\(y\.date\)-trackerDateValue\(x\.date\)/);
+  assert.match(block, /data-dashboard-profile/);
+  assert.match(block, /Create a job alert/);
+});
+
+test("Phase 10 dashboard profile action is wired without inline event handlers", () => {
+  const start = websiteSource.indexOf("function renderDashboard()");
+  const end = websiteSource.indexOf("\nfunction trackerDateValue", start);
+  const block = websiteSource.slice(start, end);
+  assert.match(block, /querySelector\('\[data-dashboard-profile\]'\)/);
+  assert.match(block, /addEventListener\('click'/);
+  assert.doesNotMatch(block, /onclick=/);
+});
