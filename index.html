@@ -146,36 +146,54 @@ const moreToggle=document.getElementById('moreNavToggle'),moreMenu=document.getE
 if(moreToggle&&moreMenu){moreToggle.addEventListener('click',()=>{const open=moreMenu.classList.toggle('hidden')===false;moreToggle.setAttribute('aria-expanded',String(open));});document.addEventListener('click',event=>{if(!moreMenu.contains(event.target)&&!moreToggle.contains(event.target)){moreMenu.classList.add('hidden');moreToggle.setAttribute('aria-expanded','false');}});}
 const skillNames=['Advanced Excel','Excel','SQL','Python','Power BI','Data Entry','Communication','Microsoft Word','Inventory Management','Data Analysis','Java','Google Sheets','MIS Reporting','VLOOKUP','Pivot Tables','HTML','CSS','JavaScript','Customer Support','Typing'];
 async function readResume(file){if(file.size>5*1024*1024)throw Error('Please upload a file under 5 MB.');const name=file.name.toLowerCase();if(name.endsWith('.pdf')){if(!window.pdfjsLib)throw Error('PDF reader library did not load. Check your internet connection and refresh.');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const data=new Uint8Array(await file.arrayBuffer());const pdf=await pdfjsLib.getDocument({data}).promise;let text='';for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p);const content=await page.getTextContent();text+=content.items.map(x=>x.str).join(' ')+'\n';}return text;}if(name.endsWith('.docx')){if(!window.mammoth)throw Error('DOCX reader library did not load. Check your internet connection and refresh.');const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return result.value||'';}throw Error('Only PDF and DOCX files are supported.');}
-const RESUME_ANALYSIS_VERSION='2.2.0';
+const RESUME_ANALYSIS_VERSION='2.3.0';
 function normaliseResumeText(value){
  return String(value||'').normalize('NFKC').replace(/[\u00a0\u2007\u202f]/g,' ').replace(/[\u2010-\u2015]/g,'-').replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function hasTerm(text,term){
+ const escaped=term.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
+ return new RegExp('(^|[^a-z0-9])'+escaped+'([^a-z0-9]|$)','i').test(text);
 }
 function analyseText(text,role){
  text=normaliseResumeText(text);
  const lower=text.toLowerCase();
- const skills=skillNames.filter(s=>lower.includes(s.toLowerCase()));
- const hasEmail=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text);
- const hasPhone=/(?:\+91[-\s]?)?[6-9]\d{9}/.test(text);
- const education=/bachelor|master|degree|graduate|b\.a|m\.a|education|university|college/i.test(text);
- const experience=/experience|worked|employment|internship|responsibilit|job title/i.test(text);
- const dates=/(?:19|20)\d{2}|present|current/i.test(text);
- const projects=/project|achievement|implemented|developed|managed|improved/i.test(text);
- const metrics=/\b\d+(?:\.\d+)?\s?(?:%|percent|users|clients|records|reports|days|months|years)\b/i.test(text);
- const sections=[{name:'Contact details',ok:hasEmail&&(hasPhone||/phone|mobile/i.test(text))},{name:'Education',ok:education},{name:'Experience',ok:experience&&dates},{name:'Skills',ok:skills.length>=3},{name:'Achievements',ok:projects&&metrics}];
- const roleWords=String(role||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2),roleMatches=roleWords.filter(w=>lower.includes(w));
+ const skillAliases={
+  'Advanced Excel':['advanced excel','excel advanced'],'Excel':['excel','microsoft excel','ms excel'],
+  'SQL':['sql','structured query language'],'Python':['python'],'Power BI':['power bi','powerbi'],
+  'Data Entry':['data entry','data-entry'],'Communication':['communication','interpersonal skills'],
+  'Microsoft Word':['microsoft word','ms word'],'Inventory Management':['inventory management','stock management'],
+  'Data Analysis':['data analysis','data analytics'],'Java':['java'],'Google Sheets':['google sheets'],
+  'MIS Reporting':['mis reporting','management information system'],'VLOOKUP':['vlookup','v-lookup'],
+  'Pivot Tables':['pivot table','pivot tables'],'HTML':['html'],'CSS':['css'],
+  'JavaScript':['javascript','java script'],'Customer Support':['customer support','customer service'],'Typing':['typing','typing speed']
+ };
+ const skills=Object.entries(skillAliases).filter(([,aliases])=>aliases.some(alias=>hasTerm(lower,alias))).map(([name])=>name);
+ const emailMatch=text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+ const phoneMatch=text.match(/(?:\+?\d{1,3}[-\s]?)?(?:\d[-\s]?){9,12}/g)?.find(v=>v.replace(/\D/g,'').length>=10&&v.replace(/\D/g,'').length<=13);
+ const hasEmail=!!emailMatch,hasPhone=!!phoneMatch;
+ const education=/\b(education|academic background|qualifications?|bachelor|master|b\.?a\.?|m\.?a\.?|b\.?sc\.?|m\.?sc\.?|b\.?com|m\.?com|b\.?tech|m\.?tech|ph\.?d|diploma|degree)\b/i.test(text);
+ const experience=/\b(experience|employment history|work history|professional experience|internship|worked|employed|responsible for|responsibilities|job title|designation|employer)\b/i.test(text);
+ const dates=/(?:\b(?:19|20)\d{2}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{4}\b|\b(present|current|ongoing)\b)/i.test(text);
+ const projects=/\b(projects?|achievements?|implemented|developed|managed|improved|volunteered)\b/i.test(text);
+ const metrics=/\b\d+(?:\.\d+)?\s?(?:%|percent|users|clients|records|reports|days|months|years|orders|calls|cases)\b/i.test(text);
+ const sections=[{name:'Contact details',ok:hasEmail&&hasPhone},{name:'Education',ok:education},{name:'Experience',ok:experience&&dates},{name:'Skills',ok:skills.length>=3},{name:'Achievements',ok:projects}];
+ const roleTokens=[...new Set(String(role||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2&&!['and','for','the','with','executive','associate','junior','senior'].includes(w)))];
+ const roleMatches=roleTokens.filter(w=>hasTerm(lower,w));
+ const roleFit=roleTokens.length?Math.round(roleMatches.length/roleTokens.length*100):null;
  const suggestions=[];
  if(!hasEmail)suggestions.push('Add a professional email address in the contact section.');
  if(!hasPhone)suggestions.push('Add a reachable phone number with country code.');
  if(!education)suggestions.push('Add an Education section with qualification, institution and completion year.');
- if(!experience)suggestions.push('Add an Experience section with role, employer, dates and responsibilities.');else if(!dates)suggestions.push('Add clear start/end dates to each experience entry.');
+ if(!experience)suggestions.push('Add an Experience section with role, employer, dates and responsibilities.');
+ else if(!dates)suggestions.push('Add clear month/year start and end dates to each experience entry.');
  if(skills.length<5)suggestions.push('Add a focused skills section using keywords you can genuinely demonstrate.');
  if(!projects)suggestions.push('Add projects, achievements or volunteering with your individual contribution.');
  if(!metrics)suggestions.push('Where truthful, quantify outcomes such as records handled, reports prepared, time saved or accuracy.');
- if(role&&roleMatches.length<Math.max(1,Math.ceil(roleWords.length/2)))suggestions.push('Tailor your headline and summary to the target role: '+role+'.');
- suggestions.push('Use standard headings, simple formatting and text-based content; avoid tables, graphics and text boxes for important details.');
- const breakdown={contactEmail:hasEmail?8:0,contactPhone:hasPhone?7:0,education:education?15:0,experience:experience?15:0,dates:dates?8:0,skills:Math.min(18,skills.length*3),projects:projects?8:0,metrics:metrics?8:0,targetRole:6};
+ if(role&&roleFit<50)suggestions.push('Tailor your headline and summary to the target role: '+role+'. Include only relevant skills and experience you can demonstrate.');
+ suggestions.push('Use standard headings and selectable text; avoid placing important information only inside images or graphics.');
+ const breakdown={contactEmail:hasEmail?8:0,contactPhone:hasPhone?7:0,education:education?15:0,experience:experience?15:0,dates:experience&&dates?8:0,skills:Math.min(18,skills.length*3),projects:projects?8:0,metrics:projects&&metrics?8:0,targetRole:roleFit===null?3:Math.round(roleFit*6/100)};
  const score=Math.max(0,Math.min(100,Object.values(breakdown).reduce((sum,value)=>sum+value,0)));
- return {version:RESUME_ANALYSIS_VERSION,score,breakdown,skills,sections,suggestions,charactersExtracted:text.length,roleMatches,grade:score>=80?'Strong structure':score>=60?'Good starting point':score>=40?'Needs improvement':'Major sections missing',disclaimer:'ATS-style heuristic review only. Not a real ATS score, generative AI assessment or hiring prediction.'};
+ return {version:RESUME_ANALYSIS_VERSION,score,breakdown,skills,sections,suggestions,charactersExtracted:text.length,roleMatches,roleFit,grade:score>=80?'Strong structure':score>=60?'Good starting point':score>=40?'Needs improvement':'Major sections missing',disclaimer:'Deterministic ATS-style heuristic review only. Not a real ATS score, generative AI assessment or hiring prediction.'};
 }
 $('#resumeForm').addEventListener('submit',async e=>{e.preventDefault();const file=$('#resume').files[0];if(!file)return;const btn=$('#analyseBtn'),out=$('#resumeResult');btn.disabled=true;btn.textContent='Analysing…';out.classList.remove('hidden');out.innerHTML='<div class="notice">Reading and checking your resume locally…</div>';try{const text=await readResume(file);if(!text.trim())throw Error('No selectable text found. This may be a scanned/image-only PDF.');const role=$('#role').value.trim(),a=analyseText(text,role),details=extractResumeDetails(text,a.skills,role);localStorage.setItem('applyzemSkills',a.skills.join(', '));localStorage.setItem('applyzemResumeDetails',JSON.stringify(details));localStorage.setItem('applyzemResumeProfile',JSON.stringify({skills:a.skills,targetRole:role,analysisScore:a.score,updatedAt:new Date().toISOString()}));syncProfileToForms();const tags=a.skills.map(s=>`<span class="tag">${esc(s)}</span>`).join('')||'<span class="tag warn">No recognised skills detected</span>';out.innerHTML=`<div class="result-card"><div class="eyebrow">ATS-STYLE RESUME REVIEW · ENGINE V${a.version}</div><div class="score">${a.score}/100</div><p class="help">Score breakdown: ${Object.entries(a.breakdown).map(([key,value])=>key+' '+value).join(' · ')}. If two devices show different engine versions, refresh the older device.</p><h3>${esc(a.grade)}</h3><p class="muted">${esc(a.disclaimer)}</p><h4>Skills detected</h4><div class="tags">${tags}</div><h4>Section checks</h4><div class="result-grid">${a.sections.map(s=>`<div class="result-box"><b>${esc(s.name)}</b><span>${s.ok?'Clear signals found':'Needs attention'}</span></div>`).join('')}</div><h4>Target-role keywords</h4><p class="muted">${a.roleMatches.length?a.roleMatches.map(esc).join(', '):'No clear target-role keywords detected.'}</p><h4>Actionable improvements</h4><ul class="list">${a.suggestions.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><p class="help">Extracted ${a.charactersExtracted.toLocaleString()} characters. Resume text is processed in this browser and is not uploaded.</p><button class="btn secondary small" type="button" onclick="go('jobsView')">Find matching jobs ↗</button></div>`;out.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(err){out.innerHTML=`<div class="notice warn">${esc(err.message)}</div>`;}finally{btn.disabled=false;btn.textContent='Analyse resume';}});
 const jobs=[{id:'S101',title:'MIS Executive',company:'Sample Operations Co.',location:'India',mode:'Hybrid',level:'0–2 years',skills:['Excel','Advanced Excel','MIS Reporting','VLOOKUP'],description:'Prepare routine reports, maintain spreadsheets and validate operational data.'},{id:'S102',title:'Data Entry Associate',company:'Sample Business Services',location:'India',mode:'Remote',level:'Fresher',skills:['Data Entry','Excel','Typing','Microsoft Word'],description:'Update records, verify information and maintain accurate data.'},{id:'S103',title:'Junior Data Analyst',company:'Sample Analytics Studio',location:'India',mode:'Hybrid',level:'0–2 years',skills:['Excel','SQL','Power BI','Data Analysis'],description:'Support reporting, clean datasets and prepare basic dashboards.'},{id:'S104',title:'Inventory Data Coordinator',company:'Sample Supply Group',location:'India',mode:'Onsite',level:'0–2 years',skills:['Inventory Management','Excel','Data Entry','Communication'],description:'Maintain stock records, reconcile data and coordinate inventory reports.'},{id:'S105',title:'Remote Operations Assistant',company:'Sample Remote Team',location:'Remote',mode:'Remote',level:'Fresher',skills:['Google Sheets','Communication','Data Entry','Microsoft Word'],description:'Support online operations, update trackers and handle documentation.'},{id:'S106',title:'Reporting Assistant',company:'Sample UK Services',location:'United Kingdom',mode:'Hybrid',level:'2+ years',skills:['Excel','Power BI','SQL','Data Analysis'],description:'Assist teams with performance reporting and data quality checks.'}];
