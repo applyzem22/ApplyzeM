@@ -4,6 +4,17 @@
   const status = message => { const el = byId("cloudStatus"); if (el) el.textContent = message; };
   let client = null, user = null, applyingCloud = false, syncInFlight = null;
   const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
+  const ownerKey = "applyzemWorkspaceOwner";
+  function isolateLocalWorkspace(nextUserId) {
+    const previousOwner = localStorage.getItem(ownerKey);
+    if (previousOwner && previousOwner !== nextUserId) {
+      applyingCloud = true;
+      try {
+        Object.values(keys).forEach(key => localStorage.removeItem(key));
+      } finally { applyingCloud = false; }
+    }
+    localStorage.setItem(ownerKey, nextUserId);
+  }
   function read(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; } }
   function workspace() { return { user_id: user.id, profile: read(keys.profile, {}), applications: read(keys.applications, []), job_alert: read(keys.alert, null), updated_at: new Date().toISOString() }; }
   async function syncUp() {
@@ -104,11 +115,11 @@
       if (sessionError) throw sessionError;
       user = data.session?.user || null;
       setSignedIn(user?.email || "");
-      if (user) await syncDown();
+      if (user) { isolateLocalWorkspace(user.id); await syncDown(); }
       client.auth.onAuthStateChange((_event, session) => {
         user = session?.user || null;
         setSignedIn(user?.email || "");
-        if (user) syncDown().catch(e => status("Cloud sync failed: " + e.message));
+        if (user) { isolateLocalWorkspace(user.id); syncDown().catch(e => status("Cloud sync failed: " + e.message)); }
         else status("Signed out. Local browser data remains on this device.");
       });
     } catch (error) {

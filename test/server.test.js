@@ -748,3 +748,21 @@ test("job discovery unknown-location status renders its numeric count safely", (
   assert.match(html, /unknown\+' with unknown eligibility'/);
   assert.doesNotMatch(html, /unknown\.length\+' with unknown eligibility'/);
 });
+
+
+test("cloud auth clears prior account workspace before loading a different signed-in account", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /const ownerKey = "applyzemWorkspaceOwner"/);
+  assert.match(source, /previousOwner && previousOwner !== nextUserId/);
+  assert.match(source, /Object\.values\(keys\)\.forEach\(key => localStorage\.removeItem\(key\)\)/);
+  assert.match(source, /isolateLocalWorkspace\(user\.id\); await syncDown\(\)/);
+  assert.match(source, /isolateLocalWorkspace\(user\.id\); syncDown\(\)/);
+});
+
+test("cloud account isolation preserves first-time guest data for the first account sign-in", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  const guard = source.match(/function isolateLocalWorkspace\(nextUserId\)\s*\{[\s\S]*?\n  \}/);
+  assert.ok(guard);
+  assert.ok(guard[0].indexOf("if (previousOwner && previousOwner !== nextUserId)") < guard[0].indexOf("localStorage.setItem(ownerKey, nextUserId)"));
+  assert.match(guard[0], /localStorage\.setItem\(ownerKey, nextUserId\)/);
+});
