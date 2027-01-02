@@ -140,3 +140,27 @@ test("Razorpay checkout signature verification is account-scoped and does not ac
     assert.equal(calls.length,3);
   } finally { global.fetch=prior; restore(); }
 });
+
+
+test("stale activation webhook is acknowledged when authoritative subscription is no longer active", async () => {
+  const restore=setupEnv(), prior=global.fetch; const raw=JSON.stringify({
+    event:"subscription.activated",payload:{subscription:{entity:{id:"sub-1"}}}
+  });
+  global.fetch=async url => {
+    assert.match(String(url),/\\/v1\\/subscriptions\\/sub-1$/);
+    return new Response(JSON.stringify({
+      id:"sub-1",plan_id:"plan-premium",status:"cancelled",
+      current_start:1893456000,current_end:1896134400
+    }));
+  };
+  try {
+    const {default:handler}=await import("../netlify/functions/razorpay-webhook.mjs");
+    const response=await handler(new Request("https://example.test/api/razorpay-webhook",{
+      method:"POST",headers:{"x-razorpay-signature":hmac("webhook-secret",raw),"x-razorpay-event-id":"evt-stale"},body:raw
+    }));
+    const result=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(result.ignored,true);
+    assert.equal(result.reason,"subscription_not_active");
+  } finally { global.fetch=prior; restore(); }
+});
