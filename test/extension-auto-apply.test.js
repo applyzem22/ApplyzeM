@@ -1,0 +1,141 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "..");
+const adapterSource = fs.readFileSync(path.join(root, "extension", "platform-adapters.js"), "utf8");
+const popupSource = fs.readFileSync(path.join(root, "extension", "popup.js"), "utf8");
+const popupHtml = fs.readFileSync(path.join(root, "extension", "popup.html"), "utf8");
+
+function loadAdapters() {
+  const context = vm.createContext({ URL });
+  vm.runInContext(adapterSource, context, { filename: "platform-adapters.js" });
+  return context.ApplyzeMAdapters;
+}
+
+test("extension detects supported ATS and job-board hosts including subdomains", () => {
+  const adapters = loadAdapters();
+  assert.equal(adapters.forHost("https://boards.greenhouse.io/acme/jobs/1").id, "greenhouse");
+  assert.equal(adapters.forHost("https://jobs.eu.lever.co/acme/123").id, "lever");
+  assert.equal(adapters.forHost("https://jobs.ashbyhq.com/acme/123").id, "ashby");
+  assert.equal(adapters.forHost("https://acme.wd5.myworkdayjobs.com/jobs").id, "workday");
+  assert.equal(adapters.forHost("https://www.naukri.com/job-listings/1").id, "naukri");
+  assert.equal(adapters.forHost("https://example.org/careers").id, "direct");
+});
+
+test("ATS adapters do not claim public candidate submission APIs", () => {
+  const adapters = loadAdapters();
+  for (const item of adapters.capabilities) {
+    assert.equal(item.candidateSubmissionApi, false, item.id);
+    assert.ok(["manual-review", "user-confirmed-browser"].includes(item.submissionMode));
+  }
+});
+
+test("form preparation fills only blank visible editable fields and never submits", () => {
+  const start = popupSource.indexOf("async function prepareForm()");
+  const end = popupSource.indexOf("async function submitReviewedApplication()", start);
+  assert.ok(start >= 0 && end > start, "prepareForm function should exist");
+  const prepare = popupSource.slice(start, end);
+  assert.match(prepare, /!el\.disabled&&!el\.readOnly&&el\.getClientRects\(\)\.length&&el\.type!==\"password\"&&!el\.value\.trim\(\)/);
+  assert.doesNotMatch(prepare, /requestSubmit\s*\(|\.submit\s*\(|submitReviewedApplication\s*\(/);
+  assert.match(prepare, /el\.dispatchEvent\(new Event\(\"input\"/);
+  assert.match(prepare, /requiredMissing/);
+  assert.match(prepare, /fileFields/);
+});
+
+
+test("extension validates ordinary email addresses and splits multi-part names on whitespace", () => {
+  assert.ok(popupSource.includes(String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`));
+  assert.ok(popupSource.includes(String.raw`fullName.split(/\s+/)`));
+});
+
+test("required checkboxes and radio groups are validated correctly before submission", () => {
+  assert.match(popupSource, /if\(el\.type===\"checkbox\"\)return !el\.checked/);
+  assert.match(popupSource, /group\.some\(item=>item\.checked\)/);
+  assert.match(popupSource, /requiredControls/);
+  assert.match(popupSource, /label\.startsWith\(term\+\" \"\)/);
+});
+
+test("employer submission requires a separate confirmation and native form validation", () => {
+  const start = popupSource.indexOf("async function submitReviewedApplication()");
+  const end = popupSource.indexOf('$(\"save\")', start);
+  assert.ok(start >= 0 && end > start, "submitReviewedApplication function should exist");
+  const submit = popupSource.slice(start, end);
+  assert.match(submit, /confirm\(/);
+  assert.match(submit, /form\.requestSubmit\(submit\)/);
+  assert.match(submit, /checkValidity\(\)/);
+  assert.match(submit, /CAPTCHA or security check/);
+  assert.match(submit, /required field\(s\) are incomplete/);
+});
+test("extension queue rejects unsafe application URLs and deduplicates tracking variants", async () => {
+  const backgroundSource = fs.readFileSync(path.join(root, "extension", "background.js"), "utf8");
+  let messageListener;
+  let stored = { applyzemExtensionQueue: [] };
+  const context = vm.createContext({
+    URL, Date, crypto: { randomUUID: () => "test-job-id" },
+    chrome: {
+      runtime: {
+        onInstalled: { addListener() {} },
+        onMessage: { addListener(fn) { messageListener = fn; } }
+      },
+      storage: { local: {
+        async get() { return stored; },
+        async set(value) { stored = { ...stored, ...value }; }
+      }}
+    }
+  });
+  vm.runInContext(backgroundSource, context, { filename: "background.js" });
+  const send = message => new Promise(resolve => {
+    messageListener(message, {}, resolve);
+  });
+  const bad = await send({ type: "APPLYZEM_SAVE_JOB", job: {
+    url: "https://example.com/jobs/1", applyUrl: "javascript:alert(1)"
+  }});
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /Only standard HTTP or HTTPS/);
+  const first = await send({ type: "APPLYZEM_SAVE_JOB", job: {
+    url: "https://www.example.com/jobs/1/?utm_source=newsletter&ref=homepage#apply",
+    applyUrl: "https://careers.example.com/apply/1",
+    title: "Analyst"
+  }});
+  assert.equal(first.ok, true);
+  const duplicate = await send({ type: "APPLYZEM_SAVE_JOB", job: {
+    url: "https://example.com/jobs/1?ref=another&utm_campaign=spring",
+    title: "Analyst"
+  }});
+  assert.equal(duplicate.ok, false);
+  assert.match(duplicate.error, /already in your queue/);
+  assert.equal(stored.applyzemExtensionQueue.length, 1);
+  assert.equal(stored.applyzemExtensionQueue[0].applyUrl, "https://careers.example.com/apply/1");
+  const concurrent = await Promise.all([
+    send({ type: "APPLYZEM_SAVE_JOB", job: { url: "https://example.com/jobs/2?utm_source=a", title: "Coordinator" } }),
+    send({ type: "APPLYZEM_SAVE_JOB", job: { url: "https://www.example.com/jobs/2?utm_source=b", title: "Coordinator" } })
+  ]);
+  assert.equal(concurrent.filter(item => item.ok).length, 1);
+  assert.equal(stored.applyzemExtensionQueue.length, 2);
+});
+test("extension refuses ambiguous pages with multiple visible submit forms", () => {
+  const start = popupSource.indexOf("async function submitReviewedApplication()");
+  const end = popupSource.indexOf('$(\"save\")', start);
+  const submit = popupSource.slice(start, end);
+  assert.match(submit, /candidateForms\.length!==1/);
+  assert.match(submit, /will not guess which form is the application/);
+  assert.match(submit, /item\.name\|\|item\.id/);
+});
+test("extension loads ATS adapters before popup logic and uses least-privilege permissions", () => {
+  const adapterTag = popupHtml.indexOf('<script src="platform-adapters.js">');
+  const popupTag = popupHtml.indexOf('<script src="popup.js">');
+  assert.ok(adapterTag >= 0 && popupTag > adapterTag);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "extension", "manifest.json"), "utf8"));
+  assert.equal(manifest.manifest_version, 3);
+  assert.deepEqual(manifest.permissions.sort(), ["activeTab", "scripting", "storage"]);
+  assert.equal(manifest.host_permissions, undefined);
+});
+test("required radio validation includes unchecked siblings in the same form group", () => {
+  assert.match(popupSource, /querySelectorAll\('input\[type="radio"\]'\)/);
+  assert.match(popupSource, /item\.form===el\.form/);
+  assert.match(popupSource, /group\.some\(item=>item\.checked\)/);
+});

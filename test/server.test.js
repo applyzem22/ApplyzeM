@@ -539,6 +539,15 @@ test("automatic discovery caps unrelated known role families below the 70 percen
   assert.match(source, /roleEligibility:/);
 });
 
+test("Auto-Apply sequential review skips suspicious jobs until per-job permission is granted", () => {
+  assert.match(html, /function nextReviewableAutoQueueIndex\(afterIndex\)/);
+  assert.match(html, /if\(job\?\.risk\?\.permissionRequired&&!job\.userPermissionGranted\)continue/);
+  assert.match(html, /const next=nextReviewableAutoQueueIndex\(autoQueueIndex\)/);
+  assert.match(html, /Queue paused safely/);
+  assert.match(html, /suspicious job\(s\) remain held for individual review and permission/);
+  assert.match(html, /User confirmed submission on employer website/);
+});
+
 test("Auto-Apply batch action queues every cleared match without forced scrolling", () => {
   assert.match(html, /function queueAllClearedJobs\(\)/);
   assert.match(html, /Batch ready:/);
