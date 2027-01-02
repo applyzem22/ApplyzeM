@@ -44,15 +44,16 @@ set search_path = ''
 as $$
 declare
   v_session public.subscription_checkout_sessions%rowtype;
+  v_existing public.subscription_payment_disputes%rowtype;
   v_inserted integer := 0;
 begin
   if p_event_id is null or length(trim(p_event_id)) = 0
      or p_dispute_id is null or length(trim(p_dispute_id)) = 0
      or p_payment_id is null or length(trim(p_payment_id)) = 0
      or p_subscription_id is null or length(trim(p_subscription_id)) = 0
-     or p_status not in ('open','under_review','action_required','won','lost','closed')
+     or p_status is null or p_status not in ('open','under_review','action_required','won','lost','closed')
      or p_amount is null or p_amount <= 0
-     or p_currency <> 'INR'
+     or p_currency is null or p_currency <> 'INR'
      or p_amount_deducted is null or p_amount_deducted < 0 or p_amount_deducted > p_amount then
     return query select false, false, 'invalid_dispute'::text; return;
   end if;
@@ -63,6 +64,16 @@ begin
     for update;
   if not found then
     return query select false, false, 'unknown_subscription'::text; return;
+  end if;
+
+  select * into v_existing
+    from public.subscription_payment_disputes
+    where provider = 'razorpay' and provider_dispute_id = p_dispute_id
+    for update;
+  if found and (v_existing.user_id <> v_session.user_id
+      or v_existing.provider_subscription_id <> p_subscription_id
+      or v_existing.provider_payment_id <> p_payment_id) then
+    return query select false, false, 'dispute_link_mismatch'::text; return;
   end if;
 
   insert into public.subscription_payment_events(provider, provider_event_id)
@@ -92,9 +103,7 @@ begin
     respond_by = excluded.respond_by,
     last_event_id = excluded.last_event_id,
     updated_at = now()
-  where public.subscription_payment_disputes.user_id = excluded.user_id
-    and public.subscription_payment_disputes.provider_subscription_id = excluded.provider_subscription_id
-    and public.subscription_payment_disputes.provider_payment_id = excluded.provider_payment_id;
+  ;
 
   if p_status in ('open','under_review','action_required') then
     update public.user_subscriptions
