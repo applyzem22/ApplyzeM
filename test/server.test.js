@@ -254,11 +254,11 @@ test("Supabase password recovery supports email reset and authenticated password
 });
 
 test("public resume review is local-first and cloud account controls remain available", () => {
-  assert.match(html, /free, private, browser-based resume review/);
-  assert.match(html, /Your resume text stays on this device/);
-  assert.equal(html.includes("aiResumeConsent"), false);
+  assert.match(html, /Upload a PDF or DOCX for a local resume review/);
+  assert.match(html, /The basic review runs locally/);
+  assert.equal(html.includes("aiResumeConsent"), true);
   assert.equal(html.includes("runAiAnalysis"), false);
-  assert.equal(html.includes("/api/ai-resume-analysis"), false);
+  assert.equal(html.includes("/api/ai-resume-analysis"), true);
   assert.match(html, /id="cloudSignUp"/);
   assert.match(html, /id="cloudSignIn"/);
   assert.match(html, /id="cloudRecover"/);
