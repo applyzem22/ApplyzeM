@@ -44,7 +44,7 @@ test("Razorpay checkout verifies exact monthly INR plan price before creating su
   global.fetch=async(url,options={})=>{
     calls.push(String(url));
     if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"user-1"}));
-    if(String(url).endsWith("/v1/plans/plan-premium"))return new Response(JSON.stringify({item:{amount:14900,currency:"INR"},period:"monthly",interval:1}));
+    if(String(url).endsWith("/v1/plans/plan-premium"))return new Response(JSON.stringify({item:{amount:14800,currency:"INR"},period:"monthly",interval:1}));
     throw new Error("Subscription must not be created for mismatched plan");
   };
   try {
@@ -126,7 +126,7 @@ test("Razorpay checkout signature verification is account-scoped and does not ac
     if(String(url).includes("/rest/v1/subscription_checkout_sessions?"))return new Response(JSON.stringify([{id:"session-1",status:"created"}]));
     if(String(url).includes("/rest/v1/subscription_checkout_sessions?id=")) {
       const patch=JSON.parse(options.body); assert.equal(patch.status,"checkout_verified");
-      return new Response("[]",{status:204});
+      return new Response(null,{status:204});
     }
     throw new Error("Unexpected request "+url);
   };
