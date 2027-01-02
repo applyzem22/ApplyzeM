@@ -65,6 +65,34 @@
     })();
     try { await syncInFlight; } finally { syncInFlight = null; }
   }
+  async function refreshSubscriptionStatus() {
+    const panel = byId("subscriptionStatus");
+    if (!panel) return;
+    if (!user || !client) { panel.textContent = "Sign in to view your current plan and daily usage."; return; }
+    panel.textContent = "Loading your verified subscription status…";
+    try {
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Your session has expired. Sign in again.");
+      const response = await fetch("/api/subscription-status", {
+        headers: { Authorization: "Bearer " + token }, cache: "no-store"
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Subscription status is unavailable.");
+      const names = { free: "Free", premium: "Premium", full: "Gold Premium" };
+      const usage = result.dailyLimit === 2147483647
+        ? String(result.jobsUsed) + " used · no fixed daily cap"
+        : String(result.jobsUsed) + "/" + String(result.dailyLimit) + " daily slots used";
+      const period = result.currentPeriodEnd
+        ? " · current period ends " + new Date(result.currentPeriodEnd).toLocaleDateString()
+        : "";
+      const cancellation = result.cancelAtPeriodEnd ? " · cancellation scheduled" : "";
+      panel.textContent = "Current plan: " + (names[result.plan] || "Free") + " · " + usage + period + cancellation;
+    } catch (error) {
+      panel.textContent = "Could not load plan status: " + (error?.message || "Please try again.");
+    }
+  }
   function setSignedIn(value) {
     const signed = byId("cloudSignedIn"), out = byId("cloudSignOut");
     if (signed) { signed.textContent = value ? "Signed in as " + value : "Not signed in"; signed.classList.toggle("signed-in", !!value); }
@@ -116,12 +144,12 @@
       if (sessionError) throw sessionError;
       user = data.session?.user || null;
       setSignedIn(user?.email || "");
-      if (user) { isolateLocalWorkspace(user.id); await syncDown(); }
+      if (user) { isolateLocalWorkspace(user.id); await syncDown(); await refreshSubscriptionStatus(); }
       client.auth.onAuthStateChange((_event, session) => {
         user = session?.user || null;
         setSignedIn(user?.email || "");
-        if (user) { isolateLocalWorkspace(user.id); syncDown().catch(e => status("Cloud sync failed: " + e.message)); }
-        else status("Signed out. Local browser data remains on this device.");
+        if (user) { isolateLocalWorkspace(user.id); syncDown().catch(e => status("Cloud sync failed: " + e.message)); refreshSubscriptionStatus(); }
+        else { status("Signed out. Local browser data remains on this device."); refreshSubscriptionStatus(); }
       });
     } catch (error) {
       const message = error?.message || "Unknown initialization error.";
@@ -181,8 +209,9 @@
       if (!requireClient()) return;
       syncUp().catch(e => status("Sync failed: " + e.message));
     });
+    byId("refreshSubscriptionStatus")?.addEventListener("click", () => refreshSubscriptionStatus());
     document.addEventListener("applyzem:local-change", queueSync);
     init();
   });
-  window.ApplyzeMCloud = { sync: () => syncUp(), getUser: () => user, getAccessToken: async () => { if (!client) return null; const { data, error } = await client.auth.getSession(); if (error) throw error; return data.session?.access_token || null; } };
+  window.ApplyzeMCloud = { sync: () => syncUp(), getUser: () => user, refreshSubscriptionStatus, getAccessToken: async () => { if (!client) return null; const { data, error } = await client.auth.getSession(); if (error) throw error; return data.session?.access_token || null; } };
 })();
