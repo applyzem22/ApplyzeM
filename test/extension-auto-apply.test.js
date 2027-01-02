@@ -8,6 +8,7 @@ const vm = require("node:vm");
 const root = path.join(__dirname, "..");
 const adapterSource = fs.readFileSync(path.join(root, "extension", "platform-adapters.js"), "utf8");
 const popupSource = fs.readFileSync(path.join(root, "extension", "popup.js"), "utf8");
+const popupHtml = fs.readFileSync(path.join(root, "extension", "popup.html"), "utf8");
 
 function loadAdapters() {
   const context = vm.createContext({ URL });
@@ -117,4 +118,13 @@ test("extension refuses ambiguous pages with multiple visible submit forms", () 
   assert.match(submit, /candidateForms\.length!==1/);
   assert.match(submit, /will not guess which form is the application/);
   assert.match(submit, /item\.name\|\|item\.id/);
+});
+test("extension loads ATS adapters before popup logic and uses least-privilege permissions", () => {
+  const adapterTag = popupHtml.indexOf('<script src="platform-adapters.js">');
+  const popupTag = popupHtml.indexOf('<script src="popup.js">');
+  assert.ok(adapterTag >= 0 && popupTag > adapterTag);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "extension", "manifest.json"), "utf8"));
+  assert.equal(manifest.manifest_version, 3);
+  assert.deepEqual(manifest.permissions.sort(), ["activeTab", "scripting", "storage"]);
+  assert.equal(manifest.host_permissions, undefined);
 });
