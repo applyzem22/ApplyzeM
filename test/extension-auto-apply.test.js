@@ -413,3 +413,44 @@ test("Phase 11 quota reservations are idempotent per user, UTC day and job ID", 
   assert.match(endpoint, /requestBody\.jobId/);
   assert.match(endpoint, /p_job_id: jobId/);
 });
+
+
+test("Phase 11 quota endpoint rejects malformed requests and fails closed on RPC errors", async () => {
+  const previous = {
+    url: process.env.SUPABASE_URL,
+    anon: process.env.SUPABASE_ANON_KEY,
+    service: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    fetch: global.fetch
+  };
+  process.env.SUPABASE_URL = "https://project.supabase.co";
+  process.env.SUPABASE_ANON_KEY = "public-test-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "server-only-test-key";
+  try {
+    const { default: handler } = await import("../netlify/functions/auto-apply-quota.mjs");
+    const method = await handler(new Request("https://example.test/api/auto-apply-quota", { method: "GET" }));
+    assert.equal(method.status, 405);
+    const malformed = await handler(new Request("https://example.test/api/auto-apply-quota", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobId: " " })
+    }));
+    assert.equal(malformed.status, 400);
+    let calls = 0;
+    global.fetch = async url => {
+      calls++;
+      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "user-123" }), { status: 200 });
+      return new Response(JSON.stringify({ message: "database unavailable" }), { status: 500 });
+    };
+    const unavailable = await handler(new Request("https://example.test/api/auto-apply-quota", {
+      method: "POST",
+      headers: { authorization: "Bearer valid-user-token", "content-type": "application/json" },
+      body: JSON.stringify({ jobId: "job-1" })
+    }));
+    assert.equal(unavailable.status, 503);
+    assert.equal((await unavailable.json()).error.includes("No application slot was reserved"), true);
+    assert.equal(calls, 2);
+  } finally {
+    if (previous.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = previous.url;
+    if (previous.anon === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = previous.anon;
+    if (previous.service === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = previous.service;
+    global.fetch = previous.fetch;
+  }
+});
