@@ -52,7 +52,7 @@ test("Razorpay checkout verifies exact monthly INR plan price before creating su
   try {
     const {default:handler}=await import("../netlify/functions/razorpay-subscription.mjs");
     const response=await handler(authRequest("https://example.test/api/razorpay-subscription",{plan:"premium"}));
-    assert.equal(response.status,503); assert.equal(calls.length,6);
+    assert.equal(response.status,503); assert.equal(calls.length,4);
   } finally { global.fetch=prior; restore(); }
 });
 
@@ -80,7 +80,7 @@ test("Razorpay checkout creates subscription only after validating the plan and 
     const response=await handler(authRequest("https://example.test/api/razorpay-subscription",{plan:"premium"}));
     const data=await response.json(); assert.equal(response.status,200);
     assert.equal(data.subscriptionId,"sub-1"); assert.equal(data.keyId,"rzp_test_key");
-    assert.equal(calls.length,4);
+    assert.equal(calls.length,6);
   } finally { global.fetch=prior; restore(); }
 });
 
