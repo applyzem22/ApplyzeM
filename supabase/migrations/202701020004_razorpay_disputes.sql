@@ -20,6 +20,10 @@ create table if not exists public.subscription_payment_disputes (
   updated_at timestamptz not null default now(),
   primary key (provider, provider_dispute_id)
 );
+create unique index if not exists subscription_checkout_one_open_per_user
+  on public.subscription_checkout_sessions(user_id)
+  where status in ('created','checkout_verified','active','pending');
+
 alter table public.subscription_payment_disputes enable row level security;
 revoke all on table public.subscription_payment_disputes from anon, authenticated;
 grant select, insert, update, delete on table public.subscription_payment_disputes to service_role;
@@ -196,6 +200,9 @@ begin
       where user_id = v_session.user_id
         and provider = 'razorpay'
         and provider_subscription_id = p_subscription_id;
+    update public.subscription_checkout_sessions
+      set status = 'cancelled', updated_at = now()
+      where provider_subscription_id = p_subscription_id;
   end if;
 
   return query select true, false, ('dispute_' || p_status)::text;
