@@ -4,6 +4,19 @@
   const status = message => { const el = byId("cloudStatus"); if (el) el.textContent = message; };
   let client = null, user = null, applyingCloud = false, syncInFlight = null;
   const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
+  // Keep browser-local workspace data isolated when a different account signs in.
+  // The first account may claim existing anonymous local data; later account switches
+  // clear the previous account's local workspace before any cloud merge or upload.
+  function scopeLocalWorkspace(nextUserId) {
+    const ownerKey = "applyzemWorkspaceOwner";
+    const nextOwner = String(nextUserId || "").trim();
+    if (!nextOwner) return;
+    const previousOwner = localStorage.getItem(ownerKey);
+    if (previousOwner && previousOwner !== nextOwner) {
+      for (const key of Object.values(keys)) localStorage.removeItem(key);
+    }
+    localStorage.setItem(ownerKey, nextOwner);
+  }
   function read(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; } }
   function workspace() { return { user_id: user.id, profile: read(keys.profile, {}), applications: read(keys.applications, []), job_alert: read(keys.alert, null), updated_at: new Date().toISOString() }; }
   async function syncUp() {
@@ -103,10 +116,12 @@
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
       user = data.session?.user || null;
+      if (user) scopeLocalWorkspace(user.id);
       setSignedIn(user?.email || "");
       if (user) await syncDown();
       client.auth.onAuthStateChange((_event, session) => {
         user = session?.user || null;
+        if (user) scopeLocalWorkspace(user.id);
         setSignedIn(user?.email || "");
         if (user) syncDown().catch(e => status("Cloud sync failed: " + e.message));
         else status("Signed out. Local browser data remains on this device.");
