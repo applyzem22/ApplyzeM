@@ -16,6 +16,61 @@ export default async function handler(request) {
     const user = await verifiedUser(request, cfg);
     if (!user) return json(401, { error: "Sign in before starting a subscription." });
 
+    const entitlementResponse = await supabaseRequest(cfg,
+      "/rest/v1/user_subscriptions?user_id=eq." + encodeURIComponent(user.id) +
+      "&select=provider,status,current_period_end&limit=1");
+    if (!entitlementResponse.ok) return json(503, { error: "Could not check your existing subscription. No new payment was started." });
+    const entitlementRows = await entitlementResponse.json();
+    const entitlement = Array.isArray(entitlementRows) ? entitlementRows[0] : null;
+    const entitlementEnd = entitlement?.current_period_end ? Date.parse(entitlement.current_period_end) : 0;
+    if (entitlement?.provider === "razorpay" &&
+        ["active", "pending"].includes(entitlement.status) &&
+        (!entitlementEnd || entitlementEnd > Date.now())) {
+      return json(409, { error: "An existing paid subscription or payment review is already linked to your account. Refresh your plan status; do not start another checkout." });
+    }
+
+    const sessionsResponse = await supabaseRequest(cfg,
+      "/rest/v1/subscription_checkout_sessions?user_id=eq." + encodeURIComponent(user.id) +
+      "&status=in.(created,checkout_verified,active,pending)&select=plan,provider_subscription_id,status&order=created_at.desc&limit=1");
+    if (!sessionsResponse.ok) return json(503, { error: "Could not check for an existing checkout. No new payment was started." });
+    const sessionRows = await sessionsResponse.json();
+    const existingSession = Array.isArray(sessionRows) ? sessionRows[0] : null;
+    if (existingSession) {
+      if (existingSession.status !== "created") {
+        return json(409, { error: "An existing checkout or subscription is already being processed. Do not pay again; refresh your plan status shortly." });
+      }
+      const existingProviderResponse = await razorpayRequest(cfg,
+        "/subscriptions/" + encodeURIComponent(existingSession.provider_subscription_id));
+      if (!existingProviderResponse.ok) return json(503, { error: "Could not verify your existing checkout. No new payment was started." });
+      const existingProviderSubscription = await existingProviderResponse.json();
+      if (existingProviderSubscription.id !== existingSession.provider_subscription_id) {
+        return json(503, { error: "Existing checkout identity could not be verified." });
+      }
+      if (existingProviderSubscription.status === "created") {
+        const existingPlanId = existingSession.plan === "premium" ? cfg.premiumPlanId : cfg.fullPlanId;
+        if (existingProviderSubscription.plan_id !== existingPlanId) {
+          return json(409, { error: "Existing checkout plan does not match your selected account plan. Contact support before paying again." });
+        }
+        return json(200, {
+          keyId: cfg.razorpayKeyId,
+          subscriptionId: existingSession.provider_subscription_id,
+          plan: existingSession.plan,
+          reused: true,
+          name: "ApplyzeM",
+          description: existingSession.plan === "premium" ? "Premium monthly subscription" : "Full Premium monthly subscription"
+        });
+      }
+      if (!["cancelled", "completed", "expired"].includes(existingProviderSubscription.status)) {
+        return json(409, { error: "An existing Razorpay checkout is not yet final. Do not start another payment." });
+      }
+      const finalStatus = existingProviderSubscription.status === "completed" ? "expired" : "cancelled";
+      const closedSession = await supabaseRequest(cfg,
+        "/rest/v1/subscription_checkout_sessions?provider_subscription_id=eq." +
+        encodeURIComponent(existingSession.provider_subscription_id),
+        { method: "PATCH", body: JSON.stringify({ status: finalStatus, updated_at: new Date().toISOString() }) });
+      if (!closedSession.ok) return json(503, { error: "Could not close the previous checkout safely. No new payment was started." });
+    }
+
     const planId = plan === "premium" ? cfg.premiumPlanId : cfg.fullPlanId;
     const expectedAmount = plan === "premium" ? 14900 : 29900;
     if (!planId) return json(503, { error: "The selected Razorpay plan is not configured. Paid checkout remains locked." });
