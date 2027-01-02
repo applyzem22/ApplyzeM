@@ -58,7 +58,7 @@ test("subscription cancellation schedules at period end and updates only the sig
     assert.equal(response.status,200);
     assert.equal(result.cancelled,true);
     assert.equal(result.alreadyScheduled,false);
-    assert.equal(calls.length,4);
+    assert.equal(calls.length,5);
   }finally{global.fetch=prior;restore();}
 });
 
