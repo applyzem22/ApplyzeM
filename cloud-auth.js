@@ -88,7 +88,9 @@
         ? " · current period ends " + new Date(result.currentPeriodEnd).toLocaleDateString()
         : "";
       const cancellation = result.cancelAtPeriodEnd ? " · cancellation scheduled" : "";
-      panel.textContent = "Current plan: " + (names[result.plan] || "Free") + " · " + usage + period + cancellation;
+      panel.textContent = result.disputeHold
+        ? "Payment dispute under review. Paid Auto-Apply capacity is paused until the case is resolved."
+        : "Current plan: " + (names[result.plan] || "Free") + " · " + usage + period + cancellation;
     } catch (error) {
       panel.textContent = "Could not load plan status: " + (error?.message || "Please try again.");
     }
