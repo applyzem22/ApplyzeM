@@ -81,7 +81,10 @@ export default async function handler(request) {
     // is authoritative: if a later cancellation/pause already changed its state,
     // acknowledge this stale activation/charge event instead of retrying forever.
     if (activeEvent && status !== "active") {
-      return json(200, { received: true, ignored: true, reason: "subscription_not_active" });
+      if (["pending", "halted", "paused", "cancelled", "completed", "expired"].includes(status)) {
+        return json(200, { received: true, ignored: true, reason: "subscription_not_active" });
+      }
+      return json(503, { error: "Razorpay subscription state is not yet authoritative. The webhook may retry." });
     }
 
     const toIso = value => Number.isFinite(Number(value)) && Number(value) > 0
