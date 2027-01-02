@@ -91,7 +91,7 @@ test("form readiness inspects resume upload and screening fields without changin
  assert.doesNotMatch(preparation,/requestSubmit\(/);
  assert.doesNotMatch(source,/\.submit\(/);
 });
-test("web queue bridge validates the exact origin and same-window messages",()=>{
+test("popup save-current-job message is handled and deduplicated by the background worker",()=>{\n const source=fs.readFileSync(path.join(root,"extension/background.js"),"utf8");\n assert.ok(source.includes("APPLYZEM_SAVE_JOB"));\n assert.ok(source.includes("const applyUrl=validUrl(j.applyUrl)||url"));\n assert.ok(source.includes("status:\\"Saved for review\\""));\n assert.ok(source.includes("existing=q.find(x=>x.url===url)"));\n});\ntest("web queue bridge validates the exact origin and same-window messages",()=>{
  const bg=fs.readFileSync(path.join(root,"extension/background.js"),"utf8");
  const bridge=fs.readFileSync(path.join(root,"extension/web-bridge.js"),"utf8");
  assert.ok(bg.includes("APPLYZEM_WEB_SYNC"));
