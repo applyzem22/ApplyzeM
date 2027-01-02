@@ -90,7 +90,8 @@ async function submitReviewedApplication(){
  }catch(error){$("fillStatus").textContent="Submission was not confirmed: "+(error.message||"unknown error");}
 }
 
-$("save").addEventListener("click",saveCurrentJob);\n$("openNext")?.addEventListener("click",async()=>{const result=await chrome.runtime.sendMessage({type:"APPLYZEM_OPEN_NEXT"});$("status").textContent=result?.ok?"Opened "+result.job.title+" for manual review. No form was submitted.":(result?.error||"Could not open next job.");await render();});
+$("save").addEventListener("click",saveCurrentJob);
+$("openNext")?.addEventListener("click",async()=>{const result=await chrome.runtime.sendMessage({type:"APPLYZEM_OPEN_NEXT"});$("status").textContent=result?.ok?"Opened "+result.job.title+" for manual review. No form was submitted.":(result?.error||"Could not open next job.");await render();});
 $("submitReviewed").addEventListener("click",submitReviewedApplication);
 $("saveProfile").addEventListener("click",async()=>{const p=getProfile();await chrome.storage.local.set({[PROFILE_KEY]:p});$("fillStatus").textContent="Verified profile saved locally. Check details before each use.";});
 $("prepareForm").addEventListener("click",prepareForm);
