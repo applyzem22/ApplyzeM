@@ -202,6 +202,32 @@ test("mobile navigation keeps core tasks visible and secondary tools in More", (
   assert.match(html, /aria-expanded/);
 });
 
+test("local workspace data is isolated when a different account signs in", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  const match = source.match(/function scopeLocalWorkspace\\(nextUserId\\) \\{[\\s\\S]*?\\n  \\}/);
+  assert.ok(match, "account-scoping helper must exist");
+  function run(owner, nextOwner, initial) {
+    const values = new Map(Object.entries(initial || {}));
+    if (owner) values.set("applyzemWorkspaceOwner", owner);
+    const localStorage = {
+      getItem: key => values.has(key) ? values.get(key) : null,
+      setItem: (key, value) => values.set(key, String(value)),
+      removeItem: key => values.delete(key)
+    };
+    vm.runInNewContext(match[0] + "; scopeLocalWorkspace(" + JSON.stringify(nextOwner) + ");", { localStorage });
+    return Object.fromEntries(values);
+  }
+  const previous = { applyzemProfile: "{\\\"name\\\":\\\"Account A\\\"}", applyzemApplications: "[]" };
+  const switched = run("user-a", "user-b", previous);
+  assert.equal(switched.applyzemProfile, undefined, "previous account profile must be cleared");
+  assert.equal(switched.applyzemApplications, undefined, "previous account applications must be cleared");
+  assert.equal(switched.applyzemWorkspaceOwner, "user-b");
+  const same = run("user-a", "user-a", previous);
+  assert.equal(same.applyzemProfile, previous.applyzemProfile, "same-account local data must be preserved");
+  const first = run(null, "user-a", previous);
+  assert.equal(first.applyzemProfile, previous.applyzemProfile, "first account may retain existing anonymous local data");
+});
+
 test("signed-in account panel hides login credentials and sign-in controls", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   assert.match(html, /id="cloudEmailField"/);
