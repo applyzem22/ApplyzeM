@@ -36,12 +36,22 @@ async function prepareForm(){
    ];
    const labels=el=>{const parts=[];if(el.id){const l=document.querySelector('label[for="'+CSS.escape(el.id)+'"]');if(l)parts.push(l.innerText);}if(el.labels)for(const l of el.labels)parts.push(l.innerText);for(const a of ["aria-label","placeholder","name"])if(el.getAttribute(a))parts.push(el.getAttribute(a));return normalize(parts.join(" "));};
    const candidates=Array.from(document.querySelectorAll("input:not([type]),input[type='text'],input[type='email'],input[type='tel'],textarea")).filter(el=>!el.disabled&&!el.readOnly&&el.getClientRects().length&&el.type!=="password"&&!el.value.trim());
-   const filled=[],skipped=[];for(const el of candidates){const label=labels(el),auto=normalize(el.autocomplete);let match=null;for(const item of values){if(!item.value)continue;const exactAuto=item.autocomplete.some(x=>auto===normalize(x));const exactLabel=item.terms.some(t=>label===normalize(t)||label.includes(" "+normalize(t)+" "));if(exactAuto||exactLabel){match=item;break;}}
+   const filled=[],skipped=[];for(const el of candidates){const label=labels(el),auto=normalize(el.autocomplete);let match=null;for(const item of values){if(!item.value)continue;const exactAuto=item.autocomplete.some(x=>auto===normalize(x));const exactLabel=item.terms.some(t=>{const term=normalize(t);return label===term||label.startsWith(term+" ")||label.endsWith(" "+term)||label.includes(" "+term+" ");});if(exactAuto||exactLabel){match=item;break;}}
     if(!match)continue;
     const setter=Object.getOwnPropertyDescriptor(el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,"value")?.set;if(!setter){skipped.push(label||"unlabelled field");continue;}setter.call(el,match.value);el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));filled.push(match.key);
    }
    const visible=el=>el.getClientRects().length&&!el.disabled;
-   const requiredMissing=Array.from(document.querySelectorAll("input[required],select[required],textarea[required],[aria-required='true']")).filter(el=>visible(el)&&!el.checked&&!String(el.value||"").trim()).length;
+   const requiredControls=Array.from(document.querySelectorAll("input[required],select[required],textarea[required],[aria-required='true']")).filter(el=>visible(el)&&!el.disabled);
+   const requiredRadioNames=new Set(requiredControls.filter(el=>el.type==="radio").map(el=>el.name||el.id));
+   const requiredMissing=requiredControls.filter(el=>{
+    if(el.type==="checkbox")return !el.checked;
+    if(el.type==="radio"){
+     const group=requiredControls.filter(item=>item.type==="radio"&&(item.name||item.id)===(el.name||el.id));
+     if(group[0]!==el)return false;
+     return !group.some(item=>item.checked);
+    }
+    return !String(el.value||"").trim();
+   }).length;
    const pageText=(document.body?.innerText||"").slice(0,12000).toLowerCase();
    const blockers=[];
    if(document.querySelector("input[type='password']")||/sign in to apply|log in to apply|login required/.test(pageText))blockers.push("login or password field");
@@ -72,9 +82,15 @@ async function submitReviewedApplication(){
    const text=(document.body?.innerText||"").slice(0,16000).toLowerCase();
    if(document.querySelector("input[type='password']")||/sign in to apply|log in to apply|login required/.test(text))return{ok:false,reason:"Login is required. Sign in yourself and review again."};
    if(document.querySelector("iframe[src*='captcha'],iframe[title*='captcha' i],[class*='captcha' i],[id*='captcha' i]")||/verify you are human|security check|captcha/.test(text))return{ok:false,reason:"A CAPTCHA or security check is present. Complete it yourself; ApplyzeM will not bypass it."};
-   const missing=Array.from(form.querySelectorAll("input[required],select[required],textarea[required],[aria-required='true']")).filter(el=>visible(el)&&!el.disabled).filter(el=>{
+   const requiredControls=Array.from(form.querySelectorAll("input[required],select[required],textarea[required],[aria-required='true']")).filter(el=>visible(el)&&!el.disabled);
+   const missing=requiredControls.filter(el=>{
     if(el.type==="file")return !el.files||el.files.length===0;
-    if(el.type==="checkbox"||el.type==="radio")return !el.checked;
+    if(el.type==="checkbox")return !el.checked;
+    if(el.type==="radio"){
+     const group=requiredControls.filter(item=>item.type==="radio"&&item.name===el.name);
+     if(group[0]!==el)return false;
+     return !group.some(item=>item.checked);
+    }
     return !String(el.value||"").trim();
    });
    if(missing.length)return{ok:false,reason:missing.length+" required field(s) are incomplete, including any required resume upload. Complete them manually."};
