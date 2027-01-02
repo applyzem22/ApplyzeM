@@ -171,7 +171,7 @@ function scoreJob(job, role, skills, location) {
   // an eligible match. Require at least some role evidence in the title or description.
   // This is especially important for broad remote feeds that contain unrelated roles.
   if (rolePhrase && !titleRoleMatch && !bodyRoleMatch) matchScore = Math.min(matchScore, 64);
-  // Strong, directly evidenced transferable skills can still make an adjacent role relevant.
+  // strong, directly evidenced transferable skills can still make an adjacent role relevant.
   // Country eligibility remains separate from resume relevance.
   if (locationMismatch) matchScore = Math.min(matchScore, 64);
   return {
