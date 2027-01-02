@@ -27,7 +27,9 @@ async function getJobs() {
   const sources = [
     ["Remote OK", "https://remoteok.com/api", d => Array.isArray(d) ? d.slice(1).map(normalizeRemote).filter(Boolean) : []],
     ["Arbeitnow", "https://www.arbeitnow.com/api/job-board-api", d => Array.isArray(d.data) ? d.data.map(normalizeArbeitnow).filter(Boolean) : []],
-    ...[1, 2, 3].map(page => ["Himalayas page " + page, "https://himalayas.app/jobs/api/search?sort=recent&page=" + page, d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []]),
+    ["Himalayas", "https://himalayas.app/jobs/api/search?sort=recent&page=1", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []],
+    ...[2, 3].map(page => ["Himalayas page " + page, "https://himalayas.app/jobs/api/search?sort=recent&page=" + page, d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []]),
+    ["Jobicy relevant remote roles", "https://jobicy.com/api/jobs?count=100&geo=anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeJobicy).filter(Boolean) : []],
     ...["data-entry", "excel", "operations", "inventory", "administration"].map(tag => ["Jobicy " + tag, "https://jobicy.com/api/jobs?count=50&geo=anywhere&tag=" + encodeURIComponent(tag), d => Array.isArray(d.jobs) ? d.jobs.map(normalizeJobicy).filter(Boolean) : []])
   ];
   const results = await Promise.allSettled(sources.map(async ([name, url, map]) => {
@@ -169,7 +171,7 @@ function scoreJob(job, role, skills, location) {
   // an eligible match. Require at least some role evidence in the title or description.
   // This is especially important for broad remote feeds that contain unrelated roles.
   if (rolePhrase && !titleRoleMatch && !bodyRoleMatch) matchScore = Math.min(matchScore, 64);
-  if (knownFamilyMismatch) matchScore = Math.min(matchScore, 64);
+  // Strong, directly evidenced transferable skills can still make an adjacent role relevant.
   // Country eligibility remains separate from resume relevance.
   if (locationMismatch) matchScore = Math.min(matchScore, 64);
   return {
