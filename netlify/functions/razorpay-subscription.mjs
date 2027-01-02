@@ -63,7 +63,7 @@ export default async function handler(request) {
       subscriptionId: subscription.id,
       plan,
       name: "ApplyzeM",
-      description: plan === "premium" ? "Premium monthly subscription" : "Gold Premium monthly subscription"
+      description: plan === "premium" ? "Premium monthly subscription" : "Full Premium monthly subscription"
     });
   } catch {
     return json(503, { error: "Secure subscription setup failed. No paid access was granted." });
