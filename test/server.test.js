@@ -519,7 +519,7 @@ test('selecting an Auto-Apply queue item opens and focuses the application revie
   assert.ok(html.includes("function selectAutoQueueJob(index)"));
   assert.ok(html.includes("prepareLiveApplication(selected.id,true)"));
   assert.ok(html.includes("if(navigate)go('autoApplyView')"));
-  assert.ok(html.includes("prepareLiveApplication(autoApplyQueue[next].id,false)"));
+  assert.ok(html.includes("selectAutoQueueJob(next)"));
 });
 
 test("live Auto-Apply risk screening matches the engine for fee denials and unclear employers",()=>{
