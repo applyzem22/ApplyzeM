@@ -11,6 +11,7 @@
       applyingCloud = true;
       try {
         Object.values(keys).forEach(key => localStorage.removeItem(key));
+        localStorage.removeItem("applyzemAlertSeen");
       } finally { applyingCloud = false; }
     }
     localStorage.setItem(ownerKey, nextUserId);

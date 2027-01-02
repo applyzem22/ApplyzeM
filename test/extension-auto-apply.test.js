@@ -222,3 +222,51 @@ test("Phase 9 tracker sorts mixed ISO and Indian date formats chronologically", 
   assert.match(websiteSource, /trackerDateValue\(a\.date\)-trackerDateValue\(b\.date\)/);
   assert.match(websiteSource, /trackerDateValue\(b\.date\)-trackerDateValue\(a\.date\)/);
 });
+
+
+test("Phase 10 dashboard includes all application outcomes and uses chronological recent activity", () => {
+  const start = websiteSource.indexOf("function renderDashboard()");
+  const end = websiteSource.indexOf("\nfunction trackerDateValue", start);
+  const block = websiteSource.slice(start, end);
+  for (const status of ["Saved", "Applied", "Interview", "Offer", "Rejected"]) {
+    assert.match(block, new RegExp("counts\\." + status));
+  }
+  assert.match(block, /trackerDateValue\(y\.date\)-trackerDateValue\(x\.date\)/);
+  assert.match(block, /data-dashboard-profile/);
+  assert.match(block, /Create a job alert/);
+});
+
+test("Phase 10 dashboard profile action is wired without inline event handlers", () => {
+  const start = websiteSource.indexOf("function renderDashboard()");
+  const end = websiteSource.indexOf("\nfunction trackerDateValue", start);
+  const block = websiteSource.slice(start, end);
+  assert.match(block, /querySelector\('\[data-dashboard-profile\]'\)/);
+  assert.match(block, /addEventListener\('click'/);
+  assert.doesNotMatch(block, /onclick=/);
+});
+
+
+test("Phase 10 deleting a saved alert clears its seen-job history and refreshes dashboard", () => {
+  const start = websiteSource.indexOf("function renderSavedAlert()");
+  const end = websiteSource.indexOf("\nfunction showAlertMatches", start);
+  const block = websiteSource.slice(start, end);
+  assert.match(block, /localStorage\.removeItem\('applyzemJobAlert'\)/);
+  assert.match(block, /localStorage\.removeItem\('applyzemAlertSeen'\)/);
+  assert.match(block, /renderSavedAlert\(\);renderDashboard\(\)/);
+  assert.match(block, /clearInterval\(alertTimer\)/);
+});
+
+
+test("Phase 10 job alerts restore their timer on page load and prevent overlapping checks", () => {
+  const website = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(website, /let alertCheckInFlight=null/);
+  assert.match(website, /if\(alertCheckInFlight\)return alertCheckInFlight/);
+  assert.match(website, /renderSavedAlert\(\);startAlertTimer\(\);/);
+  assert.match(website, /Array\.isArray\(rawKnown\)\?rawKnown\.filter/);
+});
+
+test("Phase 10 switching cloud accounts clears local alert notification history", () => {
+  const cloud = fs.readFileSync(path.join(root, "cloud-auth.js"), "utf8");
+  assert.match(cloud, /if \(previousOwner && previousOwner !== nextUserId\)/);
+  assert.match(cloud, /localStorage\.removeItem\("applyzemAlertSeen"\)/);
+});
