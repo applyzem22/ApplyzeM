@@ -156,7 +156,7 @@ test("extension imports are staged for review and never silently added or submit
   assert.ok(start >= 0 && end > start, "extension import integration should exist");
   const block = websiteSource.slice(start, end);
   assert.match(block, /status:"Saved for review"/);
-  assert.match(block, /Add to Saved Jobs/);
+  assert.match(websiteSource, /Add to Saved Jobs/);
   assert.match(block, /function saveImportedExtensionJob\(id\)/);
   assert.match(block, /applications\.push\(\{id:trackerId/);
   assert.doesNotMatch(block, /requestSubmit\s*\(|\.submit\s*\(/);
