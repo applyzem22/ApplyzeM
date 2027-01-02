@@ -324,7 +324,8 @@ test("Auto-Apply shows every ranked eligible job with ten jobs per numbered page
 test("bulk application review queues eligible jobs and prepares the first ranked job", () => {
   assert.match(html, /function queueAllClearedJobs\(\)/);
   assert.match(html, /Batch ready:/);
-  assert.match(html, /selectAutoQueueJob\(next\)/);\n  assert.match(html, /Confirmed\. Checking the daily quota for the next eligible job/);
+  assert.match(html, /selectAutoQueueJob\(next\)/);
+  assert.match(html, /Confirmed\. Checking the daily quota for the next eligible job/);
   assert.match(html, /each later job needs its own slot and review/);
   assert.match(html, /Submission marked Applied based on your confirmation/);
   assert.match(html, /risk\?\.permissionRequired&&!j\.userPermissionGranted/);
