@@ -80,3 +80,27 @@ test("expired paid entitlement safely reports the Free plan", async () => {
     assert.equal(result.currentPeriodEnd,null);
   } finally { global.fetch=prior; restore(); }
 });
+
+ 
+test("subscription status identifies a chargeback hold and keeps paid quota locked", async () => {
+  const restore=setup(), prior=global.fetch;
+  global.fetch=async url=>{
+    const value=String(url);
+    if(value.endsWith("/auth/v1/user")) return new Response(JSON.stringify({id:"user-dispute"}));
+    if(value.includes("/rest/v1/user_subscriptions?")) return new Response(JSON.stringify([{
+      plan:"premium",status:"pending",dispute_hold:true,current_period_end:"2027-02-01T00:00:00.000Z"
+    }]));
+    if(value.includes("/rest/v1/subscription_daily_usage?")) return new Response(JSON.stringify([{jobs_used:2}]));
+    throw new Error("Unexpected request "+value);
+  };
+  try {
+    const {default:handler}=await import("../netlify/functions/subscription-status.mjs");
+    const response=await handler(request());
+    const result=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(result.plan,"free");
+    assert.equal(result.disputeHold,true);
+    assert.equal(result.status,"dispute_review");
+    assert.equal(result.dailyLimit,1);
+  } finally { global.fetch=prior; restore(); }
+});
