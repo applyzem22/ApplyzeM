@@ -80,7 +80,7 @@
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Subscription status is unavailable.");
-      const names = { free: "Free", premium: "Premium", full: "Gold Premium" };
+      const names = { free: "Free", premium: "Premium", full: "Full Premium" };
       const usage = result.dailyLimit === 2147483647
         ? String(result.jobsUsed) + " used · no fixed daily cap"
         : String(result.jobsUsed) + "/" + String(result.dailyLimit) + " daily slots used";
