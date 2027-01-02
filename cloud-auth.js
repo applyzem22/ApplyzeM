@@ -3,7 +3,7 @@
   const byId = id => document.getElementById(id);
   const status = message => { const el = byId("cloudStatus"); if (el) el.textContent = message; };
   let client = null, user = null, applyingCloud = false, syncInFlight = new Map();
-  let activeStorageUserId = null;
+  let activeStorageUserId = null, passwordRecoveryMode = false;
   const keys = { profile: "applyzemProfile", applications: "applyzemApplications", alert: "applyzemJobAlert" };
   // Namespace workspace data by authenticated user. Never merge anonymous or
   // another account's browser data into the currently signed-in account.
@@ -74,17 +74,24 @@
   }
   function setSignedIn(value) {
     activeStorageUserId = user?.id || null;
+    const signedIn = !!value, recovering = signedIn && passwordRecoveryMode;
     const signed = byId("cloudSignedIn"), out = byId("cloudSignOut");
-    if (signed) { signed.textContent = value ? "Signed in as " + value : "Not signed in"; signed.classList.toggle("signed-in", !!value); }
+    if (signed) { signed.textContent = recovering ? "Password recovery verified. Choose a new password." : value ? "Signed in as " + value : "Not signed in"; signed.classList.toggle("signed-in", signedIn); }
     const badge = byId("workspaceAccountBadge");
-    if (badge) { badge.textContent = value ? "● Signed in" : "○ Not signed in"; badge.classList.toggle("signed-in", !!value); }
-    if (out) out.disabled = !value;
-    ["cloudEmail", "cloudPassword"].forEach(id => { if (byId(id)) { byId(id).disabled = !!value; if (value && id === "cloudPassword") byId(id).value = ""; } });
-    ["cloudEmailField", "cloudPasswordField", "cloudPasswordHelp"].forEach(id => {
-      if (byId(id)) byId(id).classList.toggle("hidden", !!value);
-    });
-    ["cloudSignIn", "cloudSignUp"].forEach(id => { if (byId(id)) byId(id).classList.toggle("hidden", !!value); });
-    if (byId("cloudSyncNow")) byId("cloudSyncNow").classList.toggle("hidden", !value);
+    if (badge) { badge.textContent = signedIn ? "● Signed in" : "○ Not signed in"; badge.classList.toggle("signed-in", signedIn); }
+    if (out) out.disabled = !signedIn;
+    if (byId("cloudEmail")) byId("cloudEmail").disabled = signedIn;
+    if (byId("cloudPassword")) {
+      byId("cloudPassword").disabled = signedIn && !recovering;
+      if (signedIn && !recovering) byId("cloudPassword").value = "";
+      if (recovering) byId("cloudPassword").autocomplete = "new-password";
+    }
+    if (byId("cloudEmailField")) byId("cloudEmailField").classList.toggle("hidden", signedIn);
+    if (byId("cloudPasswordField")) byId("cloudPasswordField").classList.toggle("hidden", signedIn && !recovering);
+    if (byId("cloudPasswordHelp")) byId("cloudPasswordHelp").classList.toggle("hidden", signedIn && !recovering);
+    ["cloudSignIn", "cloudSignUp", "cloudRecover"].forEach(id => { if (byId(id)) byId(id).classList.toggle("hidden", signedIn); });
+    if (byId("cloudUpdatePassword")) byId("cloudUpdatePassword").classList.toggle("hidden", !recovering);
+    if (byId("cloudSyncNow")) byId("cloudSyncNow").classList.toggle("hidden", !signedIn || recovering);
   }
   async function init() {
     setSignedIn("");
@@ -122,11 +129,13 @@
       initStage = "Supabase browser session";
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
+      passwordRecoveryMode = /(?:^|[&#])type=recovery(?:&|$)/.test(String(window.location.hash || "").slice(1));
       user = data.session?.user || null;
       if (user) scopeLocalWorkspace(user.id);
       setSignedIn(user?.email || "");
       if (user) await syncDown();
-      client.auth.onAuthStateChange((_event, session) => {
+      client.auth.onAuthStateChange((event, session) => {
+        if (event === "PASSWORD_RECOVERY") passwordRecoveryMode = true;
         user = session?.user || null;
         if (user) scopeLocalWorkspace(user.id);
         setSignedIn(user?.email || "");
@@ -192,9 +201,36 @@
       try {
         const { error } = await client.auth.signOut();
         if (error) return status(error.message);
+        passwordRecoveryMode = false;
         if (byId("cloudPassword")) byId("cloudPassword").value = "";
         status("Signed out. Local browser data remains on this device.");
       } catch (error) { status("Sign-out failed: " + error.message); }
+    });
+    byId("cloudRecover")?.addEventListener("click", async () => {
+      if (!requireClient()) return;
+      const email = byId("cloudEmail")?.value.trim() || "";
+      if (!email) return status("Enter your account email first.");
+      status("Requesting a password recovery email…");
+      try {
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+        if (error) return status("Password recovery could not be started: " + error.message);
+        status("If an account exists for that email, a password recovery link has been sent. Check your inbox and spam folder.");
+      } catch (error) { status("Password recovery failed: " + (error?.message || "Supabase request failed.")); }
+    });
+    byId("cloudUpdatePassword")?.addEventListener("click", async () => {
+      if (!requireClient()) return;
+      const password = byId("cloudPassword")?.value || "";
+      if (!passwordRecoveryMode || !user) return status("Open the password recovery link from your email first.");
+      if (password.length < 8) return status("Choose a new password with at least 8 characters.");
+      status("Updating your password…");
+      try {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) return status("Password update failed: " + error.message);
+        passwordRecoveryMode = false;
+        if (byId("cloudPassword")) byId("cloudPassword").value = "";
+        setSignedIn(user?.email || "");
+        status("Your password was updated successfully. Your account remains signed in.");
+      } catch (error) { status("Password update failed: " + (error?.message || "Supabase request failed.")); }
     });
     byId("cloudSyncNow")?.addEventListener("click", () => {
       if (!requireClient()) return;
