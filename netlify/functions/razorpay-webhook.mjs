@@ -24,16 +24,50 @@ export default async function handler(request) {
   try { event = JSON.parse(rawBody); } catch { return json(400, { error: "Invalid webhook JSON." }); }
 
   const eventType = event?.event;
-  const supported = new Set([
-    "subscription.activated", "subscription.charged", "subscription.resumed",
-    "subscription.pending", "subscription.halted", "subscription.paused",
-    "subscription.cancelled", "subscription.completed"
-  ]);
-  if (!supported.has(eventType)) return json(200, { received: true, ignored: true });
-  const incoming = event?.payload?.subscription?.entity;
-  if (!incoming?.id) return json(400, { error: "Subscription details are missing." });
-
   try {
+    // Refunds are verified against Razorpay's payment API, not trusted from the
+    // webhook payload alone. Only a full refund reverses paid entitlement.
+    if (eventType === "payment.refunded") {
+      const incomingPayment = event?.payload?.payment?.entity;
+      if (!incomingPayment?.id) return json(400, { error: "Refund payment details are missing." });
+      const paymentResponse = await razorpayRequest(cfg, "/payments/" + encodeURIComponent(incomingPayment.id));
+      if (!paymentResponse.ok) return json(503, { error: "Could not verify refunded payment with Razorpay." });
+      const payment = await paymentResponse.json();
+      if (payment.id !== incomingPayment.id || !payment.subscription_id) {
+        return json(400, { error: "Refund payment identity or subscription link is invalid." });
+      }
+      const amount = Number(payment.amount);
+      const amountRefunded = Number(payment.amount_refunded);
+      if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(amountRefunded) ||
+          amount <= 0 || amountRefunded < 0 || amountRefunded > amount) {
+        return json(400, { error: "Razorpay refund amounts are invalid." });
+      }
+      const rpc = await supabaseRequest(cfg, "/rest/v1/rpc/process_razorpay_refund_event", {
+        method: "POST",
+        body: JSON.stringify({
+          p_event_id: eventId,
+          p_subscription_id: payment.subscription_id,
+          p_payment_id: payment.id,
+          p_amount: amount,
+          p_amount_refunded: amountRefunded
+        })
+      });
+      if (!rpc.ok) return json(503, { error: "Refund event could not be committed. Razorpay may retry this webhook." });
+      const result = await rpc.json();
+      const row = Array.isArray(result) ? result[0] : result;
+      if (!row?.processed) return json(503, { error: "Refund event was not processed." });
+      return json(200, { received: true, duplicate: Boolean(row.duplicate), status: row.reason });
+    }
+
+    const supported = new Set([
+      "subscription.activated", "subscription.charged", "subscription.resumed",
+      "subscription.pending", "subscription.halted", "subscription.paused",
+      "subscription.cancelled", "subscription.completed"
+    ]);
+    if (!supported.has(eventType)) return json(200, { received: true, ignored: true });
+    const incoming = event?.payload?.subscription?.entity;
+    if (!incoming?.id) return json(400, { error: "Subscription details are missing." });
+
     const fetchedResponse = await razorpayRequest(cfg, "/subscriptions/" + encodeURIComponent(incoming.id));
     if (!fetchedResponse.ok) return json(503, { error: "Could not verify subscription with Razorpay." });
     const subscription = await fetchedResponse.json();
