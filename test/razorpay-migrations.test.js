@@ -31,6 +31,7 @@ test("daily quota is atomic, UTC-based, account-scoped and idempotent per job", 
 test("subscription webhook RPC is service-role-only and provider-event idempotent", () => {
   assert.match(entitlement, /primary key \(provider, provider_event_id\)/i);
   assert.match(webhook, /on conflict \(provider, provider_event_id\) do nothing/i);
+  assert.match(webhook, /cancel_at_period_end = public\\.user_subscriptions\\.cancel_at_period_end/i);
   assert.match(webhook, /for update/i);
   assert.match(webhook, /revoke all on function public\.process_razorpay_subscription_event/i);
   assert.match(webhook, /grant execute on function public\.process_razorpay_subscription_event[^;]+to service_role/i);
