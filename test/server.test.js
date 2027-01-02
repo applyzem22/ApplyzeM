@@ -730,7 +730,7 @@ test("live job cards display posting-date provenance and location eligibility", 
 test("job explorer, saved alerts and Auto-Apply share all work-mode filters", () => {
   assert.match(html, /option value="hybrid">Hybrid/);
   assert.match(html, /option value="onsite">On-site/);
-  assert.match(html, /workMode:a\\.workMode/);
+  assert.match(html, /workMode:a\.workMode/);
   assert.match(html, /fetch\('\/api\/jobs\/discover\?/);
   assert.match(html, /const workMode=\$\('#liveRemoteOnly'\)\.value\|\|'all'/);
 });
