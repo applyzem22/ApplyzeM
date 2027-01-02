@@ -115,6 +115,18 @@ function roleTerms(role) {
   const families = matchingRoleFamilies(role);
   return families.length ? [...new Set(families.flatMap(group => group.terms))] : [phrase];
 }
+function isLocationEligible(job, requestedLocation) {
+  if (!requestedLocation) return true;
+  const actual = normalizePhrase(job.location || "");
+  const wanted = normalizePhrase(requestedLocation);
+  if (actual.includes(wanted)) return true;
+  if (["worldwide", "anywhere", "global", "all countries"].some(term => actual.includes(term))) return true;
+  const indiaCities = ["jaipur", "delhi", "new delhi", "mumbai", "pune", "bengaluru", "bangalore", "hyderabad", "chennai", "kolkata", "ahmedabad", "gurugram", "gurgaon", "noida", "lucknow", "chandigarh", "indore", "anupgarh"];
+  if (indiaCities.includes(wanted) && /\bindia\b/.test(actual)) return true;
+  const ukCities = ["london", "manchester", "birmingham", "leeds", "glasgow", "edinburgh", "bristol", "liverpool", "cambridge", "oxford"];
+  if (ukCities.includes(wanted) && /\b(united kingdom|uk|great britain|england|scotland|wales)\b/.test(actual)) return true;
+  return false;
+}
 function scoreJob(job, role, skills, location) {
   const title = normalizePhrase(job.title);
   const body = normalizePhrase([job.description, ...(job.tags || [])].join(" "));
@@ -206,7 +218,7 @@ function scoreJob(job, role, skills, location) {
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
-export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest };
+export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest };
 
 function matchesWorkMode(job, requestedMode) {
   const wanted = String(requestedMode || "all").toLowerCase();
@@ -236,7 +248,7 @@ export default async function handler(request) {
     // that location or worldwide eligibility. Remote roles with no country
     // restriction remain unknown and must not be presented as location matches.
     const locationFiltered = location
-      ? scored.filter(job => /requested location stated|worldwide eligibility stated/i.test(job.locationEligibility || ""))
+      ? scored.filter(job => isLocationEligible(job, location))
       : scored;
     const ranked = locationFiltered.sort((a, b) => b.matchScore - a.matchScore);
     return new Response(JSON.stringify({
