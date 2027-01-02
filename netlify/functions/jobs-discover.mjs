@@ -57,7 +57,7 @@ function isStaleJob(job, now = Date.now(), maxAgeDays = 90) {
 function normalizeJobicy(item) {
   const url = safeUrl(item.url); if (!url || !item.jobTitle || !item.companyName) return null;
   const tags = [...(Array.isArray(item.jobIndustry) ? item.jobIndustry : [item.jobIndustry]), ...(Array.isArray(item.jobType) ? item.jobType : [item.jobType]), ...(Array.isArray(item.jobLevel) ? item.jobLevel : [item.jobLevel])].map(x => clean(x, 50)).filter(Boolean);
-  return { id: "jobicy-" + String(item.id || url), title: clean(item.jobTitle, 140), company: clean(item.companyName, 100), location: clean(item.jobGeo || "Remote / location not specified", 120), mode: normalizeWorkMode(item.jobType || item.job_type || item.workplaceType, "Remote"), tags, description: clean(item.jobDescription || item.jobExcerpt || "", 1400), url, source: "Jobicy", postedAt: item.pubDate || null };
+  return { id: "jobicy-" + String(item.id || url), title: clean(item.jobTitle, 140), company: clean(item.companyName, 100), location: clean(item.jobGeo || "Remote / location not specified", 120), mode: normalizeWorkMode(item.workplaceType || item.workplace_type || item.workMode || item.jobWorkplaceType || (/\\bremote\\b/i.test(String(item.jobGeo || "")) ? "Remote" : ""), "Unspecified / check listing"), tags, description: clean(item.jobDescription || item.jobExcerpt || "", 1400), url, source: "Jobicy", postedAt: item.pubDate || null };
 }
 async function getJobs() {
   if (cache.at && Date.now() - cache.at < CACHE_TTL) return cache;
@@ -140,7 +140,7 @@ function isLocationEligible(job, requestedLocation) {
   if (!requestedLocation) return true;
   const actual = normalizePhrase(job.location || "");
   const wanted = normalizePhrase(requestedLocation);
-  if (actual.includes(wanted)) return true;
+  if ((" " + actual + " ").includes(" " + wanted + " ")) return true;
   if (["worldwide", "anywhere", "global", "all countries"].some(term => actual.includes(term))) return true;
   const indiaCities = ["jaipur", "delhi", "new delhi", "mumbai", "pune", "bengaluru", "bangalore", "hyderabad", "chennai", "kolkata", "ahmedabad", "gurugram", "gurgaon", "noida", "lucknow", "chandigarh", "indore", "anupgarh"];
   if (indiaCities.includes(wanted) && /\bindia\b/.test(actual)) return true;
@@ -214,8 +214,8 @@ function scoreJob(job, role, skills, location) {
   const missingSkills = relevantJobSkills.filter(skill => !matchedRelevantSkills.includes(skill));
   const locationText = normalizePhrase(job.location || "");
   const wantedLocation = normalizePhrase(location);
-  const explicitWorldwide = ["worldwide", "anywhere", "global", "all countries"].some(term => locationText.includes(term));
-  const explicitLocationMatch = !!wantedLocation && locationText.includes(wantedLocation);
+  const explicitWorldwide = ["worldwide", "anywhere", "global", "all countries"].some(term => (" " + locationText + " ").includes(" " + term + " "));
+  const explicitLocationMatch = !!wantedLocation && (" " + locationText + " ").includes(" " + wantedLocation + " ");
   const locationUnknown = !explicitWorldwide && !explicitLocationMatch &&
     (!locationText || ["remote", "not specified", "unspecified", "apac", "asia pacific", "asia", "europe", "north america", "latin america"].some(term => locationText.includes(term)));
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
