@@ -29,6 +29,7 @@ create or replace function public.process_razorpay_dispute_event(
   p_dispute_id text,
   p_payment_id text,
   p_subscription_id text,
+  p_subscription_status text,
   p_status text,
   p_amount bigint,
   p_currency text,
@@ -51,6 +52,7 @@ begin
      or p_dispute_id is null or length(trim(p_dispute_id)) = 0
      or p_payment_id is null or length(trim(p_payment_id)) = 0
      or p_subscription_id is null or length(trim(p_subscription_id)) = 0
+     or p_subscription_status is null or p_subscription_status not in ('active','pending','halted','paused','cancelled','completed','expired','created','authenticated')
      or p_status is null or p_status not in ('open','under_review','action_required','won','lost','closed')
      or p_amount is null or p_amount <= 0
      or p_currency is null or p_currency <> 'INR'
@@ -120,6 +122,8 @@ begin
         and provider = 'razorpay'
         and provider_subscription_id = p_subscription_id
         and dispute_hold = true
+        and status = 'pending'
+        and p_subscription_status = 'active'
         and current_period_end > now();
   elsif p_status = 'lost' then
     update public.user_subscriptions
@@ -133,5 +137,5 @@ begin
 end;
 $$;
 
-revoke all on function public.process_razorpay_dispute_event(text,text,text,text,text,bigint,text,bigint,text,text,timestamptz) from public, anon, authenticated;
+revoke all on function public.process_razorpay_dispute_event(text,text,text,text,text,text,bigint,text,bigint,text,text,timestamptz) from public, anon, authenticated;
 grant execute on function public.process_razorpay_dispute_event(text,text,text,text,text,bigint,text,bigint,text,text,timestamptz) to service_role;
