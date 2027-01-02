@@ -270,3 +270,28 @@ test("Phase 10 switching cloud accounts clears local alert notification history"
   assert.match(cloud, /if \(previousOwner && previousOwner !== nextUserId\)/);
   assert.match(cloud, /localStorage\.removeItem\("applyzemAlertSeen"\)/);
 });
+
+
+test("Phase 11 subscription schema protects user entitlements with read-only RLS", () => {
+  const migration = fs.readFileSync(path.join(root, "supabase/migrations/202701020001_subscriptions.sql"), "utf8");
+  assert.match(migration, /user_id uuid primary key references auth\.users\(id\) on delete cascade/);
+  assert.match(migration, /plan in \('free', 'premium', 'full'\)/);
+  assert.match(migration, /status in \('active', 'pending', 'cancelled', 'expired', 'refunded'\)/);
+  assert.match(migration, /alter table public\.user_subscriptions enable row level security/);
+  assert.match(migration, /using \(auth\.uid\(\) = user_id\)/);
+  assert.match(migration, /revoke all on table public\.user_subscriptions from anon, authenticated/);
+  assert.match(migration, /grant select on table public\.user_subscriptions to authenticated/);
+  assert.match(migration, /grant select, insert, update, delete on table public\.user_subscriptions to service_role/);
+  assert.match(migration, /subscription_payment_events/);
+  assert.match(migration, /primary key \(provider, provider_event_id\)/);
+});
+
+test("Phase 11 paid checkout stays locked until verified payment integration exists", () => {
+  const website = websiteSource;
+  assert.match(website, /Plan checkout is not active yet/);
+  assert.match(website, /Secure checkout and server-verified subscription activation must be connected/);
+  assert.match(website, /coming soon/);
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  assert.match(readme, /Paid checkout is not active/);
+  assert.match(readme, /must never unlock paid capacity/);
+});
