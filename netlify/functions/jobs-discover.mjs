@@ -27,8 +27,8 @@ async function getJobs() {
   const sources = [
     ["Remote OK", "https://remoteok.com/api", d => Array.isArray(d) ? d.slice(1).map(normalizeRemote).filter(Boolean) : []],
     ["Arbeitnow", "https://www.arbeitnow.com/api/job-board-api", d => Array.isArray(d.data) ? d.data.map(normalizeArbeitnow).filter(Boolean) : []],
-    ["Himalayas", "https://himalayas.app/jobs/api/search?sort=recent&page=1", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []],
-    ["Jobicy relevant remote roles", "https://jobicy.com/api/jobs?count=100&geo=anywhere&tag=data%20entry,excel,inventory,reporting,operations,back%20office,stock%20control", d => Array.isArray(d.jobs) ? d.jobs.map(normalizeJobicy).filter(Boolean) : []]
+    ...[1, 2, 3].map(page => ["Himalayas page " + page, "https://himalayas.app/jobs/api/search?sort=recent&page=" + page, d => Array.isArray(d.jobs) ? d.jobs.map(normalizeHimalayas).filter(Boolean) : []]),
+    ...["data-entry", "excel", "operations", "inventory", "administration"].map(tag => ["Jobicy " + tag, "https://jobicy.com/api/jobs?count=50&geo=anywhere&tag=" + encodeURIComponent(tag), d => Array.isArray(d.jobs) ? d.jobs.map(normalizeJobicy).filter(Boolean) : []])
   ];
   const results = await Promise.allSettled(sources.map(async ([name, url, map]) => {
     const r = await fetch(url, { headers: { "User-Agent": "ApplyzeM/1.0 job discovery" }, signal: AbortSignal.timeout(12000) });
@@ -165,10 +165,12 @@ function scoreJob(job, role, skills, location) {
   const locationMismatch = !!wantedLocation && !explicitWorldwide && !explicitLocationMatch && !locationUnknown;
   const locationScore = !wantedLocation || explicitWorldwide || explicitLocationMatch ? 1 : locationUnknown ? 0.6 : 0.35;
   let matchScore = Math.round((roleScore * 0.4 + skillScore * 0.45 + locationScore * 0.15) * 100);
-  // Role-family mismatch is already reflected in roleScore. Do not apply a second hard cap:
-  // strong, directly evidenced transferable skills can still make an adjacent role relevant.
-  // Keep country eligibility separate from resume relevance; unknown remote eligibility is
-  // shown as a verification warning and must be checked before the user applies.
+  // A high transferable-skill score must not turn a clearly unrelated title into
+  // an eligible match. Require at least some role evidence in the title or description.
+  // This is especially important for broad remote feeds that contain unrelated roles.
+  if (rolePhrase && !titleRoleMatch && !bodyRoleMatch) matchScore = Math.min(matchScore, 64);
+  if (knownFamilyMismatch) matchScore = Math.min(matchScore, 64);
+  // Country eligibility remains separate from resume relevance.
   if (locationMismatch) matchScore = Math.min(matchScore, 64);
   return {
     ...job,
