@@ -33,6 +33,17 @@ security definer
 set search_path = ''
 as $
 begin
+  -- A delayed activation/charge webhook must never undo a terminal cancellation,
+  -- expiry or full refund for the same provider subscription.
+  if tg_op = 'UPDATE'
+     and old.provider = 'razorpay'
+     and old.provider_subscription_id = new.provider_subscription_id
+     and old.status in ('cancelled','expired','refunded') then
+    new.status := old.status;
+    new.dispute_hold := false;
+    return new;
+  end if;
+
   if new.provider = 'razorpay'
      and new.provider_subscription_id is not null
      and new.status = 'active' then
