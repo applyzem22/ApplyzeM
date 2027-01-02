@@ -128,3 +128,8 @@ test("extension loads ATS adapters before popup logic and uses least-privilege p
   assert.deepEqual(manifest.permissions.sort(), ["activeTab", "scripting", "storage"]);
   assert.equal(manifest.host_permissions, undefined);
 });
+test("required radio validation includes unchecked siblings in the same form group", () => {
+  assert.match(popupSource, /querySelectorAll\('input\[type="radio"\]'\)/);
+  assert.match(popupSource, /item\.form===el\.form/);
+  assert.match(popupSource, /group\.some\(item=>item\.checked\)/);
+});
