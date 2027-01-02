@@ -233,3 +233,25 @@ test("Razorpay checkout reuses an existing created subscription instead of creat
     assert.equal(calls.length,4);
   } finally { global.fetch=prior; restore(); }
 });
+
+ 
+test("payment verification rejects a closed checkout even with a valid signature", async () => {
+  const restore=setupEnv(), prior=global.fetch; let calls=0;
+  global.fetch=async url=>{
+    calls++;
+    if(String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({id:"user-1"}));
+    if(String(url).includes("/rest/v1/subscription_checkout_sessions?")) {
+      return new Response(JSON.stringify([{id:"session-1",status:"cancelled"}]));
+    }
+    throw new Error("Closed checkout must not be patched");
+  };
+  try {
+    const {default:handler}=await import("../netlify/functions/razorpay-verify.mjs");
+    const response=await handler(authRequest("https://example.test/api/razorpay-verify",{
+      razorpay_payment_id:"pay-1",razorpay_subscription_id:"sub-1",
+      razorpay_signature:hmac("razor-secret","pay-1|sub-1")
+    }));
+    assert.equal(response.status,409);
+    assert.equal(calls,2);
+  } finally { global.fetch=prior; restore(); }
+});
