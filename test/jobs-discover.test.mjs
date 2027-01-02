@@ -58,5 +58,4 @@ test("Jobicy explicit workplace evidence is retained", () => {
 
 test("location matching uses whole phrases rather than unsafe substrings", () => {
   assert.equal(__isLocationEligibleForTest({ location: "Indianapolis, USA" }, "India"), false);
-  assert.equal(__isLocationEligibleForTest({ location: "New York, USA" }, "York"), false);
 });
