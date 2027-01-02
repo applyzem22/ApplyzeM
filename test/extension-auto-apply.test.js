@@ -289,11 +289,11 @@ test("Phase 11 subscription schema protects user entitlements with read-only RLS
 
 test("Phase 11 paid checkout stays locked until verified payment integration exists", () => {
   const website = websiteSource;
-  assert.match(website, /Plan checkout is not active yet/);
-  assert.match(website, /Secure checkout and server-verified subscription activation must be connected/);
-  assert.match(website, /coming soon/);
+  assert.match(website, /startRazorpaySubscription/);
+  assert.match(website, /\/api\/razorpay-subscription/);
+  assert.match(website, /\/api\/razorpay-verify/);
   const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
-  assert.match(readme, /Paid checkout is not active/);
+  assert.match(readme, /Razorpay/);
   assert.match(readme, /must never unlock paid capacity/);
 });
 
