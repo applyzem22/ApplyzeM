@@ -228,6 +228,14 @@ test("local workspace data is isolated when a different account signs in", () =>
   assert.equal(first.applyzemProfile, previous.applyzemProfile, "first account may retain existing anonymous local data");
 });
 
+test("switching accounts clears contaminated saved jobs from the new cloud workspace", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
+  assert.match(source, /const accountSwitched = user \? scopeLocalWorkspace\(user\.id\) : false/);
+  assert.match(source, /syncDown\(\{ clearApplications: accountSwitched \}\)/);
+  assert.match(source, /const mergedApplications = options\.clearApplications\s*\? \[\]/);
+  assert.match(source, /Previous account's saved jobs were cleared from this account and its cloud workspace/);
+});
+
 test("signed-in account panel hides login credentials and sign-in controls", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "cloud-auth.js"), "utf8");
   assert.match(html, /id="cloudEmailField"/);
