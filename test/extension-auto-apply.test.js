@@ -255,3 +255,18 @@ test("Phase 10 deleting a saved alert clears its seen-job history and refreshes 
   assert.match(block, /renderSavedAlert\(\);renderDashboard\(\)/);
   assert.match(block, /clearInterval\(alertTimer\)/);
 });
+
+
+test("Phase 10 job alerts restore their timer on page load and prevent overlapping checks", () => {
+  const website = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(website, /let alertCheckInFlight=null/);
+  assert.match(website, /if\(alertCheckInFlight\)return alertCheckInFlight/);
+  assert.match(website, /renderSavedAlert\(\);startAlertTimer\(\);/);
+  assert.match(website, /Array\.isArray\(rawKnown\)\?rawKnown\.filter/);
+});
+
+test("Phase 10 switching cloud accounts clears local alert notification history", () => {
+  const cloud = fs.readFileSync(path.join(root, "cloud-auth.js"), "utf8");
+  assert.match(cloud, /if \(previousOwner && previousOwner !== nextUserId\)/);
+  assert.match(cloud, /localStorage\.removeItem\("applyzemAlertSeen"\)/);
+});
