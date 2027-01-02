@@ -33,8 +33,8 @@ export default async function handler(request) {
       const paymentResponse = await razorpayRequest(cfg, "/payments/" + encodeURIComponent(incomingPayment.id));
       if (!paymentResponse.ok) return json(503, { error: "Could not verify refunded payment with Razorpay." });
       const payment = await paymentResponse.json();
-      if (payment.id !== incomingPayment.id || !payment.subscription_id) {
-        return json(400, { error: "Refund payment identity or subscription link is invalid." });
+      if (payment.id !== incomingPayment.id || !payment.subscription_id || payment.currency !== "INR") {
+        return json(400, { error: "Refund payment identity, currency or subscription link is invalid." });
       }
       const amount = Number(payment.amount);
       const amountRefunded = Number(payment.amount_refunded);
@@ -77,7 +77,12 @@ export default async function handler(request) {
 
     const activeEvent = ["subscription.activated", "subscription.charged", "subscription.resumed"].includes(eventType);
     const status = String(subscription.status || "");
-    if (activeEvent && status !== "active") return json(409, { error: "Razorpay subscription is not active yet." });
+    // Razorpay webhooks can be delivered out of order. The fetched subscription
+    // is authoritative: if a later cancellation/pause already changed its state,
+    // acknowledge this stale activation/charge event instead of retrying forever.
+    if (activeEvent && status !== "active") {
+      return json(200, { received: true, ignored: true, reason: "subscription_not_active" });
+    }
 
     const toIso = value => Number.isFinite(Number(value)) && Number(value) > 0
       ? new Date(Number(value) * 1000).toISOString() : null;
