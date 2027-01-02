@@ -42,11 +42,10 @@ async function prepareForm(){
    }
    const visible=el=>el.getClientRects().length&&!el.disabled;
    const requiredControls=Array.from(document.querySelectorAll("input[required],select[required],textarea[required],[aria-required='true']")).filter(el=>visible(el)&&!el.disabled);
-   const requiredRadioNames=new Set(requiredControls.filter(el=>el.type==="radio").map(el=>el.name||el.id));
-   const requiredMissing=requiredControls.filter(el=>{
+      const requiredMissing=requiredControls.filter(el=>{
     if(el.type==="checkbox")return !el.checked;
     if(el.type==="radio"){
-     const group=requiredControls.filter(item=>item.type==="radio"&&(item.name||item.id)===(el.name||el.id));
+     const group=Array.from(document.querySelectorAll('input[type="radio"]')).filter(item=>item.form===el.form&&(item.name||item.id)===(el.name||el.id));
      if(group[0]!==el)return false;
      return !group.some(item=>item.checked);
     }
@@ -89,7 +88,7 @@ async function submitReviewedApplication(){
     if(el.type==="file")return !el.files||el.files.length===0;
     if(el.type==="checkbox")return !el.checked;
     if(el.type==="radio"){
-     const group=requiredControls.filter(item=>item.type==="radio"&&(item.name||item.id)===(el.name||el.id));
+     const group=Array.from(form.querySelectorAll('input[type="radio"]')).filter(item=>(item.name||item.id)===(el.name||el.id));
      if(group[0]!==el)return false;
      return !group.some(item=>item.checked);
     }
