@@ -115,6 +115,18 @@ function roleTerms(role) {
   const families = matchingRoleFamilies(role);
   return families.length ? [...new Set(families.flatMap(group => group.terms))] : [phrase];
 }
+function isLocationEligible(job, requestedLocation) {
+  if (!requestedLocation) return true;
+  const actual = normalizePhrase(job.location || "");
+  const wanted = normalizePhrase(requestedLocation);
+  if (actual.includes(wanted)) return true;
+  if (["worldwide", "anywhere", "global", "all countries"].some(term => actual.includes(term))) return true;
+  const indiaCities = ["jaipur", "delhi", "new delhi", "mumbai", "pune", "bengaluru", "bangalore", "hyderabad", "chennai", "kolkata", "ahmedabad", "gurugram", "gurgaon", "noida", "lucknow", "chandigarh", "indore", "anupgarh"];
+  if (indiaCities.includes(wanted) && /\bindia\b/.test(actual)) return true;
+  const ukCities = ["london", "manchester", "birmingham", "leeds", "glasgow", "edinburgh", "bristol", "liverpool", "cambridge", "oxford"];
+  if (ukCities.includes(wanted) && /\b(united kingdom|uk|great britain|england|scotland|wales)\b/.test(actual)) return true;
+  return false;
+}
 function scoreJob(job, role, skills, location) {
   const title = normalizePhrase(job.title);
   const body = normalizePhrase([job.description, ...(job.tags || [])].join(" "));
@@ -206,7 +218,17 @@ function scoreJob(job, role, skills, location) {
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
-export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest };
+export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest };
+
+function matchesWorkMode(job, requestedMode) {
+  const wanted = String(requestedMode || "all").toLowerCase();
+  if (!wanted || wanted === "all") return true;
+  const mode = normalizePhrase(job.mode || "");
+  if (wanted === "remote") return /remote|work from home|wfh/.test(mode);
+  if (wanted === "hybrid") return /hybrid/.test(mode);
+  if (wanted === "onsite") return /onsite|on site|office based|in person/.test(mode);
+  return true;
+}
 
 export default async function handler(request) {
   if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { "Content-Type": "application/json", Allow: "GET" } });
@@ -215,12 +237,31 @@ export default async function handler(request) {
     const role = clean(url.searchParams.get("role"), 120);
     const skills = clean(url.searchParams.get("skills"), 1200).split(",").map(x => clean(x, 60)).filter(Boolean).slice(0, 40);
     const location = clean(url.searchParams.get("location"), 100);
+    const workMode = clean(url.searchParams.get("workMode") || "all", 20).toLowerCase();
     if (!role && !skills.length) return new Response(JSON.stringify({ error: "Upload and analyse your resume or save your role and skills first." }), { status: 400, headers: { "Content-Type": "application/json" } });
     const { jobs, sources } = await getJobs();
     if (!jobs.length && !sources.length) return new Response(JSON.stringify({ live: false, jobs: [], sources: [], error: "Public job sources are temporarily unavailable." }), { status: 502, headers: { "Content-Type": "application/json" } });
     if (!jobs.length) return new Response(JSON.stringify({ live: true, jobs: [], sources, count: 0, message: "The connected public feeds returned no current listings." }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-    const ranked = jobs.map(job => scoreJob(job, role, skills, location)).sort((a, b) => b.matchScore - a.matchScore);
-    return new Response(JSON.stringify({ live: true, jobs: ranked, sources, count: ranked.length, profileUsed: { role, skillsCount: skills.length, location } }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+    const modeFiltered = jobs.filter(job => matchesWorkMode(job, workMode));
+    const scored = modeFiltered.map(job => scoreJob(job, role, skills, location));
+    // When a location is selected, only return listings that explicitly state
+    // that location or worldwide eligibility. Remote roles with no country
+    // restriction remain unknown and must not be presented as location matches.
+    const locationFiltered = location
+      ? scored.filter(job => isLocationEligible(job, location))
+      : scored;
+    const ranked = locationFiltered.sort((a, b) => b.matchScore - a.matchScore);
+    return new Response(JSON.stringify({
+      live: true, jobs: ranked, sources, count: ranked.length,
+      totalBeforeFilters: jobs.length,
+      modeMatched: modeFiltered.length,
+      locationMatched: ranked.length,
+      filters: { location, workMode },
+      message: location && !ranked.length
+        ? "No listings explicitly confirm eligibility for this location in the connected feeds. Try a nearby region, another work mode, or worldwide search."
+        : "",
+      profileUsed: { role, skillsCount: skills.length, location, workMode }
+    }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   } catch {
     return new Response(JSON.stringify({ live: false, error: "Automatic discovery could not reach public job sources. Please retry later." }), { status: 502, headers: { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" } });
   }

@@ -665,3 +665,30 @@ test("job discovery canonicalizes tracking URLs before cross-feed deduplication"
   assert.equal(__canonicalJobUrlForTest("javascript:alert(1)"), "");
   assert.equal(__canonicalJobUrlForTest("https://user:pass@example.com/job"), "");
 });
+
+
+test("job discovery work-mode filter supports all, remote, hybrid and onsite independently", async () => {
+  const { __matchesWorkModeForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  const remote = { mode: "Remote" };
+  const hybrid = { mode: "Hybrid" };
+  const onsite = { mode: "Onsite / check listing" };
+  assert.equal(__matchesWorkModeForTest(remote, "all"), true);
+  assert.equal(__matchesWorkModeForTest(hybrid, "all"), true);
+  assert.equal(__matchesWorkModeForTest(onsite, "all"), true);
+  assert.equal(__matchesWorkModeForTest(remote, "remote"), true);
+  assert.equal(__matchesWorkModeForTest(hybrid, "remote"), false);
+  assert.equal(__matchesWorkModeForTest(hybrid, "hybrid"), true);
+  assert.equal(__matchesWorkModeForTest(onsite, "onsite"), true);
+  assert.equal(__matchesWorkModeForTest(remote, "onsite"), false);
+});
+
+
+test("strict job location filter excludes unrelated countries and supports city-to-country matches", async () => {
+  const { __isLocationEligibleForTest } = await import("../netlify/functions/jobs-discover.mjs");
+  assert.equal(__isLocationEligibleForTest({ location: "India" }, "Jaipur"), true);
+  assert.equal(__isLocationEligibleForTest({ location: "Worldwide" }, "Jaipur"), true);
+  assert.equal(__isLocationEligibleForTest({ location: "Germany" }, "Jaipur"), false);
+  assert.equal(__isLocationEligibleForTest({ location: "London, United Kingdom" }, "Jaipur"), false);
+  assert.equal(__isLocationEligibleForTest({ location: "Remote" }, "India"), false);
+  assert.equal(__isLocationEligibleForTest({ location: "London, United Kingdom" }, "London"), true);
+});
