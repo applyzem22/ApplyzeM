@@ -184,5 +184,5 @@
     document.addEventListener("applyzem:local-change", queueSync);
     init();
   });
-  window.ApplyzeMCloud = { sync: () => syncUp(), getUser: () => user };
+  window.ApplyzeMCloud = { sync: () => syncUp(), getUser: () => user, getAccessToken: async () => { if (!client) return null; const { data, error } = await client.auth.getSession(); if (error) throw error; return data.session?.access_token || null; } };
 })();
