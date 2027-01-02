@@ -57,7 +57,7 @@ function isStaleJob(job, now = Date.now(), maxAgeDays = 90) {
 function normalizeJobicy(item) {
   const url = safeUrl(item.url); if (!url || !item.jobTitle || !item.companyName) return null;
   const tags = [...(Array.isArray(item.jobIndustry) ? item.jobIndustry : [item.jobIndustry]), ...(Array.isArray(item.jobType) ? item.jobType : [item.jobType]), ...(Array.isArray(item.jobLevel) ? item.jobLevel : [item.jobLevel])].map(x => clean(x, 50)).filter(Boolean);
-  return { id: "jobicy-" + String(item.id || url), title: clean(item.jobTitle, 140), company: clean(item.companyName, 100), location: clean(item.jobGeo || "Remote / location not specified", 120), mode: normalizeWorkMode(item.workplaceType || item.workplace_type || item.workMode || item.jobWorkplaceType || (/\\bremote\\b/i.test(String(item.jobGeo || "")) ? "Remote" : ""), "Unspecified / check listing"), tags, description: clean(item.jobDescription || item.jobExcerpt || "", 1400), url, source: "Jobicy", postedAt: item.pubDate || null };
+  return { id: "jobicy-" + String(item.id || url), title: clean(item.jobTitle, 140), company: clean(item.companyName, 100), location: clean(item.jobGeo || "Remote / location not specified", 120), mode: normalizeWorkMode(item.workplaceType || item.workplace_type || item.workMode || item.jobWorkplaceType || (/\bremote\b/i.test(String(item.jobGeo || "")) ? "Remote" : ""), "Unspecified / check listing"), tags, description: clean(item.jobDescription || item.jobExcerpt || "", 1400), url, source: "Jobicy", postedAt: item.pubDate || null };
 }
 async function getJobs() {
   if (cache.at && Date.now() - cache.at < CACHE_TTL) return cache;
