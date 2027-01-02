@@ -14,7 +14,7 @@ export default async function handler(request) {
     const [subscriptionResponse, usageResponse] = await Promise.all([
       supabaseRequest(cfg,
         "/rest/v1/user_subscriptions?user_id=eq." + encodeURIComponent(user.id) +
-        "&select=plan,status,current_period_start,current_period_end,cancel_at_period_end&limit=1"),
+        "&select=plan,status,current_period_start,current_period_end,cancel_at_period_end,dispute_hold&limit=1"),
       supabaseRequest(cfg,
         "/rest/v1/subscription_daily_usage?user_id=eq." + encodeURIComponent(user.id) +
         "&usage_date=eq." + today + "&select=jobs_used&limit=1")
@@ -34,7 +34,8 @@ export default async function handler(request) {
       ? Number(usage.jobs_used) : 0;
     return json(200, {
       plan,
-      status: plan === "free" ? "free" : row.status,
+      status: plan === "free" ? (row?.dispute_hold ? "dispute_review" : "free") : row.status,
+      disputeHold: Boolean(row?.dispute_hold),
       dailyLimit,
       jobsUsed,
       currentPeriodEnd: plan === "free" ? null : row.current_period_end,
