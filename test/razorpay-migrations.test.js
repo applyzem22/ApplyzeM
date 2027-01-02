@@ -9,6 +9,7 @@ const entitlement = fs.readFileSync(path.join(root, "202701020001_subscriptions.
 const webhook = fs.readFileSync(path.join(root, "202701020002_razorpay_subscriptions.sql"), "utf8");
 const refunds = fs.readFileSync(path.join(root, "202701020003_razorpay_refunds.sql"), "utf8");
 const disputes = fs.readFileSync(path.join(root, "202701020004_razorpay_disputes.sql"), "utf8");
+const staleWebhookGuard = fs.readFileSync(path.join(root, "202701020005_guard_stale_subscription_webhooks.sql"), "utf8");
 
 test("subscription tables deny client writes and expose only own entitlement reads", () => {
   assert.match(entitlement, /alter table public\.user_subscriptions enable row level security/i);
@@ -63,4 +64,12 @@ test("disputes are recorded idempotently and hold paid capacity until resolved",
   assert.match(disputes, /create trigger enforce_razorpay_dispute_entitlement_hold/i);
   assert.match(disputes, /old\.status in \('cancelled','expired','refunded'\)/i);
   assert.match(disputes, /d\.status in \('open','under_review','action_required','closed'\)/i);
+});
+
+
+test("older subscription webhooks cannot overwrite a newer account checkout", () => {
+  assert.match(staleWebhookGuard, /newer\.created_at > v_subscription_created_at/i);
+  assert.match(staleWebhookGuard, /if tg_op = 'UPDATE' then\s+return old;/i);
+  assert.match(staleWebhookGuard, /return null;/i);
+  assert.match(staleWebhookGuard, /create or replace function public\.enforce_razorpay_dispute_entitlement_hold/i);
 });
