@@ -24,7 +24,7 @@ function normalizeRemote(item) {
 }
 function normalizeArbeitnow(item) {
   const url = safeUrl(item.url); if (!url || !item.title || !item.company_name) return null;
-  return { id: "arbeitnow-" + String(item.slug || url), title: clean(item.title, 140), company: clean(item.company_name, 100), location: clean(item.location || "Not specified", 100), mode: item.remote ? "Remote" : "Onsite / check listing", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Arbeitnow", postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null };
+  return { id: "arbeitnow-" + String(item.slug || url), title: clean(item.title, 140), company: clean(item.company_name, 100), location: clean(item.location || "Not specified", 100), mode: item.remote ? "Remote" : "Unspecified / check listing", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Arbeitnow", postedAt: item.created_at ? new Date(item.created_at * 1000).toISOString() : null };
 }
 function normalizeHimalayas(item) {
   const url = safeUrl(item.applicationLink); if (!url || !item.title || !item.companyName) return null;
@@ -218,7 +218,7 @@ function scoreJob(job, role, skills, location) {
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
-export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest };
+export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest, matchesWorkMode as __matchesWorkModeForTest, isLocationEligible as __isLocationEligibleForTest, normalizeArbeitnow as __normalizeArbeitnowForTest };
 
 function matchesWorkMode(job, requestedMode) {
   const wanted = String(requestedMode || "all").toLowerCase();
