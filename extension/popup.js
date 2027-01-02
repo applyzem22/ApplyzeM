@@ -77,8 +77,10 @@ async function submitReviewedApplication(){
  try{
   const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
    const visible=el=>el.getClientRects().length&&!el.disabled;
-   const form=Array.from(document.forms).find(f=>visible(f)&&f.querySelector("button[type='submit'],input[type='submit'],button:not([type])"));
-   if(!form)return{ok:false,reason:"No visible application form with a submit control was found."};
+   const candidateForms=Array.from(document.forms).filter(f=>visible(f)&&f.querySelector("button[type='submit'],input[type='submit'],button:not([type])"));
+   if(!candidateForms.length)return{ok:false,reason:"No visible application form with a submit control was found."};
+   if(candidateForms.length!==1)return{ok:false,reason:"Multiple visible forms were found. ApplyzeM will not guess which form is the application; open the dedicated employer application page and try again."};
+   const form=candidateForms[0];
    const text=(document.body?.innerText||"").slice(0,16000).toLowerCase();
    if(document.querySelector("input[type='password']")||/sign in to apply|log in to apply|login required/.test(text))return{ok:false,reason:"Login is required. Sign in yourself and review again."};
    if(document.querySelector("iframe[src*='captcha'],iframe[title*='captcha' i],[class*='captcha' i],[id*='captcha' i]")||/verify you are human|security check|captcha/.test(text))return{ok:false,reason:"A CAPTCHA or security check is present. Complete it yourself; ApplyzeM will not bypass it."};
@@ -87,7 +89,7 @@ async function submitReviewedApplication(){
     if(el.type==="file")return !el.files||el.files.length===0;
     if(el.type==="checkbox")return !el.checked;
     if(el.type==="radio"){
-     const group=requiredControls.filter(item=>item.type==="radio"&&item.name===el.name);
+     const group=requiredControls.filter(item=>item.type==="radio"&&(item.name||item.id)===(el.name||el.id));
      if(group[0]!==el)return false;
      return !group.some(item=>item.checked);
     }
