@@ -125,6 +125,14 @@ begin
         and status = 'pending'
         and p_subscription_status = 'active'
         and current_period_end > now();
+  elsif p_status = 'closed' then
+    update public.user_subscriptions
+      set dispute_hold = case when status = 'active' then true else dispute_hold end,
+          status = case when status = 'active' then 'pending' else status end,
+          updated_at = now()
+      where user_id = v_session.user_id
+        and provider = 'razorpay'
+        and provider_subscription_id = p_subscription_id;
   elsif p_status = 'lost' then
     update public.user_subscriptions
       set status = 'cancelled', dispute_hold = false, updated_at = now()
@@ -138,4 +146,4 @@ end;
 $$;
 
 revoke all on function public.process_razorpay_dispute_event(text,text,text,text,text,text,bigint,text,bigint,text,text,timestamptz) from public, anon, authenticated;
-grant execute on function public.process_razorpay_dispute_event(text,text,text,text,text,bigint,text,bigint,text,text,timestamptz) to service_role;
+grant execute on function public.process_razorpay_dispute_event(text,text,text,text,text,text,bigint,text,bigint,text,text,timestamptz) to service_role;
