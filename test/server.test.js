@@ -120,8 +120,8 @@ test("pricing section clearly presents Free, Premium and Full Premium tiers", ()
   assert.match(html, /1 job \/ day/);
   assert.match(html, /3 jobs \/ day/);
   assert.match(html, /All eligible jobs in one bulk workflow/);
-  assert.match(html, /checkout is not active yet/i);
-  assert.match(html, /server-verified subscription activation/);
+  assert.match(html, /Razorpay secure checkout is open/);
+  assert.match(html, /\/api\/razorpay-webhook/);
 });
 
 test("profile stores education and uses it to prefill Auto-Apply", () => {
