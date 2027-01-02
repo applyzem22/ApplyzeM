@@ -276,6 +276,7 @@ test("Phase 11 subscription schema protects user entitlements with read-only RLS
   const migration = fs.readFileSync(path.join(root, "supabase/migrations/202701020001_subscriptions.sql"), "utf8");
   assert.match(migration, /user_id uuid primary key references auth\.users\(id\) on delete cascade/);
   assert.match(migration, /plan in \('free', 'premium', 'full'\)/);
+  assert.match(migration, /current_period_start is not null[\s\S]*current_period_end is not null/);
   assert.match(migration, /status in \('active', 'pending', 'cancelled', 'expired', 'refunded'\)/);
   assert.match(migration, /alter table public\.user_subscriptions enable row level security/);
   assert.match(migration, /using \(auth\.uid\(\) = user_id\)/);
