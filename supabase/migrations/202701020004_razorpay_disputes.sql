@@ -1,0 +1,128 @@
+-- Record Razorpay disputes and pause paid Auto-Apply capacity while a chargeback is unresolved.
+alter table public.user_subscriptions
+  add column if not exists dispute_hold boolean not null default false;
+
+create table if not exists public.subscription_payment_disputes (
+  provider text not null default 'razorpay' check (provider = 'razorpay'),
+  provider_dispute_id text not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  provider_subscription_id text not null,
+  provider_payment_id text not null,
+  status text not null check (status in ('open','under_review','action_required','won','lost','closed')),
+  amount bigint not null check (amount > 0),
+  currency text not null check (currency = 'INR'),
+  amount_deducted bigint not null default 0 check (amount_deducted >= 0 and amount_deducted <= amount),
+  reason_code text,
+  phase text,
+  respond_by timestamptz,
+  last_event_id text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (provider, provider_dispute_id)
+);
+alter table public.subscription_payment_disputes enable row level security;
+revoke all on table public.subscription_payment_disputes from anon, authenticated;
+grant select, insert, update, delete on table public.subscription_payment_disputes to service_role;
+
+create or replace function public.process_razorpay_dispute_event(
+  p_event_id text,
+  p_dispute_id text,
+  p_payment_id text,
+  p_subscription_id text,
+  p_status text,
+  p_amount bigint,
+  p_currency text,
+  p_amount_deducted bigint,
+  p_reason_code text default null,
+  p_phase text default null,
+  p_respond_by timestamptz default null
+)
+returns table(processed boolean, duplicate boolean, reason text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_session public.subscription_checkout_sessions%rowtype;
+  v_inserted integer := 0;
+begin
+  if p_event_id is null or length(trim(p_event_id)) = 0
+     or p_dispute_id is null or length(trim(p_dispute_id)) = 0
+     or p_payment_id is null or length(trim(p_payment_id)) = 0
+     or p_subscription_id is null or length(trim(p_subscription_id)) = 0
+     or p_status not in ('open','under_review','action_required','won','lost','closed')
+     or p_amount is null or p_amount <= 0
+     or p_currency <> 'INR'
+     or p_amount_deducted is null or p_amount_deducted < 0 or p_amount_deducted > p_amount then
+    return query select false, false, 'invalid_dispute'::text; return;
+  end if;
+
+  select * into v_session
+    from public.subscription_checkout_sessions
+    where provider_subscription_id = p_subscription_id
+    for update;
+  if not found then
+    return query select false, false, 'unknown_subscription'::text; return;
+  end if;
+
+  insert into public.subscription_payment_events(provider, provider_event_id)
+    values ('razorpay', p_event_id)
+    on conflict (provider, provider_event_id) do nothing;
+  get diagnostics v_inserted = row_count;
+  if v_inserted = 0 then
+    return query select true, true, 'duplicate_event'::text; return;
+  end if;
+
+  insert into public.subscription_payment_disputes(
+    provider, provider_dispute_id, user_id, provider_subscription_id,
+    provider_payment_id, status, amount, currency, amount_deducted,
+    reason_code, phase, respond_by, last_event_id, updated_at
+  ) values (
+    'razorpay', p_dispute_id, v_session.user_id, p_subscription_id,
+    p_payment_id, p_status, p_amount, p_currency, p_amount_deducted,
+    p_reason_code, p_phase, p_respond_by, p_event_id, now()
+  )
+  on conflict (provider, provider_dispute_id) do update set
+    status = excluded.status,
+    amount = excluded.amount,
+    currency = excluded.currency,
+    amount_deducted = excluded.amount_deducted,
+    reason_code = excluded.reason_code,
+    phase = excluded.phase,
+    respond_by = excluded.respond_by,
+    last_event_id = excluded.last_event_id,
+    updated_at = now()
+  where public.subscription_payment_disputes.user_id = excluded.user_id
+    and public.subscription_payment_disputes.provider_subscription_id = excluded.provider_subscription_id
+    and public.subscription_payment_disputes.provider_payment_id = excluded.provider_payment_id;
+
+  if p_status in ('open','under_review','action_required') then
+    update public.user_subscriptions
+      set dispute_hold = case when status = 'active' then true else dispute_hold end,
+          status = case when status = 'active' then 'pending' else status end,
+          updated_at = now()
+      where user_id = v_session.user_id
+        and provider = 'razorpay'
+        and provider_subscription_id = p_subscription_id;
+  elsif p_status = 'won' then
+    update public.user_subscriptions
+      set status = 'active', dispute_hold = false, updated_at = now()
+      where user_id = v_session.user_id
+        and provider = 'razorpay'
+        and provider_subscription_id = p_subscription_id
+        and dispute_hold = true
+        and current_period_end > now();
+  elsif p_status = 'lost' then
+    update public.user_subscriptions
+      set status = 'cancelled', dispute_hold = false, updated_at = now()
+      where user_id = v_session.user_id
+        and provider = 'razorpay'
+        and provider_subscription_id = p_subscription_id;
+  end if;
+
+  return query select true, false, ('dispute_' || p_status)::text;
+end;
+$$;
+
+revoke all on function public.process_razorpay_dispute_event(text,text,text,text,text,bigint,text,bigint,text,text,timestamptz) from public, anon, authenticated;
+grant execute on function public.process_razorpay_dispute_event(text,text,text,text,text,bigint,text,bigint,text,text,timestamptz) to service_role;
