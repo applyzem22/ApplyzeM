@@ -38,13 +38,20 @@ The app-config response only confirms whether environment variables are present;
 
 ## Subscriptions and payments
 
-The pricing page currently describes Free (1 eligible Auto-Apply opportunity/day), Premium (₹149/month; 3/day) and Gold Premium (₹299/month; eligible jobs subject to fair use). Paid checkout is not active. A plan button must never unlock paid capacity based only on a browser/local-storage value or a client-supplied payment screenshot/reference.
+The pricing page describes Free (1 eligible Auto-Apply opportunity/day), Premium (₹149/month; 3/day) and Gold Premium (₹299/month; eligible jobs subject to fair use). Paid checkout is implemented behind server-side configuration and remains locked until the required Supabase migrations and Razorpay Test Mode configuration are completed. A browser/local-storage value or client-supplied payment screenshot/reference can never unlock paid capacity.
 
-The subscription schema is in `supabase/migrations/202701020001_subscriptions.sql` and the Razorpay checkout/webhook schema is in `supabase/migrations/202701020002_razorpay_subscriptions.sql`. Authenticated users can read only their own entitlement; client-side entitlement writes are revoked. The UTC quota ledger and atomic `consume_auto_apply_quota` function enforce Free 1/day, Premium 3/day and Gold Premium without a fixed daily cap.
+Apply these migrations in order after the initial workspace migration:
+1. `supabase/migrations/202701020001_subscriptions.sql`
+2. `supabase/migrations/202701020002_razorpay_subscriptions.sql`
+3. `supabase/migrations/202701020003_razorpay_refunds.sql`
 
-Razorpay recurring checkout uses the server endpoints `POST /api/razorpay-subscription`, `POST /api/razorpay-verify` and `POST /api/razorpay-webhook`. Checkout requires a verified Supabase session. The server checks that configured Razorpay plan IDs are exactly ₹149/month and ₹299/month in INR before creating a subscription. The Razorpay Key Secret and webhook secret remain server-only. The webhook validates the HMAC against the unmodified raw request body, fetches the subscription state from Razorpay, and commits events through a database RPC with provider event ID idempotency. Paid entitlements are activated only by verified active subscription events; browser checkout callbacks alone never grant paid access.
+Authenticated users can read only their own entitlement; client-side entitlement writes are revoked. The UTC quota ledger and atomic `consume_auto_apply_quota` function enforce Free 1/day, Premium 3/day and Gold Premium without a fixed daily cap.
 
-Configure these server-side environment variables in the hosting project: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_PREMIUM_ID` and `RAZORPAY_PLAN_FULL_ID`. Create Razorpay monthly INR plans with amounts 14900 and 29900 paise, respectively, and set their IDs. Configure the Razorpay webhook URL as `/api/razorpay-webhook` and subscribe to `subscription.activated`, `subscription.charged`, `subscription.resumed`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.cancelled` and `subscription.completed`. Apply both subscription migrations before enabling the server environment variables. Use Razorpay Test Mode first; do not use live keys until checkout, webhook retries, duplicate events, payment failures and cancellation flows are validated.
+Razorpay recurring checkout uses `POST /api/razorpay-subscription`, `POST /api/razorpay-verify` and `POST /api/razorpay-webhook`. Checkout requires a verified Supabase session. The server checks that configured Razorpay plan IDs are exactly ₹149/month and ₹299/month in INR before creating a subscription. The Razorpay Key Secret and webhook secret remain server-only. The webhook validates HMAC against the unmodified raw request body, fetches authoritative subscription/payment state from Razorpay, and commits events through idempotent database RPCs. Paid entitlements are activated only by verified active subscription events; browser checkout callbacks alone never grant paid access.
+
+Full refunds revoke the matching paid entitlement. Partial refunds are recorded without automatically cancelling the subscription. Refund events are idempotent, and provider/API/database failures return retryable errors rather than silently acknowledging the event. Dispute/chargeback workflows are not yet enabled and must be tested and configured before live payments.
+
+Configure these server-side environment variables in the hosting project: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_PREMIUM_ID` and `RAZORPAY_PLAN_FULL_ID`. Create Razorpay monthly INR plans with amounts 14900 and 29900 paise, respectively, and set their IDs. Configure the Razorpay webhook URL as `/api/razorpay-webhook` and subscribe to `subscription.activated`, `subscription.charged`, `subscription.resumed`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.cancelled`, `subscription.completed` and `payment.refunded`. Use Razorpay Test Mode first; do not use live keys until checkout, webhook retries, duplicate events, payment failures, cancellation and refund flows are validated.
 
 ## Job alerts
 
@@ -67,7 +74,7 @@ Open http://localhost:3000.
 
 ## Checks
 
-Run `npm test`. GitHub Actions runs the same test suite on pushes and pull requests. These automated checks cover local API behavior, markup, browser-script syntax, security-related constraints and core feature wiring. They do **not** constitute a real mobile-browser test or prove that external Vercel, Supabase, OpenAI or job-feed services are reachable.
+Run `npm test`. GitHub Actions runs the same test suite on pushes and pull requests. These automated checks cover local API behavior, markup, browser-script syntax, security-related constraints and core feature wiring. They do **not** constitute a real mobile-browser test or prove that external Vercel, Supabase, Razorpay, OpenAI or job-feed services are reachable.
 
 ## Important limitations
 
