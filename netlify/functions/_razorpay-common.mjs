@@ -6,7 +6,7 @@ export const json = (status, body) => new Response(JSON.stringify(body), {
 });
 export function config() {
   return {
-    supabaseUrl: (process.env.SUPABASE_URL || "").replace(/\\/+$/, ""),
+    supabaseUrl: (process.env.SUPABASE_URL || "").replace(/\/+$/, ""),
     anonKey: process.env.SUPABASE_ANON_KEY || "",
     serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY || "",
     razorpayKeyId: process.env.RAZORPAY_KEY_ID || "",
@@ -17,7 +17,7 @@ export function config() {
   };
 }
 export async function verifiedUser(request, cfg) {
-  const match = (request.headers.get("authorization") || "").match(/^Bearer\\s+(.+)$/i);
+  const match = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
   if (!match || match[1].length > 8192) return null;
   const response = await fetch(cfg.supabaseUrl + "/auth/v1/user", {
     headers: { apikey: cfg.anonKey, Authorization: "Bearer " + match[1] },
