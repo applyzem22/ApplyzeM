@@ -110,6 +110,12 @@ test("extension queue rejects unsafe application URLs and deduplicates tracking 
   assert.match(duplicate.error, /already in your queue/);
   assert.equal(stored.applyzemExtensionQueue.length, 1);
   assert.equal(stored.applyzemExtensionQueue[0].applyUrl, "https://careers.example.com/apply/1");
+  const concurrent = await Promise.all([
+    send({ type: "APPLYZEM_SAVE_JOB", job: { url: "https://example.com/jobs/2?utm_source=a", title: "Coordinator" } }),
+    send({ type: "APPLYZEM_SAVE_JOB", job: { url: "https://www.example.com/jobs/2?utm_source=b", title: "Coordinator" } })
+  ]);
+  assert.equal(concurrent.filter(item => item.ok).length, 1);
+  assert.equal(stored.applyzemExtensionQueue.length, 2);
 });
 test("extension refuses ambiguous pages with multiple visible submit forms", () => {
   const start = popupSource.indexOf("async function submitReviewedApplication()");
