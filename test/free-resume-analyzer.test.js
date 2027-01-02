@@ -36,7 +36,7 @@ test("skill matching uses whole terms and aliases without substring false positi
 
 test("target-role fit only awards points for role tokens actually present", () => {
   const a = context.analyseText("Excel reporting and data entry experience.", "Data Entry Analyst");
-  assert.deepEqual(a.roleMatches, ["data", "entry"]);
+  assert.deepEqual(Array.from(a.roleMatches), ["data", "entry"]);
   assert.equal(a.roleFit, 67);
   assert.ok(a.breakdown.targetRole < 6);
 });
