@@ -91,18 +91,20 @@ test("form readiness inspects resume upload and screening fields without changin
  assert.doesNotMatch(preparation,/requestSubmit\(/);
  assert.doesNotMatch(source,/\.submit\(/);
 });
-test("web queue bridge only accepts the trusted ApplyzeM origin and user-opened tabs",()=>{
+test("web queue bridge validates the exact origin and same-window messages",()=>{
  const bg=fs.readFileSync(path.join(root,"extension/background.js"),"utf8");
  const bridge=fs.readFileSync(path.join(root,"extension/web-bridge.js"),"utf8");
  assert.ok(bg.includes("APPLYZEM_WEB_SYNC"));
  assert.ok(bg.includes("https://applyze-m.vercel.app"));
  assert.ok(bg.includes('j.status="Opened for review"'));
- assert.ok(bridge.includes("event.origin!==ORIGIN"));
- assert.ok(bridge.includes("event.source!==window"));
+ assert.ok(bridge.includes("e.origin!==ORIGIN"));
+ assert.ok(bridge.includes("e.source!==window"));
 });
-test("web app forwards only individually cleared Auto-Apply jobs to the extension",()=>{
+test("web app loads the bridge client and only syncs individually cleared jobs",()=>{
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const client=fs.readFileSync(path.join(root,"extension/bridge-client.js"),"utf8");
+ assert.ok(html.includes('/extension/bridge-client.js'));
  assert.ok(html.includes("syncApplyQueueToExtension"));
  assert.ok(html.includes("userPermissionGranted"));
- assert.ok(html.includes("APPLYZEM_EXTENSION_SYNC"));
+ assert.ok(client.includes("APPLYZEM_EXTENSION_SYNC"));
 });
