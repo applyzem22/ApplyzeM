@@ -180,3 +180,26 @@ test("adding an imported listing requires an explicit per-job action and refresh
   assert.match(block, /renderTracker\(\)/);
   assert.match(block, /renderDashboard\(\)/);
 });
+
+
+test("Phase 9 tracker supports search, status filtering and deterministic sorting", () => {
+  assert.match(websiteSource, /id="trackerQuery"/);
+  assert.match(websiteSource, /id="trackerStatus"/);
+  assert.match(websiteSource, /id="trackerSort"/);
+  assert.match(websiteSource, /function renderTracker\(\)/);
+  assert.match(websiteSource, /filtered\.sort\(/);
+  assert.match(websiteSource, /Showing '\+filtered\.length\+' of '\+all\.length/);
+  assert.match(websiteSource, /trackerQuery.*addEventListener\('input',renderTracker\)/);
+});
+
+test("Phase 9 tracker validates status changes and confirms removals", () => {
+  assert.match(websiteSource, /const allowed=\['Saved','Applied','Interview','Offer','Rejected'\];if\(!allowed\.includes\(status\)\)return/);
+  assert.match(websiteSource, /confirm\('Remove this role from your tracker\?'\)/);
+  assert.match(websiteSource, /renderTracker\(\);renderDashboard\(\)/);
+});
+
+test("Phase 9 manual tracker entries validate URLs and prevent duplicates", () => {
+  assert.match(websiteSource, /Enter a valid HTTP or HTTPS job URL/);
+  assert.match(websiteSource, /This role is already in your tracker/);
+  assert.match(websiteSource, /canonical=link\?safeJobUrl\(link\):''/);
+});
