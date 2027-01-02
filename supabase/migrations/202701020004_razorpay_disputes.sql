@@ -35,7 +35,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $trigger$
 begin
   -- A delayed activation/charge webhook must never undo a terminal cancellation,
   -- expiry or full refund for the same provider subscription.
@@ -71,7 +71,7 @@ begin
   end if;
   return new;
 end;
-$;
+$trigger$;
 
 revoke all on function public.enforce_razorpay_dispute_entitlement_hold() from public, anon, authenticated;
 grant execute on function public.enforce_razorpay_dispute_entitlement_hold() to service_role;
