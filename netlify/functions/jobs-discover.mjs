@@ -8,12 +8,13 @@ function canonicalJobUrl(value) {
   try {
     const url = new URL(safe);
     url.hash = "";
-    url.hostname = url.hostname.toLowerCase().replace(/^www\\./, "");
+    url.hostname = url.hostname.toLowerCase();
+    if (url.hostname.startsWith("www.")) url.hostname = url.hostname.slice(4);
     for (const key of [...url.searchParams.keys()]) {
       if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid|ref|source)$/i.test(key)) url.searchParams.delete(key);
     }
     url.searchParams.sort();
-    url.pathname = url.pathname.replace(/\\/+$/, "") || "/";
+    while (url.pathname.length > 1 && url.pathname.endsWith("/")) url.pathname = url.pathname.slice(0, -1);
     return url.toString();
   } catch { return ""; }
 }
