@@ -69,3 +69,44 @@ test("employer submission requires a separate confirmation and native form valid
   assert.match(submit, /CAPTCHA or security check/);
   assert.match(submit, /required field\(s\) are incomplete/);
 });
+test("extension queue rejects unsafe application URLs and deduplicates tracking variants", async () => {
+  const backgroundSource = fs.readFileSync(path.join(root, "extension", "background.js"), "utf8");
+  let messageListener;
+  let stored = { applyzemExtensionQueue: [] };
+  const context = vm.createContext({
+    URL, Date, crypto: { randomUUID: () => "test-job-id" },
+    chrome: {
+      runtime: {
+        onInstalled: { addListener() {} },
+        onMessage: { addListener(fn) { messageListener = fn; } }
+      },
+      storage: { local: {
+        async get() { return stored; },
+        async set(value) { stored = { ...stored, ...value }; }
+      }}
+    }
+  });
+  vm.runInContext(backgroundSource, context, { filename: "background.js" });
+  const send = message => new Promise(resolve => {
+    messageListener(message, {}, resolve);
+  });
+  const bad = await send({ type: "APPLYZEM_SAVE_JOB", job: {
+    url: "https://example.com/jobs/1", applyUrl: "javascript:alert(1)"
+  }});
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /Only standard HTTP or HTTPS/);
+  const first = await send({ type: "APPLYZEM_SAVE_JOB", job: {
+    url: "https://www.example.com/jobs/1/?utm_source=newsletter&ref=homepage#apply",
+    applyUrl: "https://careers.example.com/apply/1",
+    title: "Analyst"
+  }});
+  assert.equal(first.ok, true);
+  const duplicate = await send({ type: "APPLYZEM_SAVE_JOB", job: {
+    url: "https://example.com/jobs/1?ref=another&utm_campaign=spring",
+    title: "Analyst"
+  }});
+  assert.equal(duplicate.ok, false);
+  assert.match(duplicate.error, /already in your queue/);
+  assert.equal(stored.applyzemExtensionQueue.length, 1);
+  assert.equal(stored.applyzemExtensionQueue[0].applyUrl, "https://careers.example.com/apply/1");
+});
