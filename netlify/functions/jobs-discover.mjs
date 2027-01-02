@@ -2,6 +2,21 @@ const CACHE_TTL = 10 * 60 * 1000;
 let cache = { at: 0, jobs: [], sources: [] };
 const clean = (v, max = 500) => String(v || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 function safeUrl(value) { try { const u = new URL(value); return ["http:", "https:"].includes(u.protocol) && !u.username && !u.password ? u.href : ""; } catch { return ""; } }
+function canonicalJobUrl(value) {
+  const safe = safeUrl(value);
+  if (!safe) return "";
+  try {
+    const url = new URL(safe);
+    url.hash = "";
+    url.hostname = url.hostname.toLowerCase().replace(/^www\\./, "");
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_.+|fbclid|gclid|mc_cid|mc_eid|ref|source)$/i.test(key)) url.searchParams.delete(key);
+    }
+    url.searchParams.sort();
+    url.pathname = url.pathname.replace(/\\/+$/, "") || "/";
+    return url.toString();
+  } catch { return ""; }
+}
 function normalizeRemote(item) {
   const url = safeUrl(item.url); if (!url || !item.position || !item.company) return null;
   return { id: "remoteok-" + String(item.id || url), title: clean(item.position, 140), company: clean(item.company, 100), location: clean(item.location || "Remote", 100), mode: "Remote", tags: Array.isArray(item.tags) ? item.tags.map(x => clean(x, 40)).filter(Boolean) : [], description: clean(item.description || "", 1400), url, source: "Remote OK", postedAt: item.date || null };
@@ -39,7 +54,12 @@ async function getJobs() {
   }));
   const successful = results.filter(result => result.status === "fulfilled").map(result => result.value);
   const unique = new Map();
-  for (const source of successful) for (const job of source.jobs) if (!unique.has(job.url)) unique.set(job.url, job);
+  for (const source of successful) for (const job of source.jobs) {
+    const key = canonicalJobUrl(job.url);
+    if (!key) continue;
+    const existing = unique.get(key);
+    if (!existing || (job.description.length + job.tags.length * 40) > (existing.description.length + existing.tags.length * 40)) unique.set(key, job);
+  }
   const jobs = [...unique.values()];
   if (successful.length) cache = { at: Date.now(), jobs, sources: successful.map(source => source.name) };
   return { jobs, sources: successful.map(source => source.name) };
@@ -185,7 +205,7 @@ function scoreJob(job, role, skills, location) {
     roleEligibility: knownFamilyMismatch ? "Role family mismatch" : knownFamilyMissingFromTitle ? "Role not confirmed by job title" : requestedFamilies.length > 1 ? "Related target role families" : "Potential role-family match"
   };
 }
-export { scoreJob as __scoreJobForTest };
+export { scoreJob as __scoreJobForTest, canonicalJobUrl as __canonicalJobUrlForTest };
 
 export default async function handler(request) {
   if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { "Content-Type": "application/json", Allow: "GET" } });
