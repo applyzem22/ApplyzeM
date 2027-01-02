@@ -725,3 +725,17 @@ test("live job cards display posting-date provenance and location eligibility", 
   assert.match(html, /j\.locationEligibility/);
   assert.match(html, /Number\(data\.unknownLocationCount\)/);
 });
+
+
+test("job explorer, saved alerts and Auto-Apply share all work-mode filters", () => {
+  assert.match(html, /option value="hybrid">Hybrid/);
+  assert.match(html, /option value="onsite">On-site/);
+  assert.match(html, /workMode: a\.workMode\|\|'all'/);
+  assert.match(html, /fetch\('\/api\/jobs\/discover\?/);
+  assert.match(html, /const workMode=\$\('#liveRemoteOnly'\)\.value\|\|'all'/);
+});
+
+test("job discovery unknown-location status renders its numeric count safely", () => {
+  assert.match(html, /unknown\+' with unknown eligibility'/);
+  assert.doesNotMatch(html, /unknown\.length\+' with unknown eligibility'/);
+});
