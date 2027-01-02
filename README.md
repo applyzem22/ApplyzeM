@@ -38,14 +38,14 @@ The app-config response only confirms whether environment variables are present;
 
 ## Subscriptions and payments
 
-The pricing page describes Free (1 eligible Auto-Apply opportunity/day), Premium (₹149/month; 3/day) and Gold Premium (₹299/month; eligible jobs subject to fair use). Paid checkout is implemented behind server-side configuration and remains locked until the required Supabase migrations and Razorpay Test Mode configuration are completed. A plan button must never unlock paid capacity based only on a browser/local-storage value or a client-supplied payment screenshot/reference.
+The pricing page describes Free (1 eligible Auto-Apply opportunity/day), Premium (₹149/month; 3/day) and Full Premium (₹299/month; eligible jobs subject to fair use). Paid checkout is implemented behind server-side configuration and remains locked until the required Supabase migrations and Razorpay Test Mode configuration are completed. A plan button must never unlock paid capacity based only on a browser/local-storage value or a client-supplied payment screenshot/reference.
 
 Apply these migrations in order after the initial workspace migration:
 1. `supabase/migrations/202701020001_subscriptions.sql`
 2. `supabase/migrations/202701020002_razorpay_subscriptions.sql`
 3. `supabase/migrations/202701020003_razorpay_refunds.sql`
 
-Authenticated users can read only their own entitlement; client-side entitlement writes are revoked. The UTC quota ledger and atomic `consume_auto_apply_quota` function enforce Free 1/day, Premium 3/day and Gold Premium without a fixed daily cap.
+Authenticated users can read only their own entitlement; client-side entitlement writes are revoked. The UTC quota ledger and atomic `consume_auto_apply_quota` function enforce Free 1/day, Premium 3/day and Full Premium without a fixed daily cap.
 
 Razorpay recurring checkout uses `POST /api/razorpay-subscription`, `POST /api/razorpay-verify` and `POST /api/razorpay-webhook`. Checkout requires a verified Supabase session. The server checks that configured Razorpay plan IDs are exactly ₹149/month and ₹299/month in INR before creating a subscription. The Razorpay Key Secret and webhook secret remain server-only. The webhook validates HMAC against the unmodified raw request body, fetches authoritative subscription/payment state from Razorpay, and commits events through idempotent database RPCs. Paid entitlements are activated only by verified active subscription events; browser checkout callbacks alone never grant paid access.
 
