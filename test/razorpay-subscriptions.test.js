@@ -44,13 +44,15 @@ test("Razorpay checkout verifies exact monthly INR plan price before creating su
   global.fetch=async(url,options={})=>{
     calls.push(String(url));
     if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"user-1"}));
+    if(String(url).includes("/rest/v1/user_subscriptions?"))return new Response("[]");
+    if(String(url).includes("/rest/v1/subscription_checkout_sessions?"))return new Response("[]");
     if(String(url).endsWith("/v1/plans/plan-premium"))return new Response(JSON.stringify({item:{amount:14800,currency:"INR"},period:"monthly",interval:1}));
     throw new Error("Subscription must not be created for mismatched plan");
   };
   try {
     const {default:handler}=await import("../netlify/functions/razorpay-subscription.mjs");
     const response=await handler(authRequest("https://example.test/api/razorpay-subscription",{plan:"premium"}));
-    assert.equal(response.status,503); assert.equal(calls.length,2);
+    assert.equal(response.status,503); assert.equal(calls.length,6);
   } finally { global.fetch=prior; restore(); }
 });
 
@@ -59,6 +61,8 @@ test("Razorpay checkout creates subscription only after validating the plan and 
   global.fetch=async(url,options={})=>{
     calls.push({url:String(url),options});
     if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"user-1",email:"a@example.com"}));
+    if(String(url).includes("/rest/v1/user_subscriptions?"))return new Response("[]");
+    if(String(url).includes("/rest/v1/subscription_checkout_sessions?"))return new Response("[]");
     if(String(url).endsWith("/v1/plans/plan-premium"))return new Response(JSON.stringify({item:{amount:14900,currency:"INR"},period:"monthly",interval:1}));
     if(String(url).endsWith("/v1/subscriptions")) {
       const body=JSON.parse(options.body); assert.equal(body.plan_id,"plan-premium"); assert.equal(body.total_count,120);
@@ -182,5 +186,50 @@ test("transient non-active subscription state remains retryable", async () => {
       method:"POST",headers:{"x-razorpay-signature":hmac("webhook-secret",raw),"x-razorpay-event-id":"evt-transient"},body:raw
     }));
     assert.equal(response.status,503);
+  } finally { global.fetch=prior; restore(); }
+});
+
+ 
+test("Razorpay checkout blocks a second paid subscription for the same account", async () => {
+  const restore=setupEnv(), prior=global.fetch; let calls=0;
+  global.fetch=async url=>{
+    calls++;
+    const value=String(url);
+    if(value.endsWith("/auth/v1/user")) return new Response(JSON.stringify({id:"user-1"}));
+    if(value.includes("/rest/v1/user_subscriptions?")) return new Response(JSON.stringify([{
+      provider:"razorpay",status:"active",current_period_end:"2027-02-01T00:00:00.000Z"
+    }]));
+    throw new Error("Checkout should stop before creating another subscription");
+  };
+  try {
+    const {default:handler}=await import("../netlify/functions/razorpay-subscription.mjs");
+    const response=await handler(authRequest("https://example.test/api/razorpay-subscription",{plan:"full"}));
+    assert.equal(response.status,409);
+    assert.equal(calls,2);
+  } finally { global.fetch=prior; restore(); }
+});
+
+test("Razorpay checkout reuses an existing created subscription instead of creating a duplicate", async () => {
+  const restore=setupEnv(), prior=global.fetch; const calls=[];
+  global.fetch=async url=>{
+    const value=String(url); calls.push(value);
+    if(value.endsWith("/auth/v1/user")) return new Response(JSON.stringify({id:"user-1"}));
+    if(value.includes("/rest/v1/user_subscriptions?")) return new Response("[]");
+    if(value.includes("/rest/v1/subscription_checkout_sessions?")) return new Response(JSON.stringify([{
+      plan:"premium",provider_subscription_id:"sub-existing",status:"created"
+    }]));
+    if(value.endsWith("/v1/subscriptions/sub-existing")) return new Response(JSON.stringify({
+      id:"sub-existing",plan_id:"plan-premium",status:"created"
+    }));
+    throw new Error("A duplicate subscription must not be created");
+  };
+  try {
+    const {default:handler}=await import("../netlify/functions/razorpay-subscription.mjs");
+    const response=await handler(authRequest("https://example.test/api/razorpay-subscription",{plan:"premium"}));
+    const result=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(result.reused,true);
+    assert.equal(result.subscriptionId,"sub-existing");
+    assert.equal(calls.length,4);
   } finally { global.fetch=prior; restore(); }
 });
