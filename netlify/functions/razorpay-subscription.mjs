@@ -36,6 +36,9 @@ export default async function handler(request) {
     const sessionRows = await sessionsResponse.json();
     const existingSession = Array.isArray(sessionRows) ? sessionRows[0] : null;
     if (existingSession) {
+      if (existingSession.plan !== plan) {
+        return json(409, { error: "A different plan already has an unfinished checkout. Complete or close it before choosing another plan." });
+      }
       if (existingSession.status !== "created") {
         return json(409, { error: "An existing checkout or subscription is already being processed. Do not pay again; refresh your plan status shortly." });
       }
