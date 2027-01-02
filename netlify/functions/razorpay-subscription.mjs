@@ -31,16 +31,20 @@ export default async function handler(request) {
 
     const sessionsResponse = await supabaseRequest(cfg,
       "/rest/v1/subscription_checkout_sessions?user_id=eq." + encodeURIComponent(user.id) +
-      "&status=in.(created,checkout_verified,active,pending)&select=plan,provider_subscription_id,status&order=created_at.desc&limit=1");
+      "&status=in.(created,checkout_verified,active,pending)&select=plan,provider_subscription_id,status&order=created_at.desc&limit=10");
     if (!sessionsResponse.ok) return json(503, { error: "Could not check for an existing checkout. No new payment was started." });
     const sessionRows = await sessionsResponse.json();
-    const existingSession = Array.isArray(sessionRows) ? sessionRows[0] : null;
+    const openSessions = Array.isArray(sessionRows) ? sessionRows : [];
+    if (openSessions.some(item => item.status !== "created")) {
+      return json(409, { error: "An existing checkout or subscription is already being processed. Do not pay again; refresh your plan status shortly." });
+    }
+    if (openSessions.length > 1) {
+      return json(409, { error: "Multiple unfinished checkouts are linked to this account. Contact support before paying again." });
+    }
+    const existingSession = openSessions[0] || null;
     if (existingSession) {
       if (existingSession.plan !== plan) {
         return json(409, { error: "A different plan already has an unfinished checkout. Complete or close it before choosing another plan." });
-      }
-      if (existingSession.status !== "created") {
-        return json(409, { error: "An existing checkout or subscription is already being processed. Do not pay again; refresh your plan status shortly." });
       }
       const existingProviderResponse = await razorpayRequest(cfg,
         "/subscriptions/" + encodeURIComponent(existingSession.provider_subscription_id));
