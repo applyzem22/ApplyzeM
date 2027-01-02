@@ -3,7 +3,7 @@ name: Browser Extension Package
 on:
   workflow_dispatch:
   push:
-    branches: [feature/bulk-autoapply-ranked-pagination]
+    branches: [feat/phase-7-auto-apply-workflow, feature/bulk-autoapply-ranked-pagination]
     paths:
       - 'extension/**'
       - 'test/extension.test.js'
