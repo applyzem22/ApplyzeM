@@ -51,6 +51,13 @@ test("extension validates ordinary email addresses and splits multi-part names o
   assert.ok(popupSource.includes(String.raw`fullName.split(/\s+/)`));
 });
 
+test("required checkboxes and radio groups are validated correctly before submission", () => {
+  assert.match(popupSource, /if\(el\.type===\"checkbox\"\)return !el\.checked/);
+  assert.match(popupSource, /group\.some\(item=>item\.checked\)/);
+  assert.match(popupSource, /requiredControls/);
+  assert.match(popupSource, /label\.startsWith\(term\+\" \"\)/);
+});
+
 test("employer submission requires a separate confirmation and native form validation", () => {
   const start = popupSource.indexOf("async function submitReviewedApplication()");
   const end = popupSource.indexOf('$(\"save\")', start);
